@@ -71,6 +71,12 @@ export const ROUTE_SEO_META = {
     description:
       'Technical guides and briefings on AWS CSPM, read-only IAM architecture, CIS AWS v7.1.0, and SOC 2 readiness for seed-stage startups.',
   },
+  'resources-editorial-policy': {
+    path: '/resources/editorial-policy',
+    title: 'Editorial Policy | Securiq',
+    description:
+      'How Securiq researches, fact-checks, reviews, and updates technical cybersecurity and AWS compliance content.',
+  },
   'resources-documentation': {
     path: '/resources/documentation',
     title: 'Documentation | Securiq',
@@ -158,6 +164,7 @@ const PATH_TO_VIEW = {
   '/solutions/security-teams': 'solutions-security-teams',
   '/solutions/engineering-teams': 'solutions-engineering-teams',
   '/resources/blog': 'resources-blog',
+  '/resources/editorial-policy': 'resources-editorial-policy',
   '/resources/documentation': 'resources-documentation',
   '/docs': 'resources-documentation',
   '/resources/guides': 'resources-guides',

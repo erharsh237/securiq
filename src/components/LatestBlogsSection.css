@@ -67,6 +67,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .latest-blog-cover {
@@ -84,11 +85,11 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.25s ease;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.latest-blog-cover:hover .latest-blog-cover-img {
-  transform: scale(1.03);
+.latest-blog-card:hover .latest-blog-cover-img {
+  transform: scale(1.045);
 }
 
 .latest-blog-card-title {
@@ -127,10 +128,38 @@
   color: #0f172a;
 }
 
+.latest-blog-read-arrow {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.latest-blog-read:hover .latest-blog-read-arrow,
+.latest-blog-card:hover .latest-blog-read-arrow {
+  transform: translateX(3px);
+}
+
 .latest-blogs-nav-wrap {
   margin-top: 28px;
   display: flex;
-  justify-content: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.latest-blogs-progress-track {
+  flex: 1;
+  max-width: 240px;
+  height: 3px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+.latest-blogs-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: #0f172a;
+  transform-origin: left center;
+  border-radius: 9999px;
 }
 
 .latest-blogs-nav-pill {
@@ -156,9 +185,14 @@
   transition: background-color 0.16s ease, color 0.16s ease;
 }
 
-.latest-blogs-nav-btn:hover {
+.latest-blogs-nav-btn:hover:not(:disabled) {
   background: #ffffff;
   color: #0f172a;
+}
+
+.latest-blogs-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 @media (max-width: 640px) {

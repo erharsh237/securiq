@@ -29,7 +29,7 @@ import {
   SecurityTeamsSolutionPage,
   EngineeringTeamsSolutionPage,
 } from './pages/solutions/SolutionsPages';
-import { BlogPage, BlogArticlePage } from './pages/resources/BlogPage';
+import { BlogPage, BlogArticlePage, EditorialPolicyPage } from './pages/resources/BlogPage';
 import DocumentationPage from './pages/resources/DocumentationPage';
 import GuidesPage from './pages/resources/GuidesPage';
 import ChecklistsPage from './pages/resources/ChecklistsPage';
@@ -208,12 +208,14 @@ function App() {
   const { view: currentView, slug: currentSlug } = routeState;
 
   let seoMeta = ROUTE_SEO_META[currentView] || ROUTE_SEO_META.home;
+  let activeBlogArticle = null;
   if (currentView === 'resources-blog-post' && currentSlug) {
     const article = BLOG_ARTICLES.find((a) => a.slug === currentSlug);
     if (article) {
+      activeBlogArticle = article;
       seoMeta = {
-        title: `${article.title} | Securiq Blog`,
-        description: article.excerpt,
+        title: article.seoTitle || `${article.title} | Securiq Blog`,
+        description: article.metaDescription || article.excerpt,
       };
     }
   }
@@ -254,6 +256,8 @@ function App() {
         return <BlogPage onNavigate={handleNavigate} onOpenModal={() => setIsModalOpen(true)} />;
       case 'resources-blog-post':
         return <BlogArticlePage slug={currentSlug} onNavigate={handleNavigate} onOpenModal={() => setIsModalOpen(true)} />;
+      case 'resources-editorial-policy':
+        return <EditorialPolicyPage onNavigate={handleNavigate} onOpenModal={() => setIsModalOpen(true)} />;
       case 'resources-documentation':
         return <DocumentationPage onOpenModal={() => setIsModalOpen(true)} onNavigate={handleNavigate} />;
       case 'resources-guides':
@@ -337,8 +341,69 @@ function App() {
             <meta property="og:title" content={seoMeta.title} />
             <meta property="og:description" content={seoMeta.description} />
             <meta property="og:url" content={canonicalUrl} />
+            {activeBlogArticle && <meta property="og:type" content="article" />}
+            {activeBlogArticle && (
+              <meta property="og:image" content={`https://securiq.co${activeBlogArticle.coverImage}`} />
+            )}
+            {activeBlogArticle?.publishedAt && (
+              <meta property="article:published_time" content={activeBlogArticle.publishedAt} />
+            )}
+            {activeBlogArticle?.updatedAt && (
+              <meta property="article:modified_time" content={activeBlogArticle.updatedAt} />
+            )}
             <meta name="twitter:title" content={seoMeta.title} />
             <meta name="twitter:description" content={seoMeta.description} />
+            {activeBlogArticle && (
+              <script type="application/ld+json">
+                {JSON.stringify([
+                  {
+                    '@context': 'https://schema.org',
+                    '@type': 'BlogPosting',
+                    headline: activeBlogArticle.title,
+                    description: activeBlogArticle.metaDescription || activeBlogArticle.excerpt,
+                    image: `https://securiq.co${activeBlogArticle.coverImage}`,
+                    datePublished: activeBlogArticle.publishedAt,
+                    dateModified: activeBlogArticle.updatedAt || activeBlogArticle.publishedAt,
+                    author: {
+                      '@type': 'Organization',
+                      name: activeBlogArticle.author,
+                      url: 'https://securiq.co/company/about',
+                    },
+                    publisher: {
+                      '@type': 'Organization',
+                      name: 'Securiq',
+                      url: 'https://securiq.co',
+                    },
+                    mainEntityOfPage: {
+                      '@type': 'WebPage',
+                      '@id': canonicalUrl,
+                    },
+                  },
+                  {
+                    '@context': 'https://schema.org',
+                    '@type': 'BreadcrumbList',
+                    itemListElement: [
+                      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://securiq.co/' },
+                      { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://securiq.co/resources/blog' },
+                      { '@type': 'ListItem', position: 3, name: activeBlogArticle.title, item: canonicalUrl },
+                    ],
+                  },
+                  ...(activeBlogArticle.faqs?.length
+                    ? [
+                        {
+                          '@context': 'https://schema.org',
+                          '@type': 'FAQPage',
+                          mainEntity: activeBlogArticle.faqs.map((faq) => ({
+                            '@type': 'Question',
+                            name: faq.question,
+                            acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+                          })),
+                        },
+                      ]
+                    : []),
+                ])}
+              </script>
+            )}
           </Helmet>
 
           <div className="app-container">
