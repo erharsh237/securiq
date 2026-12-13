@@ -45,7 +45,7 @@ export default function SecurityTeamModal({ isOpen, onClose }) {
     setStatus({ submitting: true, success: false, error: null });
 
     try {
-      const response = await fetch('https://formspree.io/f/mrpzzaqr', {
+      const response = await fetch('https://formspree.io/f/maejojoq', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -104,7 +104,6 @@ export default function SecurityTeamModal({ isOpen, onClose }) {
             <>
               {/* Header */}
               <div className="security-modal-header">
-                <span className="security-modal-pill">SECURITY & COMPLIANCE</span>
                 <h2 className="security-modal-title">Contact Security Team</h2>
                 <p className="security-modal-subtitle">
                   Need to clear a vendor security review, request SOC 2 docs, or report a vulnerability? Reach out below.

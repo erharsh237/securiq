@@ -15,78 +15,84 @@ import {
   Shield
 } from 'lucide-react';
 import './TimelineSection.css';
+import {
+  diagramRevealVariants,
+  staggerContainerVariants,
+  staggerItemVariants,
+  MOTION_VIEWPORT,
+} from '../lib/motion';
 
 const steps = [
   {
-    id: 'detect',
+    id: 'connect',
     number: '01',
-    title: 'Detect',
-    tag: 'CONTINUOUS SCANNING',
-    subtitle: 'Real time Drift Detection',
-    description: 'Continuous monitoring across AWS, GitHub, and multi cloud accounts to catch active drifts and misconfigurations instantly.',
-    snippetHeader: 'detect.log',
-    snippetCode: 'CRITICAL: s3-bucket-public-read in production-us-east-1',
+    title: 'Connect',
+    tag: '1-CLICK CLOUDFORMATION',
+    subtitle: 'Read-Only IAM Role in <3 Min',
+    description: 'Deploy a read-only CloudFormation IAM role (SecurityAudit + ViewOnlyAccess) with a server-locked ExternalId. Zero static keys.',
+    snippetHeader: 'trust-policy.json',
+    snippetCode: '"Condition": { "StringEquals": { "sts:ExternalId": "8f3c...a91b" } }',
     icon: Search,
     color: '#38bdf8',
   },
   {
-    id: 'understand',
+    id: 'scan',
     number: '02',
-    title: 'Understand',
-    tag: 'AI CONTEXT ENGINE',
-    subtitle: 'Blast Radius Analysis',
-    description: 'AI contextualizes vulnerability severity, code dependencies, and IAM permissions to eliminate scanner noise.',
-    snippetHeader: 'analysis.json',
-    snippetCode: '{ "blastRadius": "High", "falsePositive": false, "impact": "Public Data" }',
+    title: 'Scan',
+    tag: 'SEED TOP 10 CHECKS',
+    subtitle: 'Parallel Multi-Region Audit',
+    description: 'Assumes your role for 900s in memory and scans enabled AWS regions for the Seed Top 10 IAM, S3, EC2, RDS, and CloudTrail checks.',
+    snippetHeader: 'seed_top_10.log',
+    snippetCode: 'FAIL [S3-01] Critical: Block Public Access disabled on prod-uploads-s3',
     icon: Brain,
     color: '#c084fc',
   },
   {
-    id: 'plan',
+    id: 'score',
     number: '03',
-    title: 'Plan',
-    tag: 'TERRAFORM SYNTHESIS',
-    subtitle: 'Automated IaC Fixes',
-    description: 'Generates ready-to-merge, production-safe Infrastructure as Code (Terraform) remediations aligned with your repository rules.',
-    snippetHeader: 'remediation.tf',
-    snippetCode: 'resource "aws_s3_bucket_public_access_block" "fix" {\n  block_public_acls = true\n}',
-    icon: Code2,
+    title: 'Score',
+    tag: '0-100 SECURIQ SCORE',
+    subtitle: 'SOC 2 & CIS v7.1.0 Mapping',
+    description: 'Computes your 0-100 Securiq Score mapped to SOC 2 Trust Services Criteria and CIS AWS Benchmark v7.1.0.',
+    snippetHeader: 'score.json',
+    snippetCode: '{ "securiqScore": 72, "criticalBlockers": 2, "cisVersion": "7.1.0" }',
+    icon: Shield,
     color: '#60a5fa',
   },
   {
-    id: 'execute',
+    id: 'fix',
     number: '04',
-    title: 'Execute',
-    tag: 'EPHEMERAL EXECUTION',
-    subtitle: '1 Click Zero Standing Access',
-    description: 'Executes the approved patch securely using short lived credentials, eliminating permanent admin access.',
-    snippetHeader: 'execution.sh',
-    snippetCode: 'SUCCESS: Applied 1 IaC change via ephemeral session token',
-    icon: Zap,
+    title: 'Fix',
+    tag: 'TERRAFORM HCL & AWS CLI',
+    subtitle: 'Resource-Specific Snippets',
+    description: 'Open any finding for copy-paste Terraform HCL and AWS CLI fixes pre-filled with your exact resource ARNs.',
+    snippetHeader: 'remediation.tf',
+    snippetCode: 'resource "aws_s3_bucket_public_access_block" "prod_uploads" {\n  bucket              = "prod-uploads-s3"\n  block_public_acls   = true\n}',
+    icon: Code2,
     color: '#facc15',
   },
   {
     id: 'verify',
     number: '05',
     title: 'Verify',
-    tag: 'HEALTH VERIFICATION',
-    subtitle: 'Automated Synthetic Health',
-    description: 'Performs instant post-remediation health checks to confirm vulnerability elimination while keeping production 100% operational.',
-    snippetHeader: 'health_check.py',
-    snippetCode: 'STATUS 200: All synthetic tests passed. Production healthy.',
+    tag: '1-CLICK VERIFY FIX',
+    subtitle: 'Instant Single-Resource Re-Scan',
+    description: 'Click Verify Fix to re-scan that single AWS resource, mark the check PASS, and update your score.',
+    snippetHeader: 'verify_fix.log',
+    snippetCode: 'PASS [S3-01] prod-uploads-s3 verified compliant. Score: 72 -> 86',
     icon: ShieldCheck,
     color: '#34d399',
   },
   {
-    id: 'rollback',
+    id: 'report',
     number: '06',
-    title: 'Rollback',
-    tag: '1-CLICK SAFEGUARD',
-    subtitle: 'Instant State Recovery',
-    description: 'One-click state rollback safeguards your production infrastructure with zero data loss if any anomaly is detected.',
-    snippetHeader: 'rollback.lock',
-    snippetCode: 'READY: 1 click snapshot rollback locked & available',
-    icon: RotateCcw,
+    title: 'Report',
+    tag: 'BUYER TRUST SUMMARY',
+    subtitle: '2-Page PDF & Live Trust Link',
+    description: 'Export an unbranded 2-page Buyer Security PDF or share trust.securiq.co/[org-slug] with enterprise buyers.',
+    snippetHeader: 'trust-report.url',
+    snippetCode: 'READY: https://trust.securiq.co/acme-saas | buyer-summary.pdf',
+    icon: FileCode,
     color: '#f43f5e',
   },
 ];
@@ -106,32 +112,41 @@ export default function TimelineSection() {
           viewport={{ once: true, margin: "-50px" }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
-          <span className="timeline-pill-tag">THE LIFECYCLE</span>
-          <h2 className="timeline-main-title">Securiq, Reimagined</h2>
+          <h2 className="timeline-main-title">How Securiq Works</h2>
           <p className="timeline-problem-text">
-            Traditional scanners flood engineering teams with endless alerts, zero context, and no actionable fixes. 
-            Securiq automates the entire remediation lifecycle from instant detection to verified 1 click rollback.
+            SOC 2 and CIS AWS v7.1.0 posture scoring without Security Hub noise.
           </p>
         </motion.div>
 
         {/* Redesigned Pipeline Grid & Interactive Showcase */}
-        <div className="pipeline-grid-layout">
+        <motion.div
+          className="pipeline-grid-layout"
+          variants={diagramRevealVariants}
+          custom={0.05}
+          initial="hidden"
+          whileInView="visible"
+          viewport={MOTION_VIEWPORT}
+        >
           
           {/* Left Column: Interactive Stepper Pipeline */}
-          <div className="pipeline-stepper">
+          <motion.div
+            className="pipeline-stepper"
+            variants={staggerContainerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={MOTION_VIEWPORT}
+          >
             {steps.map((step, idx) => {
               const IconComponent = step.icon;
               const isActive = activeStep === idx;
 
               return (
-                <motion.div 
+                <motion.button
+                  type="button"
                   key={step.id}
-                  className={`pipeline-step-item ${isActive ? 'active' : ''}`}
+                  variants={staggerItemVariants}
+                  className={`pipeline-step-item text-left w-full ${isActive ? 'active' : ''}`}
                   onClick={() => setActiveStep(idx)}
-                  initial={{ opacity: 0, x: -30 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: idx * 0.08 }}
                 >
                   <div 
                     className="step-badge-indicator"
@@ -146,7 +161,6 @@ export default function TimelineSection() {
                   <div className="step-text-wrapper">
                     <div className="step-meta">
                       <span className="step-number-tag" style={{ color: step.color }}>{step.number}</span>
-                      <span className="step-tag-pill">{step.tag}</span>
                     </div>
                     <h3 className="step-title-name">{step.title}</h3>
                   </div>
@@ -158,10 +172,10 @@ export default function TimelineSection() {
                       style={{ background: step.color }}
                     />
                   )}
-                </motion.div>
+                </motion.button>
               );
             })}
-          </div>
+          </motion.div>
 
           {/* Right Column: Detailed Card Showcase */}
           <div className="pipeline-showcase-panel">
@@ -208,7 +222,8 @@ export default function TimelineSection() {
 
                     {/* Stepper Navigation */}
                     <div className="showcase-footer-nav">
-                      <button aria-label="Action button" 
+                      <button
+                        type="button"
                         disabled={activeStep === 0} 
                         onClick={() => setActiveStep(prev => Math.max(0, prev - 1))}
                         className="btn-step-nav"
@@ -227,7 +242,8 @@ export default function TimelineSection() {
                         ))}
                       </div>
 
-                      <button aria-label="Action button" 
+                      <button
+                        type="button"
                         disabled={activeStep === steps.length - 1} 
                         onClick={() => setActiveStep(prev => Math.min(steps.length - 1, prev + 1))}
                         className="btn-step-nav"
@@ -241,7 +257,7 @@ export default function TimelineSection() {
             </AnimatePresence>
           </div>
 
-        </div>
+        </motion.div>
 
       </div>
     </section>

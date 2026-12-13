@@ -13,67 +13,68 @@ import {
   Server
 } from 'lucide-react';
 import './WorkflowSection.css';
+import { MOTION_EASE, MOTION_VIEWPORT } from '../lib/motion';
 
 const enginePillars = [
   {
-    id: 'qwen-model',
-    title: 'Fine Tuned Qwen 2.5B Coder',
-    subtitle: 'Specialized AI Code Model',
-    description: 'Powered by a fine tuned Qwen 2.5B-Coder-Instruct model trained on cloud security standards for precise HCL patch generation.',
-    icon: Cpu,
+    id: 'readonly-iam',
+    title: 'Zero-Trust Read-Only IAM',
+    subtitle: 'CloudFormation + ExternalId',
+    description: 'Assumes SecurityAudit + ViewOnlyAccess via a server-locked UUIDv4 ExternalId with 900s in-memory STS sessions. No static keys.',
+    icon: Lock,
     color: '#2563eb',
     gridClass: 'bento-span-2',
-    badgeText: 'QWEN 2.5B-CODER-INSTRUCT',
+    badgeText: 'STS EXTERNALID (900S TTL)',
   },
   {
-    id: 'reasoning-engine',
-    title: 'Chain of Thought Reasoning',
-    subtitle: 'Deep Analysis Before Fixes',
-    description: 'Performs multi-step reasoning before generating code, evaluating blast radius and dependency safety prior to patch execution.',
-    icon: BrainCircuit,
+    id: 'seed-top-10',
+    title: 'Seed Top 10 Checks',
+    subtitle: 'IAM, S3, EC2, RDS & CloudTrail',
+    description: 'Scans enabled AWS regions for root/admin MFA, 90-day keys, S3 public access & encryption, open SG ports, EBS, RDS, and CloudTrail.',
+    icon: Target,
     color: '#7c3aed',
     gridClass: 'bento-span-1',
-    badgeText: 'REASONING BEFORE FIXING',
+    badgeText: 'HIGH-SIGNAL CHECKS',
   },
   {
-    id: 'approval-states',
-    title: 'Autonomous & Semi-Autonomous',
-    subtitle: 'Flexible Approval Governance',
-    description: 'Supports full auto-remediation for low risk drifts or semi-autonomous human in the loop 1 click approvals for critical assets.',
-    icon: Zap,
+    id: 'cis-soc2',
+    title: 'SOC 2 & CIS AWS v7.1.0',
+    subtitle: 'Outpaces Security Hub v5.0.0',
+    description: 'Maps every finding to SOC 2 Trust Services Criteria (CC6.1–CC7.2, A1.2) and CIS AWS Benchmark v7.1.0.',
+    icon: ShieldCheck,
     color: '#059669',
     gridClass: 'bento-span-1',
-    badgeText: 'AUTONOMOUS / SEMI-AUTONOMOUS',
+    badgeText: 'PRE-AUDIT ALIGNMENT',
   },
   {
-    id: 'topology',
-    title: 'Agentless Cloud Topology',
-    subtitle: 'Multi Cloud Asset Discovery',
-    description: 'Discovers, inventories, and maps relationships across AWS, GCP, Azure, and GitHub without installing server agents.',
-    icon: Cloud,
+    id: 'fix-drawer',
+    title: 'Terraform & CLI Fixes',
+    subtitle: '1-Click Verify Fix',
+    description: 'Resource-specific Terraform HCL and AWS CLI snippets with a 1-click Verify Fix single-resource re-scan.',
+    icon: Code2,
     color: '#0284c7',
     gridClass: 'bento-span-1',
-    badgeText: 'MULTI-CLOUD DISCOVERY',
+    badgeText: 'TERRAFORM & AWS CLI',
   },
   {
-    id: 'zsa',
-    title: 'Zero Standing Access',
-    subtitle: 'Short Lived OIDC Tokens',
-    description: 'Replaces dangerous persistent root keys with temporary, scoped session credentials generated dynamically per approval.',
-    icon: Lock,
+    id: 'slack-alerts',
+    title: 'Slack Regression Alerts',
+    subtitle: 'New CRITICAL Failures',
+    description: 'Daily scans send Slack alerts only when a new CRITICAL failure is introduced.',
+    icon: Zap,
     color: '#d97706',
     gridClass: 'bento-span-1',
-    badgeText: 'SHORT-LIVED TOKENS',
+    badgeText: 'CRITICAL REGRESSIONS',
   },
   {
-    id: 'audit-ledger',
-    title: 'SOC 2 Audit Readiness',
-    subtitle: 'Immutable Governance Trail',
-    description: 'Logs every vulnerability discovery, AI reasoning trace, human approval, and Git PR to support your SOC 2 audit workflow.',
+    id: 'trust-pdf',
+    title: '2-Page Buyer PDF',
+    subtitle: 'Live trust.securiq.co Link',
+    description: 'Export an unbranded 2-page Buyer Security Summary PDF or share trust.securiq.co/[org-slug] with procurement teams.',
     icon: Activity,
     color: '#e11d48',
     gridClass: 'bento-span-3',
-    badgeText: 'AUDIT ALIGNMENT',
+    badgeText: 'TRUST.SECURIQ.CO',
   },
 ];
 
@@ -90,10 +91,9 @@ export default function WorkflowSection() {
           viewport={{ once: true, margin: "-40px" }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
-          <span className="workflow-pill-tag">ENGINE ARCHITECTURE</span>
-          <h2 className="workflow-title-dark">Built for Modern Cloud Defense</h2>
+          <h2 className="workflow-title-dark">Built for Vendor Security Reviews</h2>
           <p className="workflow-subtitle-dark">
-            Securiq combines a fine tuned Qwen 2.5B Coder, deep chain of thought reasoning, and flexible autonomous/semi-autonomous approval states.
+            Read-only AWS scanning mapped to SOC 2 &amp; CIS v7.1.0.
           </p>
         </motion.div>
 
@@ -106,18 +106,15 @@ export default function WorkflowSection() {
               <motion.div
                 key={item.id}
                 className={`bento-card-white ${item.gridClass}`}
-                initial={{ opacity: 0, y: 35 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.55, delay: idx * 0.07, ease: [0.16, 1, 0.3, 1] }}
+                viewport={MOTION_VIEWPORT}
+                transition={{ duration: 0.45, delay: idx * 0.05, ease: MOTION_EASE }}
               >
                 <div className="bento-card-top">
                   <div className="bento-icon-badge" style={{ background: `${item.color}10`, borderColor: `${item.color}25` }}>
                     <IconComponent size={22} color={item.color} />
                   </div>
-                  <span className="bento-step-num" style={{ color: item.color, fontSize: '0.68rem', letterSpacing: '0.08em' }}>
-                    {item.badgeText}
-                  </span>
                 </div>
 
                 <div className="bento-card-body">
@@ -131,24 +128,30 @@ export default function WorkflowSection() {
         </div>
 
         {/* Bottom Tech Specifications Bar (Updated with Core MVP Specs) */}
-        <div className="engine-tech-spec-bar">
+        <motion.div
+          className="engine-tech-spec-bar"
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        >
           <div className="tech-spec-item">
-            <span className="spec-label">AI CODE MODEL</span>
-            <span className="spec-value">Fine Tuned Qwen 2.5B-Coder-Instruct</span>
+            <span className="spec-label">ONBOARDING</span>
+            <span className="spec-value">&lt; 3 Min CloudFormation Stack</span>
           </div>
           <div className="tech-spec-item">
-            <span className="spec-label">APPROVAL MODES</span>
-            <span className="spec-value">Autonomous & Semi-Autonomous</span>
+            <span className="spec-label">ACCESS MODEL</span>
+            <span className="spec-value">Read-Only STS (900s In-Memory)</span>
           </div>
           <div className="tech-spec-item">
-            <span className="spec-label">REASONING ENGINE</span>
-            <span className="spec-value">Chain of Thought Before Fix</span>
+            <span className="spec-label">COMPLIANCE</span>
+            <span className="spec-value">SOC 2 &amp; CIS AWS v7.1.0</span>
           </div>
           <div className="tech-spec-item">
-            <span className="spec-label">IAC ENGINE</span>
-            <span className="spec-value">HCL / Terraform / OpenTofu</span>
+            <span className="spec-label">OUTPUTS</span>
+            <span className="spec-value">Terraform HCL, AWS CLI &amp; 2-Page PDF</span>
           </div>
-        </div>
+        </motion.div>
 
       </div>
     </section>

@@ -44,7 +44,7 @@ export default function EarlyAccessModal({ isOpen, onClose }) {
     const data = new FormData(form);
 
     try {
-      const response = await fetch('https://formspree.io/f/xwvddeyk', {
+      const response = await fetch('https://formspree.io/f/mnpvdvda', {
         method: 'POST',
         body: data,
         headers: {

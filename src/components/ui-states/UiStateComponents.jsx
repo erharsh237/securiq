@@ -93,7 +93,6 @@ export function PermissionDeniedState({ title = 'Permission Denied', description
       <div className="permission-icon-badge">
         <Lock size={32} color="#ef4444" />
       </div>
-      <span className="permission-pill">RESTRICTED ACCESS</span>
       <h3 className="permission-title">{title}</h3>
       <p className="permission-desc">{description}</p>
     </div>

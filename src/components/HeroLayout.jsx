@@ -35,8 +35,8 @@ export default function HeroLayout() {
         {/* Top Left Quadrant: Badge + Typewriter Tagline */}
         <div className="quadrant quadrant-top-left">
           <div className="quadrant-content">
-            <span className="tag-badge">NEXT-GEN DEFENSE</span>
-            <TypewriterText text="YOUR AI SECURITY ENGINEER" />
+            <span className="tag-badge">AWS CSPM • PRE-AUDIT</span>
+            <TypewriterText text="PASS SECURITY REVIEWS WITHOUT VANTA" />
           </div>
         </div>
 

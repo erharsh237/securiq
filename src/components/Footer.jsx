@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import './Footer.css';
+import { smoothScrollToSelector, smoothScrollToTop } from '../lib/smoothScroll';
 
 export default function Footer({ 
   onOpenModal, 
@@ -14,20 +15,20 @@ export default function Footer({
   const handleNavClick = (e, targetView, selector) => {
     e.preventDefault();
     if (onNavigate) {
-      onNavigate(targetView);
+      onNavigate(targetView, { skipScroll: !!selector });
     }
-    setTimeout(() => {
-      if (selector) {
+    if (selector) {
+      setTimeout(() => {
         const elem = document.querySelector(selector);
         if (elem) {
-          elem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          smoothScrollToSelector(selector, 72);
           elem.classList.add('highlight-target-card');
           setTimeout(() => elem.classList.remove('highlight-target-card'), 2200);
         }
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    }, 100);
+      }, 60);
+    } else {
+      smoothScrollToTop();
+    }
   };
 
   return (
@@ -36,30 +37,17 @@ export default function Footer({
       {/* Top Hero CTA Banner */}
       <div className="footer-cta-banner">
         <div className="footer-banner-container">
-          <motion.div 
-            className="footer-banner-text"
-            initial={{ opacity: 0, y: 25 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            <h2 className="banner-title">Ready to automate your cloud security?</h2>
+          <div className="footer-banner-text">
+            <h2 className="banner-title">Pass your next security review</h2>
             <p className="banner-subtitle">
-              Map infrastructure flaws, draft verified Terraform fixes, and execute with zero standing access.
+              0-100 AWS Securiq Score and 2-page buyer PDF in 3 minutes.
             </p>
-          </motion.div>
+          </div>
 
-          <motion.button 
-            className="btn-footer-cta"
-            onClick={onOpenModal}
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.15 }}
-          >
+          <button type="button" className="btn-footer-cta" onClick={onOpenModal}>
             <span>Get Early Access</span>
             <ArrowRight size={18} />
-          </motion.button>
+          </button>
         </div>
       </div>
 
@@ -69,11 +57,23 @@ export default function Footer({
           
           {/* Brand Column */}
           <div className="footer-brand-col">
-            <div className="footer-logo-box" onClick={(e) => handleNavClick(e, 'home', null)}>
-              <img src="/footer-logo.png" alt="SECURIQ Logo" width="40" height="40" loading="lazy" decoding="async" className="footer-logo" />
-            </div>
+            <button
+              type="button"
+              className="footer-logo-box border-none bg-transparent p-0 cursor-pointer"
+              aria-label="Securiq Home"
+              onClick={(e) => handleNavClick(e, 'home', null)}
+            >
+              <img
+                src="/logo.png"
+                alt="SECURIQ Logo"
+                loading="lazy"
+                decoding="async"
+                className="footer-logo"
+                style={{ height: '42px', width: 'auto', objectFit: 'contain', display: 'block', filter: 'brightness(0) invert(1)' }}
+              />
+            </button>
             <p className="footer-brand-desc">
-              Your AI Security Engineer. Autonomous vulnerability detection, contextual analysis, and Terraform remediation for modern cloud infrastructure.
+              Read-only AWS CSPM, SOC 2 &amp; CIS v7.1.0 scoring, and Terraform HCL fixes for seed-stage SaaS.
             </p>
           </div>
 
@@ -81,23 +81,23 @@ export default function Footer({
           <div className="footer-nav-col">
             <h3 className="footer-col-heading">Product</h3>
             <ul className="footer-links-list">
-              <li><a href="#home" onClick={(e) => handleNavClick(e, 'home', null)}>Overview</a></li>
-              <li><a href="#timeline" onClick={(e) => handleNavClick(e, 'home', '#timeline')}>Remediation Pipeline</a></li>
-              <li><a href="#features" onClick={(e) => handleNavClick(e, 'home', '#features')}>Features</a></li>
-              <li><a href="#workflow" onClick={(e) => handleNavClick(e, 'home', '#workflow')}>Engine Architecture</a></li>
-              <li><a href="#pricing" onClick={(e) => handleNavClick(e, 'pricing', null)}>Pricing Preview</a></li>
+              <li><a href="/product" onClick={(e) => handleNavClick(e, 'product-overview', null)}>Platform Overview</a></li>
+              <li><a href="/product/cloud-security" onClick={(e) => handleNavClick(e, 'product-cloud-security', null)}>Cloud Security</a></li>
+              <li><a href="/product/security-scanning" onClick={(e) => handleNavClick(e, 'product-security-scanning', null)}>Security Scanning</a></li>
+              <li><a href="/product/compliance" onClick={(e) => handleNavClick(e, 'product-compliance', null)}>Compliance</a></li>
+              <li><a href="/pricing" onClick={(e) => handleNavClick(e, 'pricing', null)}>Pricing</a></li>
             </ul>
           </div>
 
           {/* Column 2: Security & Trust */}
           <div className="footer-nav-col">
-            <h3 className="footer-col-heading">Security & Trust</h3>
+            <h3 className="footer-col-heading">Security &amp; Trust</h3>
             <ul className="footer-links-list">
-              <li><a href="#security-overview" onClick={(e) => handleNavClick(e, 'security', '#security-overview')}>Security Overview</a></li>
-              <li><a href="#zsa" onClick={(e) => handleNavClick(e, 'security', '#zsa')}>Zero Standing Access</a></li>
-              <li><a href="#iam-oidc" onClick={(e) => handleNavClick(e, 'security', '#iam-oidc')}>IAM & OIDC Tokens</a></li>
-              <li><a href="#compliance-roadmap" onClick={(e) => handleNavClick(e, 'security', '#compliance-roadmap')}>SOC 2 Roadmap</a></li>
-              <li><button aria-label="Navigation link" type="button" className="footer-btn-link" onClick={onOpenSecurityModal}>Report Vulnerability</button></li>
+              <li><a href="/company/security" onClick={(e) => handleNavClick(e, 'company-security', '#security-overview')}>Security Overview</a></li>
+              <li><a href="/company/security#zsa" onClick={(e) => handleNavClick(e, 'company-security', '#zsa')}>Zero Standing Access</a></li>
+              <li><a href="/company/security#iam-oidc" onClick={(e) => handleNavClick(e, 'company-security', '#iam-oidc')}>IAM &amp; STS</a></li>
+              <li><a href="/company/security#compliance-roadmap" onClick={(e) => handleNavClick(e, 'company-security', '#compliance-roadmap')}>SOC 2 Roadmap</a></li>
+              <li><button type="button" className="footer-btn-link" onClick={onOpenSecurityModal}>Report Vulnerability</button></li>
             </ul>
           </div>
 
@@ -105,22 +105,11 @@ export default function Footer({
           <div className="footer-nav-col">
             <h3 className="footer-col-heading">Resources</h3>
             <ul className="footer-links-list">
-              <li><a href="#faq" onClick={(e) => handleNavClick(e, 'faq', null)}>FAQ</a></li>
-              <li>
-                <button aria-label="Navigation link" type="button" className="footer-btn-link" onClick={() => onOpenFeatureModal && onOpenFeatureModal('cloud-integrations')}>
-                  Cloud Integrations
-                </button>
-              </li>
-              <li>
-                <button aria-label="Navigation link" type="button" className="footer-btn-link" onClick={() => onOpenFeatureModal && onOpenFeatureModal('terraform-engine')}>
-                  Terraform Fix Engine
-                </button>
-              </li>
-              <li>
-                <button aria-label="Navigation link" type="button" className="footer-btn-link" onClick={() => onOpenFeatureModal && onOpenFeatureModal('synthetic-verification')}>
-                  Synthetic Verification
-                </button>
-              </li>
+              <li><a href="/resources/blog" onClick={(e) => handleNavClick(e, 'resources-blog', null)}>Blog</a></li>
+              <li><a href="/resources/documentation" onClick={(e) => handleNavClick(e, 'resources-documentation', null)}>Documentation</a></li>
+              <li><a href="/resources/guides" onClick={(e) => handleNavClick(e, 'resources-guides', null)}>Security Guides</a></li>
+              <li><a href="/resources/checklists" onClick={(e) => handleNavClick(e, 'resources-checklists', null)}>Security Checklists</a></li>
+              <li><a href="/faq" onClick={(e) => handleNavClick(e, 'faq', null)}>FAQ</a></li>
             </ul>
           </div>
 
@@ -128,11 +117,12 @@ export default function Footer({
           <div className="footer-nav-col">
             <h3 className="footer-col-heading">Company</h3>
             <ul className="footer-links-list">
-              <li><a href="#about" onClick={(e) => handleNavClick(e, 'about', null)}>About Us</a></li>
-              <li><button aria-label="Navigation link" type="button" className="footer-btn-link" onClick={onOpenContactModal}>Contact Us</button></li>
-              <li><button aria-label="Navigation link" type="button" className="footer-btn-link" onClick={onOpenSecurityModal}>Security Team</button></li>
+              <li><a href="/company/about" onClick={(e) => handleNavClick(e, 'company-about', null)}>About Securiq</a></li>
+              <li><a href="/company/team" onClick={(e) => handleNavClick(e, 'company-team', null)}>Our Team</a></li>
+              <li><a href="/company/contact" onClick={(e) => handleNavClick(e, 'company-contact', null)}>Contact</a></li>
+              <li><a href="/company/careers" onClick={(e) => handleNavClick(e, 'company-careers', null)}>Careers</a></li>
               <li>
-                <button aria-label="Action button" 
+                <button
                   type="button" 
                   className="footer-btn-link highlight-link border-none bg-transparent cursor-pointer"
                   onClick={onOpenSignInModal}
@@ -150,7 +140,7 @@ export default function Footer({
       <div className="footer-bottom-bar">
         <div className="footer-bottom-container">
           <p className="copyright-text">
-            © 2026 SECURIQ Inc. All rights reserved. Built with precision for Cloud Security Teams.
+            © 2026 Securiq Inc. All rights reserved.
           </p>
 
           <div className="footer-legal-links">

@@ -1,136 +1,190 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  ShieldCheck, 
-  HelpCircle, 
-  Lock, 
-  Plus, 
-  Minus, 
+import {
+  ShieldCheck,
+  HelpCircle,
+  Plus,
   ChevronRight,
   Sparkles,
   Server,
   Key,
   Layers,
-  ArrowRight
+  ArrowRight,
+  CreditCard,
 } from 'lucide-react';
 import './FaqPage.css';
 
+const CATEGORIES = ['All', 'General', 'Platform', 'Cloud Security', 'Scanning', 'Compliance', 'Pricing', 'Support'];
+
 const faqItems = [
   {
-    id: 'safe-ai',
-    question: 'Is it safe to let an AI make changes to my infrastructure?',
+    id: 'safe-readonly',
+    category: 'Cloud Security',
+    question: 'Does Securiq ever modify my AWS environment?',
     icon: ShieldCheck,
-    answer: "We don't let AI make autonomous unmonitored changes. The agent watches your environment and drafts the fix (Terraform or API calls). But it never executes anything on its own without explicit human approval. You read the diff. You click approve. You retain absolute control.",
-  },
-  {
-    id: 'wrong-plan',
-    question: "What if the AI's plan is wrong?",
-    icon: Sparkles,
-    answer: "Every generated Infrastructure as Code fix undergoes dry-run simulation testing in isolated shadow environments. If a regression occurs or if you reject the plan, you can modify the HCL code or trigger a 1 click state rollback instantly.",
+    answer:
+      "No. Securiq v1.0 is strictly read-only. Our 1-click CloudFormation template attaches only AWS-managed SecurityAudit and ViewOnlyAccess policies. You apply the generated Terraform HCL or AWS CLI fixes yourself and click 'Verify Fix' to confirm.",
   },
   {
     id: 'credentials',
-    question: 'Do you store our cloud credentials?',
+    category: 'Cloud Security',
+    question: 'Do you collect static IAM access keys?',
     icon: Key,
-    answer: "No standing credentials are ever stored. Securiq operates exclusively using short lived ephemeral session tokens and OIDC role-assumption. Access tokens expire immediately after execution.",
+    answer:
+      'Never. Securiq generates a unique server-side UUIDv4 ExternalId per organization and uses sts.assume_role with DurationSeconds=900 (15 minutes). Temporary credentials stay in memory only during the scan.',
   },
   {
-    id: 'environments',
-    question: 'Which environments do you support?',
+    id: 'seed-top-10',
+    category: 'Scanning',
+    question: 'What are the "Seed Top 10" AWS checks?',
     icon: Server,
-    answer: "Securiq seamlessly integrates across AWS (IAM, S3, EC2, EKS, Lambda), GitHub repositories, Terraform Cloud/OSS, Google Cloud Platform (GCP), and Microsoft Azure.",
+    answer:
+      'They cover the 10 highest-impact controls for seed-stage SaaS teams: Root MFA & keys (IAM-01), Admin MFA (IAM-02), 90-day unused keys (IAM-03), S3 Block Public Access (S3-01) & encryption (S3-02), open Security Group ports 22/3389/5432/3306 (EC2-01), EBS encryption (EC2-02), RDS public access (RDS-01) & backups/encryption (RDS-02), and multi-region CloudTrail (LOG-01).',
   },
   {
     id: 'differentiation',
-    question: 'How is this different from tools like Wiz or Orca?',
+    category: 'General',
+    question: 'How is Securiq different from Vanta or AWS Security Hub?',
     icon: Layers,
-    answer: "Traditional scanners like Wiz or Orca flood your security team with endless alerts and zero code fixes. Securiq not only detects vulnerabilities, but automatically drafts, simulates, and executes verified 1 click Terraform remediations.",
+    answer:
+      'Vanta costs $10k+/yr and focuses on heavy compliance workflows, while AWS Security Hub floods you with hundreds of noisy alerts on older CIS v5.0.0 rules. Securiq takes under 3 minutes to connect, scores against SOC 2 and CIS AWS v7.1.0, gives you copy-paste Terraform/CLI fixes, and starts at $0.',
   },
   {
-    id: 'access-timing',
-    question: 'When can I get access?',
+    id: 'trust-report',
+    category: 'Compliance',
+    question: 'What do I get in the Buyer Security Summary PDF?',
+    icon: Sparkles,
+    answer:
+      'You get an unbranded, 2-page executive Security Summary PDF showing your 0-100 Securiq Score, SOC 2 & CIS v7.1.0 control posture, and passing controls—plus a shareable live Trust Link (trust.securiq.co/[org-slug]) on Scale.',
+  },
+  {
+    id: 'pricing-tiers',
+    category: 'Pricing',
+    question: 'How does pricing work?',
+    icon: CreditCard,
+    answer:
+      'Free ($0/mo) includes 1 AWS account, 1 manual scan/month, your Securiq Score, and top 3 findings unlocked. Seed ($149/mo) unlocks up to 3 accounts, daily scans, all Terraform/CLI fixes, Slack alerts, and the 2-page PDF. Scale ($399/mo) adds unlimited accounts, a live hosted Trust Page, GitHub PR auto-fixes, and 12-month audit evidence.',
+  },
+  {
+    id: 'verify-fix',
+    category: 'Platform',
+    question: 'How does Verify Fix work?',
+    icon: ShieldCheck,
+    answer:
+      'After you apply a Terraform HCL or AWS CLI remediation snippet, click Verify Fix inside the Fix Drawer to re-scan that single AWS resource immediately and mark the finding PASS.',
+  },
+  {
+    id: 'onboarding-support',
+    category: 'Support',
+    question: 'How do I get support or request onboarding?',
     icon: HelpCircle,
-    answer: "We are currently onboarding selected design partners and engineering teams in our Private Early Access program. Click 'Get Early Access' to request priority onboarding for your organization.",
+    answer:
+      'Click Get Early Access to request priority onboarding, or use our Contact Us form to reach the Securiq team directly.',
   },
 ];
 
 export default function FaqPage({ onOpenModal }) {
+  const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeFaqIndex, setActiveFaqIndex] = useState(0);
 
-  const currentFaq = faqItems[activeFaqIndex];
+  const visibleItems = useMemo(() => {
+    if (selectedCategory === 'All') return faqItems;
+    return faqItems.filter((item) => item.category === selectedCategory);
+  }, [selectedCategory]);
+
+  const safeIndex = activeFaqIndex < visibleItems.length ? activeFaqIndex : 0;
+  const currentFaq = visibleItems[safeIndex] || faqItems[0];
   const IconComponent = currentFaq.icon;
 
   return (
     <div className="faq-page-wrapper">
       <div className="faq-page-container">
-        
-        {/* Header */}
-        <motion.div 
+        <motion.div
           className="faq-page-header"
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         >
-          <span className="faq-pill-tag">QUESTIONS</span>
-          <h1 className="faq-page-title">Things people usually ask.</h1>
+          <h1 className="faq-page-title">AWS CSPM &amp; SOC 2 FAQ</h1>
           <p className="faq-page-subtitle">
-            Everything you need to know about Securiq's autonomous remediation, security safeguards, and deployment options.
+            Answers on read-only CloudFormation, Seed Top 10 checks, and buyer PDFs.
           </p>
         </motion.div>
 
-        {/* 2-Column FAQ Layout (Left: Question List, Right: Active Answer Showcase) */}
-        <div className="faq-split-layout">
-          
-          {/* Left Column: Interactive Question List */}
-          <div className="faq-questions-list">
-            {faqItems.map((item, idx) => {
-              const isActive = activeFaqIndex === idx;
+        {/* Category Filter Tabs */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginBottom: '28px' }}>
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => {
+                setSelectedCategory(cat);
+                setActiveFaqIndex(0);
+              }}
+              style={{
+                padding: '7px 14px',
+                borderRadius: '8px',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                border: '1px solid rgba(15, 23, 42, 0.12)',
+                background: selectedCategory === cat ? '#0f172a' : '#ffffff',
+                color: selectedCategory === cat ? '#ffffff' : '#475569',
+              }}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
 
+        <div className="faq-split-layout">
+          <div className="faq-questions-list">
+            {visibleItems.map((item, idx) => {
+              const isActive = safeIndex === idx;
               return (
-                <motion.button
+                <button
                   key={item.id}
                   type="button"
+                  aria-expanded={isActive}
                   className={`faq-question-card ${isActive ? 'active-question' : ''}`}
                   onClick={() => setActiveFaqIndex(idx)}
-                  initial={{ opacity: 0, x: -30 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.5, delay: idx * 0.06 }}
                 >
                   <span className="question-text">{item.question}</span>
                   <div className="question-icon-indicator">
                     {isActive ? <ChevronRight size={18} /> : <Plus size={18} />}
                   </div>
-                </motion.button>
+                </button>
               );
             })}
           </div>
 
-          {/* Right Column: Active Answer Showcase Box */}
           <div className="faq-answer-showcase">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentFaq.id}
                 className="answer-card-box"
-                initial={{ opacity: 0, scale: 0.97, y: 15 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.97, y: -15 }}
-                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.22 }}
               >
                 <div className="answer-icon-badge">
                   <IconComponent size={24} color="#0f172a" />
                 </div>
 
-                <h2 className="answer-card-title">{currentFaq.question}</h2>
+                <h2 className="answer-title">{currentFaq.question}</h2>
+                <p className="answer-body">{currentFaq.answer}</p>
 
-                <div className="answer-accent-line" />
-
-                <p className="answer-card-text">{currentFaq.answer}</p>
+                <div className="answer-footer">
+                  <button type="button" className="btn-faq-cta" onClick={onOpenModal}>
+                    <span>Get Early Access</span>
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
               </motion.div>
             </AnimatePresence>
           </div>
-
         </div>
-
       </div>
     </div>
   );

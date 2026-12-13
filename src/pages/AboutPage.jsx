@@ -16,23 +16,23 @@ import './AboutPage.css';
 const coreValues = [
   {
     icon: Target,
-    title: 'Precision Over Noise',
-    description: 'Legacy scanners flood security teams with thousands of low impact alerts. Securiq prioritizes threats based on true runtime exposure.',
-    badge: 'ACCURACY',
+    title: 'Seed Top 10 Signal',
+    description: 'AWS Security Hub floods small teams with hundreds of noisy alerts. Securiq focuses on the 10 critical IAM, S3, EC2, RDS, and CloudTrail checks enterprise buyers actually verify.',
+    badge: 'HIGH SIGNAL',
     color: '#0284c7',
   },
   {
     icon: Lock,
-    title: 'Zero Standing Access',
-    description: 'Security products shouldn’t be a backdoor risk. Securiq operates with short lived OIDC tokens and zero persistent write keys.',
-    badge: 'SECURITY FIRST',
+    title: 'Zero Static Keys',
+    description: 'Connect in under 3 minutes with a 1-click read-only CloudFormation role, unique sts:ExternalId, and 900-second in-memory STS sessions.',
+    badge: 'READ-ONLY',
     color: '#7c3aed',
   },
   {
     icon: Code2,
-    title: 'Code Native Fixes',
-    description: 'We don’t just report problems, we write clean, formatted HCL Terraform pull requests ready for 1 click developer approval.',
-    badge: 'AUTOMATED',
+    title: 'Copy-Paste HCL & CLI',
+    description: 'Every failing check comes with resource-specific Terraform HCL and AWS CLI snippets, 1-click Verify Fix, and a 2-page Buyer Security PDF.',
+    badge: 'ACTIONABLE',
     color: '#059669',
   },
 ];
@@ -49,10 +49,9 @@ export default function AboutPage({ onOpenModal, onOpenContactModal }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
-          <span className="about-pill-tag">ABOUT SECURIQ</span>
-          <h1 className="about-title">Reimagining Cloud Infrastructure Security.</h1>
+          <h1 className="about-title">Pass Security Reviews Without Vanta.</h1>
           <p className="about-subtitle">
-            Securiq was founded to bridge the gap between security detection and developer execution, transforming cloud vulnerabilities into verified, human-approved code fixes.
+            Automated AWS CSPM and 0-100 compliance scoring for seed-stage SaaS teams.
           </p>
         </motion.div>
 
@@ -76,9 +75,6 @@ export default function AboutPage({ onOpenModal, onOpenContactModal }) {
                   >
                     <IconComponent size={24} color={item.color} />
                   </div>
-                  <span className="about-card-badge" style={{ color: item.color, background: `${item.color}10` }}>
-                    {item.badge}
-                  </span>
                 </div>
 
                 <h3 className="about-card-title">{item.title}</h3>
@@ -96,22 +92,21 @@ export default function AboutPage({ onOpenModal, onOpenContactModal }) {
           transition={{ duration: 0.6, delay: 0.4 }}
         >
           <div className="story-header">
-            <span className="story-pill">OUR PHILOSOPHY</span>
-            <h2 className="story-title">Why Legacy Security Scanning Fails</h2>
+            <h2 className="story-title">Why Seed Startups Need Securiq</h2>
           </div>
 
           <div className="story-grid">
             <div className="story-column">
-              <h3 className="story-col-title">The Detection Trap</h3>
+              <h3 className="story-col-title">The Seed-Stage Catch-22</h3>
               <p className="story-text">
-                Modern DevOps teams manage thousands of cloud resources across AWS, GCP, and Azure. Traditional Security Information Tools generate thousands of daily alerts, leaving engineers overwhelmed with alert fatigue and backlog debt.
+                Enterprise buyers send 100-question security reviews before signing a deal, yet seed startups (2-25 engineers) don't have a dedicated security engineer or $10k+/yr to spend on Vanta—and AWS Security Hub leaves them buried in alert fatigue.
               </p>
             </div>
 
             <div className="story-column">
-              <h3 className="story-col-title">The Autonomous Solution</h3>
+              <h3 className="story-col-title">The Securiq Loop</h3>
               <p className="story-text">
-                Securiq shifts security from passive reporting to active autonomous remediation. By combining deep contextual AI with strict human in the loop approval, Securiq remediates infrastructure drifts in minutes, safely and predictably.
+                Connect your AWS account read-only via 1-click CloudFormation in under 3 minutes, get your weighted 0-100 Securiq Score mapped to SOC 2 &amp; CIS v7.1.0, fix issues with Terraform HCL / AWS CLI snippets, and export a 2-page Buyer Security PDF.
               </p>
             </div>
           </div>

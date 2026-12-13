@@ -62,10 +62,9 @@ export default function TeamPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
-          <span className="team-pill-tag">OUR LEADERSHIP & TEAM</span>
-          <h1 className="team-title">Meet the Minds Behind Securiq.</h1>
+          <h1 className="team-title">Securiq Team</h1>
           <p className="team-subtitle">
-            A team of systems architects, security researchers, and AI developers building the next era of autonomous cloud remediation.
+            Engineers building AWS CSPM and SOC 2 readiness for seed-stage SaaS.
           </p>
         </motion.div>
 
@@ -82,11 +81,8 @@ export default function TeamPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: index * 0.12 }}
               >
-                {/* Top Badge & Icon */}
+                {/* Top Icon */}
                 <div className="card-top-bar">
-                  <span className={`member-badge ${member.badgeClass}`}>
-                    {member.badge}
-                  </span>
                   <div 
                     className="card-icon-pill"
                     style={{ background: `${member.color}12`, borderColor: `${member.color}30` }}

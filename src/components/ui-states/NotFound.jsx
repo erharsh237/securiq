@@ -16,7 +16,6 @@ export default function NotFound({ onGoHome }) {
           <ShieldAlert size={36} color="#0284c7" />
         </div>
 
-        <span className="not-found-pill">404 ERROR</span>
         <h1 className="not-found-title">Page Not Found</h1>
         <p className="not-found-subtitle">
           The security resource or link you were looking for doesn't exist or has been moved.

@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Lock, Sparkles, ArrowRight } from 'lucide-react';
+import { X, Lock, ArrowRight } from 'lucide-react';
 import './SignInNoticeModal.css';
 
 export default function SignInNoticeModal({ isOpen, onClose, onOpenEarlyAccess }) {
@@ -36,11 +36,6 @@ export default function SignInNoticeModal({ isOpen, onClose, onOpenEarlyAccess }
 
           {/* Header & Body */}
           <div className="signin-modal-content">
-            <div className="signin-pill-box">
-              <Sparkles size={13} color="#0284c7" />
-              <span>LAUNCH NOTICE</span>
-            </div>
-            
             <h2 className="signin-modal-title">Sign In Not Available Yet</h2>
             
             <p className="signin-modal-desc">
@@ -50,11 +45,12 @@ export default function SignInNoticeModal({ isOpen, onClose, onOpenEarlyAccess }
 
           {/* Footer CTA Buttons */}
           <div className="signin-modal-footer">
-            <button aria-label="Close" className="btn-signin-cancel" onClick={onClose}>
+            <button type="button" className="btn-signin-cancel" onClick={onClose}>
               Dismiss
             </button>
 
-            <button aria-label="Action button" 
+            <button
+              type="button"
               className="btn-signin-primary"
               onClick={() => {
                 onClose();

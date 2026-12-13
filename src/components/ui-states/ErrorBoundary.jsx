@@ -34,7 +34,6 @@ export class ErrorBoundary extends React.Component {
               <AlertTriangle size={32} color="#ef4444" />
             </div>
             
-            <span className="error-pill-tag">500 APPLICATION CRASH</span>
             <h1 className="error-title">Something Went Wrong</h1>
             <p className="error-desc">
               Securiq encountered an unhandled runtime exception. Don't worry, your data and infrastructure remain 100% secure.

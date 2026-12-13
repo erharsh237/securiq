@@ -1,10 +1,36 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss" source("../src");
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--shadcn-border);
+  --color-ring: var(--ring);
+}
 
 :root {
+  /* Shadcn Semantic Tokens (Light Securiq Theme) */
+  --background: #f4f4f4;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0f172a;
+  --primary-foreground: #ffffff;
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --shadcn-border: rgba(15, 23, 42, 0.1);
+  --ring: #0f172a;
+
   /* Colors */
   --bg-main: #f4f4f4;
   --bg-layer: #ffffff;
@@ -33,11 +59,11 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
 }
 
 html, body {
-  overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
   margin: 0;
   padding: 0;
@@ -56,9 +82,8 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* --- UNIVERSAL ANIMATIONS SYSTEM --- */
+/* --- SUBTLE TRANSITIONS --- */
 
-/* 1. Tag Badges & Pill Tags Glow Animation */
 .tag-badge,
 .workflow-pill-tag,
 .about-pill-tag,
@@ -67,53 +92,16 @@ body {
 .permission-pill,
 .bento-visual-pill,
 .error-pill-tag {
-  animation: floatPulseTag 4s ease-in-out infinite alternate;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.tag-badge:hover,
-.workflow-pill-tag:hover,
-.about-pill-tag:hover {
-  transform: scale(1.05) translateY(-2px);
-  box-shadow: 0 4px 15px rgba(2, 132, 199, 0.15);
-}
-
-@keyframes floatPulseTag {
-  0% {
-    transform: translateY(0);
-  }
-  100% {
-    transform: translateY(-3px);
-  }
-}
-
-/* 2. Universal Icon Animations */
 .bento-icon-badge,
 .about-icon-badge,
 .empty-icon-badge,
 .error-icon-badge,
 .permission-icon-badge,
 .not-found-badge-icon {
-  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.bento-icon-badge:hover,
-.about-icon-badge:hover,
-.empty-icon-badge:hover,
-.error-icon-badge:hover {
-  transform: scale(1.12) rotate(6deg);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-}
-
-.bento-card-white:hover .bento-icon-badge svg,
-.about-card:hover .about-icon-badge svg {
-  animation: pulseIcon 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes pulseIcon {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.25) rotate(-8deg); }
-  100% { transform: scale(1) rotate(0deg); }
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 /* 3. Universal Animated Links & Underline Expand */

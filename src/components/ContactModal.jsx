@@ -44,7 +44,7 @@ export default function ContactModal({ isOpen, onClose }) {
     setStatus({ submitting: true, success: false, error: null });
 
     try {
-      const response = await fetch('https://formspree.io/f/mbgrragw', {
+      const response = await fetch('https://formspree.io/f/xljnbnbb', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -103,7 +103,6 @@ export default function ContactModal({ isOpen, onClose }) {
             <>
               {/* Header */}
               <div className="contact-modal-header">
-                <span className="contact-modal-pill">CONTACT US</span>
                 <h2 className="contact-modal-title">Talk to Security Engineering</h2>
                 <p className="contact-modal-subtitle">
                   Questions about Securiq, vendor security reviews, or early access? Send us a message below.

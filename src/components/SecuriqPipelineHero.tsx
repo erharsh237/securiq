@@ -1,0 +1,331 @@
+import React from "react";
+import {
+  Activity,
+  Award,
+  Code2,
+  Database,
+  FileText,
+  HardDrive,
+  KeyRound,
+  MessageSquare,
+  Server,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  RevopsPipelineHero,
+  type PartnerLogo,
+  type PipelineNode,
+  type QueryPreset,
+} from "./ui/revops-pipeline-hero";
+
+const SECURIQ_SOURCES: PipelineNode[] = [
+  {
+    id: "iam",
+    name: "AWS IAM",
+    role: "source",
+    status: "IAM-01..03",
+    category: "Root & Admin MFA",
+    icon: <KeyRound className="h-4 w-4 text-amber-600" />,
+  },
+  {
+    id: "s3",
+    name: "Amazon S3",
+    role: "source",
+    status: "S3-01..02",
+    category: "Public Access & SSE",
+    icon: <HardDrive className="h-4 w-4 text-sky-600" />,
+  },
+  {
+    id: "ec2",
+    name: "Amazon EC2",
+    role: "source",
+    status: "EC2-01..02",
+    category: "Open Ports & EBS",
+    icon: <Server className="h-4 w-4 text-indigo-600" />,
+  },
+  {
+    id: "rds",
+    name: "Amazon RDS",
+    role: "source",
+    status: "RDS-01..02",
+    category: "Public DB & Backups",
+    icon: <Database className="h-4 w-4 text-emerald-600" />,
+  },
+  {
+    id: "cloudtrail",
+    name: "CloudTrail",
+    role: "source",
+    status: "LOG-01",
+    category: "Multi-Region Logs",
+    icon: <Activity className="h-4 w-4 text-rose-600" />,
+  },
+];
+
+const SECURIQ_DESTINATIONS: PipelineNode[] = [
+  {
+    id: "score",
+    name: "Securiq Score",
+    role: "destination",
+    status: "0-100 Grade",
+    category: "Pre-Audit Posture",
+    icon: <Award className="h-4 w-4 text-blue-600" />,
+  },
+  {
+    id: "terraform",
+    name: "Terraform & CLI",
+    role: "destination",
+    status: "HCL Snippets",
+    category: "1-Click Verify Fix",
+    icon: <Code2 className="h-4 w-4 text-violet-600" />,
+  },
+  {
+    id: "slack",
+    name: "Slack Alerts",
+    role: "destination",
+    status: "CRITICAL Only",
+    category: "Regression Webhook",
+    icon: <MessageSquare className="h-4 w-4 text-amber-600" />,
+  },
+  {
+    id: "pdf",
+    name: "Buyer PDF",
+    role: "destination",
+    status: "2-Page Summary",
+    category: "trust.securiq.co",
+    icon: <FileText className="h-4 w-4 text-emerald-600" />,
+  },
+];
+
+const StatusBadge = ({ color }: { color: string }) => (
+  <span className={`inline-block h-2 w-2 rounded-full ${color}`} aria-hidden="true" />
+);
+
+const SECURIQ_PRESETS: QueryPreset[] = [
+  {
+    id: "seed-top-10",
+    label: "Seed Top 10: Critical Blockers",
+    segments: [
+      { text: "Scan " },
+      { text: "enabled AWS regions", bold: true },
+      { text: " for " },
+      { text: "Critical Blockers", bold: true },
+      { text: " (SOC 2 & CIS v7.1.0)" },
+    ],
+    activeSourceIds: ["iam", "s3", "ec2", "rds", "cloudtrail"],
+    activeDestinationIds: ["score", "terraform", "slack", "pdf"],
+    contacts: [
+      {
+        id: "iam-01",
+        name: "IAM-01 Root MFA",
+        company: "CC6.1",
+        lastSeen: "CRITICAL",
+        avatar: <StatusBadge color="bg-emerald-500" />,
+      },
+      {
+        id: "s3-01",
+        name: "S3-01 Public Block",
+        company: "CC6.1",
+        lastSeen: "FAIL",
+        avatar: <StatusBadge color="bg-rose-500" />,
+      },
+      {
+        id: "ec2-01",
+        name: "EC2-01 Open Ports",
+        company: "CC6.6",
+        lastSeen: "FAIL",
+        avatar: <StatusBadge color="bg-rose-500" />,
+      },
+      {
+        id: "rds-01",
+        name: "RDS-01 Private DB",
+        company: "CC6.6",
+        lastSeen: "PASS",
+        dimmed: true,
+        avatar: <StatusBadge color="bg-emerald-500" />,
+      },
+      {
+        id: "log-01",
+        name: "LOG-01 CloudTrail",
+        company: "CC7.2",
+        lastSeen: "PASS",
+        dimmed: true,
+        avatar: <StatusBadge color="bg-emerald-500" />,
+      },
+    ],
+  },
+  {
+    id: "terraform-fixes",
+    label: "Terraform HCL & Verify Fix",
+    segments: [
+      { text: "Generate " },
+      { text: "Terraform HCL & CLI", bold: true },
+      { text: " fixes and " },
+      { text: "Verify Fix", bold: true },
+      { text: " per resource ARN" },
+    ],
+    activeSourceIds: ["s3", "ec2", "rds"],
+    activeDestinationIds: ["terraform", "score"],
+    contacts: [
+      {
+        id: "tf-s3",
+        name: "aws_s3_bucket_pab",
+        company: "HCL",
+        lastSeen: "Ready",
+        avatar: <StatusBadge color="bg-violet-500" />,
+      },
+      {
+        id: "tf-sg",
+        name: "revoke-sg-ingress",
+        company: "CLI",
+        lastSeen: "Ready",
+        avatar: <StatusBadge color="bg-sky-500" />,
+      },
+      {
+        id: "tf-verify",
+        name: "Verify Fix: PASS",
+        company: "STS 900s",
+        lastSeen: "+14 pts",
+        avatar: <StatusBadge color="bg-emerald-500" />,
+      },
+      {
+        id: "tf-ebs",
+        name: "EC2-02 EBS Encrypt",
+        company: "HCL",
+        lastSeen: "Ready",
+        dimmed: true,
+        avatar: <StatusBadge color="bg-amber-500" />,
+      },
+      {
+        id: "tf-rds",
+        name: "RDS-02 Backups",
+        company: "HCL",
+        lastSeen: "Ready",
+        dimmed: true,
+        avatar: <StatusBadge color="bg-amber-500" />,
+      },
+    ],
+  },
+  {
+    id: "buyer-report",
+    label: "2-Page Buyer Security PDF",
+    segments: [
+      { text: "Export " },
+      { text: "2-Page Security PDF", bold: true },
+      { text: " & share " },
+      { text: "trust.securiq.co", bold: true },
+      { text: " with enterprise buyers" },
+    ],
+    activeSourceIds: ["iam", "s3", "ec2", "rds", "cloudtrail"],
+    activeDestinationIds: ["score", "pdf"],
+    contacts: [
+      {
+        id: "rep-score",
+        name: "Score: 94 / 100",
+        company: "Grade A",
+        lastSeen: "Updated",
+        avatar: <StatusBadge color="bg-emerald-500" />,
+      },
+      {
+        id: "rep-soc2",
+        name: "SOC 2 Mapped",
+        company: "CC6 / CC7",
+        lastSeen: "Ready",
+        avatar: <StatusBadge color="bg-blue-500" />,
+      },
+      {
+        id: "rep-cis",
+        name: "CIS AWS v7.1.0",
+        company: "Latest",
+        lastSeen: "Aligned",
+        avatar: <StatusBadge color="bg-indigo-500" />,
+      },
+      {
+        id: "rep-pdf",
+        name: "buyer-summary.pdf",
+        company: "2 Pages",
+        lastSeen: "Unbranded",
+        dimmed: true,
+        avatar: <StatusBadge color="bg-emerald-500" />,
+      },
+      {
+        id: "rep-link",
+        name: "trust.securiq.co/acme",
+        company: "Live",
+        lastSeen: "Shareable",
+        dimmed: true,
+        avatar: <StatusBadge color="bg-sky-500" />,
+      },
+    ],
+  },
+];
+
+const SECURIQ_ALIGNMENT: PartnerLogo[] = [
+  {
+    id: "soc2",
+    name: "SOC 2 Type II",
+    logo: (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide">
+        <ShieldCheck className="h-4 w-4" />
+        SOC 2 TSC
+      </span>
+    ),
+  },
+  {
+    id: "cis",
+    name: "CIS AWS v7.1.0",
+    logo: (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide">
+        <Award className="h-4 w-4" />
+        CIS AWS v7.1.0
+      </span>
+    ),
+  },
+  {
+    id: "cfn",
+    name: "AWS CloudFormation",
+    logo: (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide">
+        <KeyRound className="h-4 w-4" />
+        Read-Only IAM (STS 900s)
+      </span>
+    ),
+  },
+  {
+    id: "terraform",
+    name: "Terraform HCL",
+    logo: (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide">
+        <Code2 className="h-4 w-4" />
+        Terraform HCL &amp; AWS CLI
+      </span>
+    ),
+  },
+];
+
+export default function SecuriqPipelineHero({
+  onOpenModal,
+}: {
+  onOpenModal: () => void;
+}) {
+  return (
+    <div className="pt-16">
+      <RevopsPipelineHero
+        brandName="Securiq"
+        headline="Pass AWS security reviews without Vanta"
+        subtitle="Read-only AWS CSPM for seed SaaS. Get your 0-100 score and buyer PDF in 3 minutes."
+        ctaLabel="Get Early Access"
+        connectLabel="CloudFormation"
+        syncLabel="Export"
+        sources={SECURIQ_SOURCES}
+        destinations={SECURIQ_DESTINATIONS}
+        presets={SECURIQ_PRESETS}
+        backedByLabel="Built for seed-stage SaaS & aligned with"
+        partners={SECURIQ_ALIGNMENT}
+        showNavbar={false}
+        showPartnerStrip={true}
+        animatePulses={true}
+        onBookDemo={onOpenModal}
+      />
+    </div>
+  );
+}

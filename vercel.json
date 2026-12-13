@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!assets/|favicon.png|favicon.svg|apple-touch-icon.png|logo.png|og-image.png|icons.svg|robots.txt|sitemap.xml).*)",
+      "source": "/((?!assets/|favicon.png|favicon.svg|apple-touch-icon.png|logo.png|footer-logo.png|og-image.png|icons.svg|robots.txt|sitemap.xml|llms.txt|llms-full.txt).*)",
       "destination": "/index.html"
     }
   ],

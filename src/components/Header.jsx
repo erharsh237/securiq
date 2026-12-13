@@ -1,253 +1,580 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Shield, 
-  CreditCard, 
-  Building2, 
-  HelpCircle, 
-  Info, 
-  Users, 
-  Mail, 
-  Home, 
-  Menu, 
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ChevronDown,
+  LayoutGrid,
+  Cloud,
+  ScanSearch,
+  ShieldAlert,
+  FileCheck,
+  Plug,
+  Rocket,
+  Building2,
+  Shield,
+  Code2,
+  BookOpen,
+  ClipboardCheck,
+  HelpCircle,
+  FileText,
+  Compass,
+  Info,
+  Users,
+  Lock,
+  Mail,
+  Briefcase,
+  Menu,
   X,
-  LogIn
+  LogIn,
+  ArrowRight,
 } from 'lucide-react';
+import { MOTION_EASE } from '../lib/motion';
+import { smoothScrollToSelector, smoothScrollToTop } from '../lib/smoothScroll';
 import './Header.css';
 
-export default function Header({ onOpenModal, onOpenContactModal, onOpenSignInModal, currentView = 'home', onNavigate }) {
+export default function Header({
+  onOpenModal,
+  onOpenContactModal,
+  onOpenSignInModal,
+  currentView = 'home',
+  onNavigate,
+}) {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isCompanyOpen, setIsCompanyOpen] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const [activeMenu, setActiveMenu] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [mobileExpanded, setMobileExpanded] = useState(null);
+  const lastScrollY = useRef(0);
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    lastScrollY.current = window.scrollY;
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      setIsScrolled(currentScrollY > 20);
 
-  const handleNavClick = (e, targetView, selector) => {
+      if (currentScrollY <= 72 || isMobileMenuOpen || activeMenu) {
+        setIsVisible(true);
+      } else if (currentScrollY > lastScrollY.current + 4) {
+        setIsVisible(false);
+      } else if (currentScrollY < lastScrollY.current - 4) {
+        setIsVisible(true);
+      }
+
+      lastScrollY.current = currentScrollY;
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isMobileMenuOpen, activeMenu]);
+
+  useEffect(() => {
+    if (!activeMenu && !isMobileMenuOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setActiveMenu(null);
+        setIsMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeMenu, isMobileMenuOpen]);
+
+  const handleNavClick = (e, targetView, selector = null) => {
     if (e) e.preventDefault();
     setIsMobileMenuOpen(false);
-    setIsCompanyOpen(false);
-    
-    if (onNavigate) {
-      onNavigate(targetView);
+    setActiveMenu(null);
+    setMobileExpanded(null);
+
+    if (selector && targetView === currentView) {
+      smoothScrollToSelector(selector, 72);
+      return;
     }
-    if (selector && targetView === 'home') {
-      setTimeout(() => {
-        const elem = document.querySelector(selector);
-        if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-      }, 50);
+
+    if (onNavigate) {
+      onNavigate(targetView, { skipScroll: !!selector });
+      if (selector) {
+        setTimeout(() => smoothScrollToSelector(selector, 72), 70);
+      }
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      smoothScrollToTop();
     }
   };
 
+  const handleAction = (fn) => {
+    setIsMobileMenuOpen(false);
+    setActiveMenu(null);
+    setMobileExpanded(null);
+    if (fn) fn();
+  };
+
+  const MENUS = {
+    product: {
+      introTitle: 'Automated AWS CSPM',
+      introSubtitle: 'Connect read-only in 3 minutes and get your 0-100 Securiq Score.',
+      ctaLabel: 'Platform overview',
+      ctaHref: '/product',
+      ctaAction: (e) => handleNavClick(e, 'product-overview'),
+      groups: [
+        {
+          label: 'Platform',
+          items: [
+            {
+              title: 'Platform Overview',
+              desc: 'Understand the Securiq platform and its capabilities.',
+              href: '/product',
+              view: 'product-overview',
+              icon: LayoutGrid,
+            },
+            {
+              title: 'Cloud Security',
+              desc: 'Discover security visibility across your cloud infrastructure.',
+              href: '/product/cloud-security',
+              view: 'product-cloud-security',
+              icon: Cloud,
+            },
+            {
+              title: 'Security Scanning',
+              desc: 'Identify security misconfigurations and potential vulnerabilities.',
+              href: '/product/security-scanning',
+              view: 'product-security-scanning',
+              icon: ScanSearch,
+            },
+          ],
+        },
+        {
+          label: 'Security Capabilities',
+          items: [
+            {
+              title: 'Risk Management',
+              desc: 'Identify and prioritise important security findings.',
+              href: '/product/risk-management',
+              view: 'product-risk-management',
+              icon: ShieldAlert,
+            },
+            {
+              title: 'Compliance',
+              desc: 'Explore supported compliance frameworks and assessment capabilities.',
+              href: '/product/compliance',
+              view: 'product-compliance',
+              icon: FileCheck,
+            },
+            {
+              title: 'Integrations',
+              desc: 'Explore available cloud providers and connected tools.',
+              href: '/product/integrations',
+              view: 'product-integrations',
+              icon: Plug,
+            },
+          ],
+        },
+      ],
+    },
+    solutions: {
+      introTitle: 'Built for Lean Teams',
+      introSubtitle: 'Pass enterprise vendor security reviews without $10k+/yr overhead.',
+      ctaLabel: 'View pricing',
+      ctaHref: '/pricing',
+      ctaAction: (e) => handleNavClick(e, 'pricing'),
+      groups: [
+        {
+          label: 'By Organisation',
+          items: [
+            {
+              title: 'For Startups',
+              desc: 'Get your 0-100 Securiq Score and 2-page buyer PDF in minutes.',
+              href: '/solutions/startups',
+              view: 'solutions-startups',
+              icon: Rocket,
+            },
+            {
+              title: 'For Growing Businesses',
+              desc: 'Scale with multi-account scans and audit-ready reporting.',
+              href: '/solutions/growing-businesses',
+              view: 'solutions-growing',
+              icon: Building2,
+            },
+          ],
+        },
+        {
+          label: 'By Team',
+          items: [
+            {
+              title: 'Security Teams',
+              desc: 'Read-only IAM roles, ExternalId isolation, and SOC 2 posture.',
+              href: '/solutions/security-teams',
+              view: 'solutions-security-teams',
+              icon: Shield,
+            },
+            {
+              title: 'Engineering Teams',
+              desc: 'Fix findings fast with Terraform HCL, AWS CLI, and Verify Fix.',
+              href: '/solutions/engineering-teams',
+              view: 'solutions-engineering-teams',
+              icon: Code2,
+            },
+          ],
+        },
+      ],
+    },
+    resources: {
+      introTitle: 'Guides & Documentation',
+      introSubtitle: 'Technical setup, educational guides, and interactive checklists.',
+      ctaLabel: 'Read documentation',
+      ctaHref: '/resources/documentation',
+      ctaAction: (e) => handleNavClick(e, 'resources-documentation'),
+      groups: [
+        {
+          label: 'Learn & Explore',
+          items: [
+            {
+              title: 'Blog',
+              desc: 'Technical briefings on AWS CSPM, IAM, and SOC 2 readiness.',
+              href: '/resources/blog',
+              view: 'resources-blog',
+              icon: FileText,
+            },
+            {
+              title: 'Documentation',
+              desc: 'CloudFormation setup, STS AssumeRole, and Seed Top 10 docs.',
+              href: '/resources/documentation',
+              view: 'resources-documentation',
+              icon: BookOpen,
+            },
+            {
+              title: 'Security Guides',
+              desc: 'Practical guides on cloud hardening and misconfiguration prevention.',
+              href: '/resources/guides',
+              view: 'resources-guides',
+              icon: Compass,
+            },
+          ],
+        },
+        {
+          label: 'Tools & Answers',
+          items: [
+            {
+              title: 'Security Checklists',
+              desc: 'Interactive AWS, startup, and SOC 2 checklists with .md export.',
+              href: '/resources/checklists',
+              view: 'resources-checklists',
+              icon: ClipboardCheck,
+            },
+            {
+              title: 'FAQ',
+              desc: 'Categorized answers on IAM safety, scanning, and pricing.',
+              href: '/faq',
+              view: 'faq',
+              icon: HelpCircle,
+            },
+          ],
+        },
+      ],
+    },
+    company: {
+      introTitle: 'About Securiq',
+      introSubtitle: 'Helping seed-stage SaaS teams clear enterprise security reviews.',
+      ctaLabel: 'About Securiq',
+      ctaHref: '/company/about',
+      ctaAction: (e) => handleNavClick(e, 'company-about'),
+      groups: [
+        {
+          label: 'Company',
+          items: [
+            {
+              title: 'About Securiq',
+              desc: 'Our mission, product philosophy, and why Securiq exists.',
+              href: '/company/about',
+              view: 'company-about',
+              icon: Info,
+            },
+            {
+              title: 'Our Team',
+              desc: 'Meet the founders and engineers building Securiq.',
+              href: '/company/team',
+              view: 'company-team',
+              icon: Users,
+            },
+            {
+              title: 'Security & Trust',
+              desc: 'How Securiq protects your AWS metadata with zero static keys.',
+              href: '/company/security',
+              view: 'company-security',
+              icon: Lock,
+            },
+            {
+              title: 'Contact',
+              desc: 'Reach our team for product questions or vendor reviews.',
+              href: '/company/contact',
+              view: 'company-contact',
+              icon: Mail,
+            },
+            {
+              title: 'Careers',
+              desc: 'Our working philosophy and current hiring status.',
+              href: '/company/careers',
+              view: 'company-careers',
+              icon: Briefcase,
+            },
+          ],
+        },
+      ],
+    },
+  };
+
+  const currentMenuData = activeMenu ? MENUS[activeMenu] : null;
+
   return (
-    <header className={`modern-header ${isScrolled ? 'scrolled' : ''}`}>
+    <header
+      className={`modern-header ${isScrolled ? 'scrolled' : ''} ${!isVisible ? 'header-hidden' : ''}`}
+      onMouseLeave={() => setActiveMenu(null)}
+    >
       <div className="header-container">
-        
-        {/* Logo Click -> Home */}
-        <div 
-          className="logo-group" 
-          onClick={(e) => handleNavClick(e, 'home', null)}
-          style={{ cursor: 'pointer' }}
+        <a
+          href="/"
+          className="logo-group no-underline"
+          aria-label="Securiq Home"
+          onClick={(e) => handleNavClick(e, 'home')}
         >
-          <img 
-            src="/logo.png" 
-            alt="SECURIQ Logo" 
-            width="44" 
-            height="44" 
-            decoding="async" 
-            fetchPriority="high" 
-            style={{ height: '44px', width: '44px', objectFit: 'contain' }} 
+          <img
+            src="/logo.png"
+            alt="SECURIQ Logo"
+            decoding="async"
+            fetchPriority="high"
+            style={{ height: '52px', width: 'auto', objectFit: 'contain', display: 'block' }}
           />
-        </div>
+        </a>
 
-        {/* Desktop Icon Navigation */}
-        <nav className="desktop-nav icons-nav">
-          
-          {/* Home */}
-          <div className="nav-item group relative">
-            <button aria-label="Action button" 
-              type="button"
-              className={`nav-icon-link border-none bg-transparent cursor-pointer ${currentView === 'home' ? 'active-nav' : ''}`}
-              onClick={(e) => handleNavClick(e, 'home', null)}
-            >
-              <Home size={20} strokeWidth={1.5} />
-            </button>
-            <div className="tooltip-dropdown">
-              <span className="tooltip-text">Home</span>
-            </div>
-          </div>
-
-          {/* Security */}
-          <div className="nav-item group relative">
-            <button aria-label="Action button" 
-              type="button"
-              className={`nav-icon-link border-none bg-transparent cursor-pointer ${currentView === 'security' ? 'active-nav' : ''}`}
-              onClick={(e) => handleNavClick(e, 'security', null)}
-            >
-              <Shield size={20} strokeWidth={1.5} />
-            </button>
-            <div className="tooltip-dropdown">
-              <span className="tooltip-text">Security</span>
-            </div>
-          </div>
-
-          {/* Pricing */}
-          <div className="nav-item group relative">
-            <button aria-label="Action button" 
-              type="button"
-              className={`nav-icon-link border-none bg-transparent cursor-pointer ${currentView === 'pricing' ? 'active-nav' : ''}`}
-              onClick={(e) => handleNavClick(e, 'pricing', null)}
-            >
-              <CreditCard size={20} strokeWidth={1.5} />
-            </button>
-            <div className="tooltip-dropdown">
-              <span className="tooltip-text">Pricing</span>
-            </div>
-          </div>
-
-          {/* Company (Dropdown) */}
-          <div 
-            className="nav-item group relative"
-            onMouseEnter={() => setIsCompanyOpen(true)}
-            onMouseLeave={() => setIsCompanyOpen(false)}
-          >
-            <button aria-label="Navigation link" className={`nav-icon-link border-none bg-transparent cursor-pointer ${currentView === 'team' || currentView === 'about' ? 'active-nav' : ''}`}>
-              <Building2 size={20} strokeWidth={1.5} />
-            </button>
-            
-            <div className={`company-dropdown ${isCompanyOpen ? 'open' : ''}`}>
-              <div className="dropdown-hover-bridge" />
-
-              <div className="dropdown-header">
-                <span className="tooltip-text">Company</span>
-              </div>
-              <div className="dropdown-links">
-                <button aria-label="Navigation link" type="button" className="dropdown-link border-none bg-transparent w-full cursor-pointer" onClick={(e) => handleNavClick(e, 'about', null)}>
-                  <Info size={14} /> About
-                </button>
-                <button aria-label="Navigation link" type="button" className="dropdown-link border-none bg-transparent w-full cursor-pointer" onClick={(e) => handleNavClick(e, 'team', null)}>
-                  <Users size={14} /> Team
-                </button>
-                <button aria-label="Action button" 
-                  type="button" 
-                  className="dropdown-link border-none bg-transparent w-full cursor-pointer" 
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setIsCompanyOpen(false);
-                    if (onOpenContactModal) onOpenContactModal();
-                  }}
+        {/* Desktop Nav */}
+        <nav className="desktop-nav" aria-label="Primary navigation">
+          {['product', 'solutions', 'resources', 'company'].map((key) => {
+            const label = key.charAt(0).toUpperCase() + key.slice(1);
+            const isOpen = activeMenu === key;
+            const isActiveSection = currentView.startsWith(key);
+            return (
+              <div
+                key={key}
+                className="nav-item"
+                onMouseEnter={() => setActiveMenu(key)}
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setActiveMenu((prev) => (prev === key ? null : key))}
+                  className={`nav-text-link ${isOpen ? 'nav-pill-open' : ''} ${isActiveSection ? 'active-nav' : ''}`}
                 >
-                  <Mail size={14} /> Contact Us
+                  <span>{label}</span>
+                  <ChevronDown
+                    size={14}
+                    strokeWidth={2}
+                    style={{
+                      transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.18s ease',
+                    }}
+                  />
                 </button>
               </div>
-            </div>
-          </div>
+            );
+          })}
 
-          {/* FAQ */}
-          <div className="nav-item group relative">
-            <button aria-label="Action button" 
-              type="button"
-              className={`nav-icon-link border-none bg-transparent cursor-pointer ${currentView === 'faq' ? 'active-nav' : ''}`}
-              onClick={(e) => handleNavClick(e, 'faq', null)}
+          <div className="nav-item" onMouseEnter={() => setActiveMenu(null)}>
+            <a
+              href="/pricing"
+              className={`nav-text-link no-underline ${currentView === 'pricing' ? 'active-nav' : ''}`}
+              onClick={(e) => handleNavClick(e, 'pricing')}
             >
-              <HelpCircle size={20} strokeWidth={1.5} />
-            </button>
-            <div className="tooltip-dropdown">
-              <span className="tooltip-text">FAQ</span>
-            </div>
+              Pricing
+            </a>
           </div>
-
         </nav>
 
-        {/* Desktop Header Actions */}
-        <div className="header-actions">
-          <button aria-label="Action button" 
-            type="button" 
-            className="btn-solid-dark"
-            onClick={(e) => {
-              e.preventDefault();
-              if (onOpenSignInModal) onOpenSignInModal();
-            }}
+        {/* Right Actions */}
+        <div className="header-actions" onMouseEnter={() => setActiveMenu(null)}>
+          <button
+            type="button"
+            className="btn-ghost-nav"
+            onClick={() => handleAction(onOpenSignInModal)}
           >
             Sign In
           </button>
+          <button
+            type="button"
+            className="btn-solid-dark"
+            onClick={() => handleAction(onOpenModal)}
+          >
+            Get Early Access
+          </button>
         </div>
 
-        {/* Mobile Hamburger Toggle Button */}
-        <button aria-label="Action button" 
+        {/* Mobile Hamburger */}
+        <button
+          type="button"
           className="mobile-hamburger-btn"
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          onClick={() => setIsMobileMenuOpen((open) => !open)}
+          aria-expanded={isMobileMenuOpen}
           aria-label="Toggle navigation menu"
         >
           {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
-
       </div>
 
-      {/* Mobile Drawer Overlay */}
-      {isMobileMenuOpen && (
-        <div className="mobile-drawer-overlay">
-          <div className="mobile-drawer-content">
-            <button aria-label="Securiq Home" className="mobile-nav-item" onClick={(e) => handleNavClick(e, 'home', null)}>
-              <Home size={18} />
-              <span>Home</span>
-            </button>
+      {/* Desktop Mega Menu */}
+      <AnimatePresence>
+        {currentMenuData && (
+          <motion.div
+            key={activeMenu}
+            role="menu"
+            aria-label={`${activeMenu} menu`}
+            className="mega-submenu-bar"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: MOTION_EASE }}
+          >
+            <div className="mega-submenu-inner">
+              <div className="mega-submenu-intro">
+                <p className="mega-submenu-heading">{currentMenuData.introTitle}</p>
+                <p className="mega-submenu-sub">{currentMenuData.introSubtitle}</p>
+                <a
+                  href={currentMenuData.ctaHref}
+                  className="mega-submenu-cta no-underline"
+                  onClick={currentMenuData.ctaAction}
+                >
+                  <span>{currentMenuData.ctaLabel}</span>
+                  <ArrowRight size={14} />
+                </a>
+              </div>
 
-            <button aria-label="Navigation link" className="mobile-nav-item" onClick={(e) => handleNavClick(e, 'security', null)}>
-              <Shield size={18} />
-              <span>Security</span>
-            </button>
+              <div className="mega-submenu-divider" aria-hidden="true" />
 
-            <button aria-label="Navigation link" className="mobile-nav-item" onClick={(e) => handleNavClick(e, 'pricing', null)}>
-              <CreditCard size={18} />
-              <span>Pricing</span>
-            </button>
+              <div className="mega-submenu-groups">
+                {currentMenuData.groups.map((group) => (
+                  <div key={group.label} className="mega-submenu-col">
+                    <span className="mega-submenu-label">{group.label}</span>
+                    <div className="mega-submenu-links">
+                      {group.items.map((item) => {
+                        const IconComp = item.icon;
+                        const isItemActive = currentView === item.view;
+                        return (
+                          <a
+                            key={item.title}
+                            href={item.href}
+                            role="menuitem"
+                            className={`mega-submenu-link no-underline ${isItemActive ? 'bg-slate-100' : ''}`}
+                            onClick={(e) => handleNavClick(e, item.view)}
+                          >
+                            <span className="mega-link-icon">
+                              <IconComp size={17} strokeWidth={1.75} />
+                            </span>
+                            <span className="mega-link-text">
+                              <span className="mega-link-title">{item.title}</span>
+                              <span className="mega-link-desc">{item.desc}</span>
+                            </span>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-            <button aria-label="Navigation link" className="mobile-nav-item" onClick={(e) => handleNavClick(e, 'about', null)}>
-              <Info size={18} />
-              <span>About Us</span>
-            </button>
-
-            <button aria-label="Navigation link" className="mobile-nav-item" onClick={(e) => handleNavClick(e, 'team', null)}>
-              <Users size={18} />
-              <span>Our Team</span>
-            </button>
-
-            <button aria-label="Action button" 
-              className="mobile-nav-item" 
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                if (onOpenContactModal) onOpenContactModal();
-              }}
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            className="mobile-drawer-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            <motion.div
+              className="mobile-drawer-content"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2, ease: MOTION_EASE }}
             >
-              <Mail size={18} />
-              <span>Contact Us</span>
-            </button>
+              {['product', 'solutions', 'resources', 'company'].map((key) => {
+                const label = key.charAt(0).toUpperCase() + key.slice(1);
+                const isOpen = mobileExpanded === key;
+                const items = MENUS[key].groups.flatMap((g) => g.items);
 
-            <button aria-label="Navigation link" className="mobile-nav-item" onClick={(e) => handleNavClick(e, 'faq', null)}>
-              <HelpCircle size={18} />
-              <span>FAQ</span>
-            </button>
+                return (
+                  <div key={key} className="mobile-accordion-group">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      className="mobile-accordion-trigger"
+                      onClick={() => setMobileExpanded(isOpen ? null : key)}
+                    >
+                      <span>{label}</span>
+                      <ChevronDown
+                        size={16}
+                        style={{
+                          transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                          transition: 'transform 0.18s ease',
+                        }}
+                      />
+                    </button>
 
-            <div className="mobile-drawer-divider" />
+                    {isOpen && (
+                      <div className="mobile-accordion-items">
+                        {items.map((item) => {
+                          const IconComp = item.icon;
+                          return (
+                            <a
+                              key={item.title}
+                              href={item.href}
+                              className="mobile-sub-item no-underline"
+                              onClick={(e) => handleNavClick(e, item.view)}
+                            >
+                              <IconComp size={16} strokeWidth={1.75} />
+                              <span>{item.title}</span>
+                            </a>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
 
-            <button aria-label="Action button" 
-              className="mobile-btn-signin"
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                if (onOpenSignInModal) onOpenSignInModal();
-              }}
-            >
-              <LogIn size={18} />
-              <span>Sign In</span>
-            </button>
-          </div>
-        </div>
-      )}
+              <a
+                href="/pricing"
+                className="mobile-nav-item no-underline"
+                onClick={(e) => handleNavClick(e, 'pricing')}
+              >
+                <span>Pricing</span>
+              </a>
+
+              <div className="mobile-drawer-divider" />
+
+              <div className="mobile-drawer-actions">
+                <button
+                  type="button"
+                  className="mobile-btn-secondary"
+                  onClick={() => handleAction(onOpenSignInModal)}
+                >
+                  <LogIn size={16} />
+                  <span>Sign In</span>
+                </button>
+                <button
+                  type="button"
+                  className="mobile-btn-signin"
+                  onClick={() => handleAction(onOpenModal)}
+                >
+                  <span>Get Early Access</span>
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

@@ -39,17 +39,6 @@ export default function FeatureDetailModal({ isOpen, onClose, featureData, onOpe
             )}
             
             <div className="feature-header-titles">
-              {featureData.badge && (
-                <span 
-                  className="feature-modal-badge"
-                  style={{ 
-                    color: featureData.color || '#0f172a', 
-                    background: `${featureData.color || '#0f172a'}12` 
-                  }}
-                >
-                  {featureData.badge}
-                </span>
-              )}
               <h2 className="feature-modal-title">{featureData.title}</h2>
             </div>
           </div>

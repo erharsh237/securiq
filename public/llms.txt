@@ -1,23 +1,24 @@
-# Securiq | AI Security Engineer
+# Securiq | Automated AWS CSPM & Pre-Audit Compliance Scoring
 
-> Securiq is an autonomous AI Security Engineer providing continuous cloud security monitoring, threat investigation, and human-approved Terraform HCL patch synthesis with zero standing access.
+> Securiq is an automated AWS Cloud Security Posture Management (CSPM) and pre-audit compliance scoring platform built for seed-stage SaaS startups (2-25 employees) to pass enterprise vendor security reviews without $10k+/yr compliance suites or AWS Security Hub alert fatigue.
 
-## Core Capabilities
+## Core Value Loop
 
-- [Overview](https://securiq.co/#hero): Autonomous AI security engineer for AWS, GCP, and Azure cloud infrastructure.
-- [Workflow](https://securiq.co/#workflow): 6-step detection, investigation, Terraform HCL patch synthesis, and human approval flow.
-- [Security & Trust Architecture](https://securiq.co/security): Read-only configuration analysis, ephemeral RAM execution, OIDC role assumption, and SOC 2 audit readiness.
-- [Pricing & Plans](https://securiq.co/pricing): Flexible pricing tiers for startups and enterprise cloud engineering organizations.
-- [Team & Leadership](https://securiq.co/team): Founders, AI researchers, and cloud systems architects building Securiq.
-- [Contact Security Team](https://securiq.co/security#vendor-review): Direct channel for SOC 2 documentation, vendor security questionnaires, and vulnerability disclosure.
+- [Overview](https://securiq.co/): Connect AWS read-only via 1-click CloudFormation in under 3 minutes, receive a weighted 0-100 Securiq Score, fix failing checks with Terraform HCL & AWS CLI snippets, and export a 2-page Buyer Security Summary PDF.
+- [Value Loop & Pipeline](https://securiq.co/#timeline): Connect -> Scan -> Score -> Fix -> Verify -> Report.
+- [Seed-Stage Architecture](https://securiq.co/#workflow): Zero-trust read-only IAM (`SecurityAudit` + `ViewOnlyAccess`, `sts:ExternalId`, 900s in-memory STS), Seed Top 10 AWS checks, SOC 2 & CIS AWS v7.1.0 mapping, and Slack regression alerts.
+- [Security & Zero-Trust](https://securiq.co/security): Read-only IAM role onboarding with zero static access keys.
+- [Pricing](https://securiq.co/pricing): Free ($0/mo), Seed ($149/mo), and Scale ($399/mo).
+- [Team](https://securiq.co/team): Founders and engineers building Securiq.
 
 ## Technical Specifications
 
-- **Integration Mode**: Agentless cloud-native connection via AWS IAM / OIDC role assumption.
-- **Data Plane Guarantee**: Zero access to customer application databases, object stores, or sensitive data payloads.
-- **Remediation Method**: Formatted Terraform HCL pull requests requiring explicit human click-approval.
-- **Execution Lifecycle**: Short-lived ephemeral session tokens that expire immediately upon task completion.
+- **Onboarding**: 1-click AWS CloudFormation Quick-Create URL with server-locked UUIDv4 `sts:ExternalId`.
+- **IAM Scope**: AWS-managed `SecurityAudit` and `ViewOnlyAccess` read-only policies; in-memory STS sessions (`DurationSeconds=900`).
+- **Compliance Alignment**: SOC 2 Trust Services Criteria and CIS AWS Foundations Benchmark v7.1.0.
+- **Remediation**: Copy-paste Terraform HCL and AWS CLI snippets interpolated with exact resource ARNs + 1-click Verify Fix.
+- **Reporting**: Unbranded 2-page Buyer Security Summary PDF and live Trust Link (`trust.securiq.co/[org-slug]`).
 
 ## Optional Resources
 
-- [Full LLM Specification Document](https://securiq.co/llms-full.txt): Comprehensive technical specifications and architectural details for AI agents and web crawlers.
+- [Full Specification](https://securiq.co/llms-full.txt): Complete v1.0 Seed Top 10 check list and pricing details.

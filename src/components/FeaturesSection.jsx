@@ -11,55 +11,56 @@ import {
   ChevronRight
 } from 'lucide-react';
 import './FeaturesSection.css';
+import { MOTION_EASE, MOTION_VIEWPORT } from '../lib/motion';
 
 const features = [
   {
-    id: 'feature-card-autonomous-remediation',
-    icon: Bot,
-    title: 'Autonomous Remediation',
-    description: 'Securiq automatically drafts, tests, and prepares Terraform code to fix infrastructure drifts with 1 click human approval.',
-    badge: 'AUTOMATED',
+    id: 'feature-card-cloudformation',
+    icon: Cloud,
+    title: '1-Click CloudFormation',
+    description: 'Read-only AWS IAM role with server-locked ExternalId in under 3 minutes. Zero static keys.',
+    badge: 'ZERO-TRUST',
+    color: '#0284c7',
+  },
+  {
+    id: 'feature-card-securiq-score',
+    icon: ShieldCheck,
+    title: '0-100 Securiq Score',
+    description: 'Weighted pre-audit AWS compliance score grouped into Critical Blockers and Passing Controls.',
+    badge: 'PRE-AUDIT',
     color: '#0055ff',
   },
   {
-    id: 'feature-card-ai-investigation',
-    icon: Brain,
-    title: 'AI Investigation Engine',
-    description: 'Context aware LLM security engines analyze code dependencies, IAM permissions, and blast radius to eliminate scanner noise.',
-    badge: 'INTELLIGENT',
-    color: '#8b5cf6',
-  },
-  {
-    id: 'feature-card-risk-prioritization',
+    id: 'feature-card-seed-top-10',
     icon: ShieldAlert,
-    title: 'Risk Prioritization',
-    description: 'Ranks threats by true exploitation likelihood and business impact, so your engineering team focuses on what actually matters.',
-    badge: 'PRIORITY',
+    title: 'Seed Top 10 AWS Checks',
+    description: 'High-signal checks across IAM, S3, EC2, RDS, and CloudTrail with zero alert fatigue.',
+    badge: 'AWS CSPM',
     color: '#f59e0b',
   },
   {
-    id: 'feature-card-synthetic-verification',
-    icon: ShieldCheck,
-    title: 'Verification Engine',
-    description: 'Runs automated synthetic postfix health checks to verify that vulnerabilities are patched without breaking production.',
-    badge: 'VERIFIED',
+    id: 'feature-card-terraform-cli',
+    icon: Bot,
+    title: 'Terraform & AWS CLI Fixes',
+    description: 'Copy-paste HCL and CLI fixes interpolated with your resource ARNs, plus 1-click Verify Fix.',
+    badge: 'REMEDIATION',
+    color: '#8b5cf6',
+  },
+  {
+    id: 'feature-card-cis-soc2',
+    icon: Brain,
+    title: 'SOC 2 & CIS v7.1.0 Mapping',
+    description: 'Maps findings to SOC 2 Trust Services Criteria and CIS AWS v7.1.0, outpacing Security Hub v5.0.0.',
+    badge: 'COMPLIANCE',
     color: '#10b981',
   },
   {
-    id: 'feature-card-rollback-protection',
+    id: 'feature-card-trust-report',
     icon: RotateCcw,
-    title: 'Rollback Safeguard',
-    description: 'Instant 1 click state rollback safeguards your infrastructure with zero data loss if any deployment anomaly occurs.',
-    badge: 'SAFEGUARD',
+    title: '2-Page Buyer Security PDF',
+    description: 'Export an unbranded Buyer Security Summary PDF or share a live trust.securiq.co link.',
+    badge: 'TRUST REPORT',
     color: '#ef4444',
-  },
-  {
-    id: 'feature-card-cloud-security',
-    icon: Cloud,
-    title: 'Cloud Security Matrix',
-    description: 'Unified visibility and protection across AWS, GitHub, GCP, Azure, and multi cloud code repositories with zero standing access.',
-    badge: 'MULTI-CLOUD',
-    color: '#0284c7',
   },
 ];
 
@@ -111,19 +112,22 @@ export default function FeaturesSection() {
             viewport={{ once: true, margin: "-40px" }}
             transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           >
-            <span className="features-pill-tag">CAPABILITIES</span>
-            <h2 className="features-title">Features</h2>
+            <h2 className="features-title">AWS CSPM Features</h2>
           </motion.div>
         </div>
 
         {/* Carousel Wrapper with Left & Right Flanking Navigation Buttons */}
-        <div 
+        <motion.div 
           className="carousel-wrapper"
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
           {/* Left Arrow Button */}
-          <button aria-label="Action button" 
+          <button
             type="button"
             className="btn-carousel-nav nav-left" 
             onClick={(e) => {
@@ -138,11 +142,19 @@ export default function FeaturesSection() {
 
           {/* Horizontal Carousel Track */}
           <div className="carousel-track" ref={scrollContainerRef}>
-            {features.map((item) => {
+            {features.map((item, idx) => {
               const IconComponent = item.icon;
 
               return (
-                <div key={item.title} id={item.id} className="feature-card carousel-card">
+                <motion.div
+                  key={item.title}
+                  id={item.id}
+                  className="feature-card carousel-card"
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={MOTION_VIEWPORT}
+                  transition={{ duration: 0.45, delay: Math.min(idx * 0.05, 0.25), ease: MOTION_EASE }}
+                >
                   <div className="card-header">
                     <div 
                       className="feature-icon-badge"
@@ -153,22 +165,19 @@ export default function FeaturesSection() {
                     >
                       <IconComponent size={24} color={item.color} />
                     </div>
-                    <span className="card-badge" style={{ color: item.color, background: `${item.color}10` }}>
-                      {item.badge}
-                    </span>
                   </div>
 
                   <div className="card-body">
                     <h3 className="card-title">{item.title}</h3>
                     <p className="card-desc">{item.description}</p>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
 
           {/* Right Arrow Button */}
-          <button aria-label="Action button" 
+          <button
             type="button"
             className="btn-carousel-nav nav-right" 
             onClick={(e) => {
@@ -180,7 +189,7 @@ export default function FeaturesSection() {
           >
             <ChevronRight size={22} />
           </button>
-        </div>
+        </motion.div>
 
       </div>
     </section>
