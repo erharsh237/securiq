@@ -5,6 +5,7 @@ export const BLOG_ARTICLES = [
     category: 'AWS Security',
     readingTime: '4 min read',
     author: 'Securiq Engineering',
+    coverImage: '/blog/seed-top-10.jpg',
     featured: true,
     excerpt:
       'Why seed-stage SaaS startups do not need 400 Security Hub alerts—and the 10 IAM, S3, EC2, RDS, and CloudTrail controls that unblock vendor security reviews.',
@@ -29,6 +30,7 @@ export const BLOG_ARTICLES = [
     category: 'Infrastructure',
     readingTime: '3 min read',
     author: 'Securiq Engineering',
+    coverImage: '/blog/sts-assumerole.jpg',
     featured: false,
     excerpt:
       'How server-generated UUIDv4 ExternalIds, CloudFormation Quick-Create stacks, and 900-second STS sessions eliminate credential sprawl.',
@@ -49,6 +51,7 @@ export const BLOG_ARTICLES = [
     category: 'Compliance',
     readingTime: '4 min read',
     author: 'Securiq Engineering',
+    coverImage: '/blog/cis-soc2.jpg',
     featured: false,
     excerpt:
       'What changed in CIS AWS v7.1.0 and how mapping findings directly to SOC 2 Trust Services Criteria speeds up pre-audit prep.',
@@ -69,6 +72,7 @@ export const BLOG_ARTICLES = [
     category: 'AWS Security',
     readingTime: '3 min read',
     author: 'Securiq Engineering',
+    coverImage: '/blog/terraform-hcl.jpg',
     featured: false,
     excerpt:
       'Practical Terraform HCL patterns to resolve S3-01 public access and EC2-01 open port findings without breaking production traffic.',

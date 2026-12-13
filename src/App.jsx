@@ -10,6 +10,7 @@ import TimelineSection from './components/TimelineSection';
 import FeaturesSection from './components/FeaturesSection';
 import WorkflowSection from './components/WorkflowSection';
 import PricingPage from './pages/PricingPage';
+import LatestBlogsSection from './components/LatestBlogsSection';
 import FaqPage from './pages/FaqPage';
 import SecurityPage from './pages/SecurityPage';
 import TeamPage from './pages/TeamPage';
@@ -34,6 +35,9 @@ import GuidesPage from './pages/resources/GuidesPage';
 import ChecklistsPage from './pages/resources/ChecklistsPage';
 import ContactCompanyPage from './pages/company/ContactCompanyPage';
 import CareersPage from './pages/company/CareersPage';
+import LegalCenterPage from './pages/legal/LegalCenterPage';
+import LegalDocumentPage from './pages/legal/LegalDocumentPage';
+import { findPolicyByIdOrSlug } from './data/policies';
 
 import EarlyAccessModal from './components/EarlyAccessModal';
 import ContactModal from './components/ContactModal';
@@ -112,6 +116,60 @@ function App() {
   const [isSignInModalOpen, setIsSignInModalOpen] = useState(false);
   const [activeFeatureKey, setActiveFeatureKey] = useState(null);
   const [routeState, setRouteState] = useState(() => resolveRouteFromPath(window.location.pathname));
+  const [theme, setTheme] = useState(() => {
+    if (typeof window === 'undefined') return 'light';
+    return window.localStorage.getItem('securiq-theme') === 'dark' ? 'dark' : 'light';
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.setAttribute('data-theme', theme);
+    window.localStorage.setItem('securiq-theme', theme);
+  }, [theme]);
+
+  const handleToggleTheme = (event) => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    const root = document.documentElement;
+
+    const x = event?.clientX ?? window.innerWidth - 160;
+    const y = event?.clientY ?? 36;
+    const maxRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    if (typeof document.startViewTransition === 'function') {
+      const transition = document.startViewTransition(() => {
+        root.classList.toggle('dark', nextTheme === 'dark');
+        root.setAttribute('data-theme', nextTheme);
+        setTheme(nextTheme);
+      });
+
+      transition.ready.then(() => {
+        root.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${maxRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 550,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+      }).catch(() => {});
+      return;
+    }
+
+    root.classList.add('theme-transitioning');
+    setTheme(nextTheme);
+    window.setTimeout(() => {
+      root.classList.remove('theme-transitioning');
+    }, 520);
+  };
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 30, restDelta: 0.001 });
@@ -131,6 +189,8 @@ function App() {
     let newPath = '/';
     if (view === 'resources-blog-post' && slug) {
       newPath = `/resources/blog/${slug}`;
+    } else if (view === 'legal-document' && slug) {
+      newPath = `/legal/${slug}`;
     } else if (ROUTE_SEO_META[view]?.path) {
       newPath = ROUTE_SEO_META[view].path;
     } else if (view !== 'home') {
@@ -154,6 +214,15 @@ function App() {
       seoMeta = {
         title: `${article.title} | Securiq Blog`,
         description: article.excerpt,
+      };
+    }
+  }
+  if (currentView === 'legal-document' && currentSlug) {
+    const policy = findPolicyByIdOrSlug(currentSlug);
+    if (policy) {
+      seoMeta = {
+        title: `${policy.id}: ${policy.title} | Securiq Legal`,
+        description: policy.summary,
       };
     }
   }
@@ -203,6 +272,10 @@ function App() {
         return <ContactCompanyPage onNavigate={handleNavigate} />;
       case 'company-careers':
         return <CareersPage onNavigate={handleNavigate} />;
+      case 'legal-center':
+        return <LegalCenterPage onNavigate={handleNavigate} onOpenModal={() => setIsModalOpen(true)} />;
+      case 'legal-document':
+        return <LegalDocumentPage slug={currentSlug} onNavigate={handleNavigate} />;
       case 'pricing':
         return <PricingPage onOpenModal={() => setIsModalOpen(true)} />;
       case '404':
@@ -247,6 +320,7 @@ function App() {
             <FeaturesSection />
             <WorkflowSection />
             <PricingPage onOpenModal={() => setIsModalOpen(true)} embedded />
+            <LatestBlogsSection onNavigate={handleNavigate} />
           </>
         );
     }
@@ -282,6 +356,8 @@ function App() {
               onOpenSignInModal={() => setIsSignInModalOpen(true)}
               currentView={currentView}
               onNavigate={handleNavigate}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
             />
 
             <main>{renderMainContent()}</main>

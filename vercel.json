@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!assets/|favicon.png|favicon.svg|apple-touch-icon.png|logo.png|footer-logo.png|og-image.png|icons.svg|robots.txt|sitemap.xml|llms.txt|llms-full.txt).*)",
+      "source": "/((?!api/|assets/|blog/|favicon.png|favicon.svg|apple-touch-icon.png|logo.png|footer-logo.png|og-image.png|icons.svg|robots.txt|sitemap.xml|llms.txt|llms-full.txt).*)",
       "destination": "/index.html"
     }
   ],
@@ -23,7 +23,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+          "value": "camera=(), microphone=(), geolocation=(), payment=(self \"https://checkout.razorpay.com\")"
         },
         {
           "key": "Strict-Transport-Security",
@@ -31,7 +31,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; form-action 'self' https://formspree.io; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.googletagmanager.com; connect-src 'self' https://formspree.io https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://o4511704938643456.ingest.de.sentry.io; upgrade-insecure-requests"
+          "value": "default-src 'self'; base-uri 'self'; form-action 'self' https://formspree.io https://api.razorpay.com; frame-ancestors 'none'; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://cdn.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.googletagmanager.com https://checkout.razorpay.com; connect-src 'self' https://formspree.io https://api.country.is https://api.razorpay.com https://lumberjack.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://o4511704938643456.ingest.de.sentry.io; upgrade-insecure-requests"
         }
       ]
     },

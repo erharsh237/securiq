@@ -131,6 +131,12 @@ export const ROUTE_SEO_META = {
     description:
       'Start free with 1 AWS account and your 0-100 Securiq Score. Upgrade to Seed ($149/mo) or Scale ($399/mo) as you grow.',
   },
+  'legal-center': {
+    path: '/legal',
+    title: 'Legal & Governance Centre | Securiq',
+    description:
+      'Access all 31 Securiq legal, privacy, customer contractual, and internal security governance policies.',
+  },
   '404': {
     path: '/404',
     title: '404 Page Not Found | Securiq',
@@ -168,10 +174,26 @@ const PATH_TO_VIEW = {
   '/company/careers': 'company-careers',
   '/careers': 'company-careers',
   '/pricing': 'pricing',
+  '/legal': 'legal-center',
   '/500': '500',
   '/empty': 'empty',
   '/loading': 'loading',
   '/restricted': 'restricted',
+};
+
+const LEGAL_ALIAS_SLUGS = {
+  '/privacy': 'leg-01',
+  '/terms': 'leg-02',
+  '/cookies': 'leg-03',
+  '/aup': 'leg-04',
+  '/disclaimer': 'leg-05',
+  '/refund-policy': 'leg-06',
+  '/ip-policy': 'leg-07',
+  '/dpa': 'cus-01',
+  '/subprocessors': 'cus-05',
+  '/sla': 'cus-06',
+  '/disclosure': 'cus-08',
+  '/data-residency': 'cus-09',
 };
 
 export function resolveRouteFromPath(pathname) {
@@ -182,12 +204,24 @@ export function resolveRouteFromPath(pathname) {
       return { view: 'resources-blog-post', slug };
     }
   }
+  if (clean.startsWith('/legal/')) {
+    const slug = clean.replace('/legal/', '');
+    if (slug) {
+      return { view: 'legal-document', slug };
+    }
+  }
+  if (LEGAL_ALIAS_SLUGS[clean]) {
+    return { view: 'legal-document', slug: LEGAL_ALIAS_SLUGS[clean] };
+  }
   return { view: PATH_TO_VIEW[clean] || '404', slug: null };
 }
 
 export function getCanonicalForView(view, slug = null) {
   if (view === 'resources-blog-post' && slug) {
     return `https://securiq.co/resources/blog/${slug}`;
+  }
+  if (view === 'legal-document' && slug) {
+    return `https://securiq.co/legal/${slug}`;
   }
   const meta = ROUTE_SEO_META[view];
   return `https://securiq.co${meta ? meta.path : '/'}`;

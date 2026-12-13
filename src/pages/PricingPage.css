@@ -236,6 +236,87 @@
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
 }
 
+/* Billing & Currency Controls */
+.pricing-controls-bar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 32px;
+  padding: 12px 18px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+}
+
+.interval-toggle {
+  display: inline-flex;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 4px;
+}
+
+.interval-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.interval-btn.active {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.currency-selector-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.currency-globe-icon {
+  color: #475569;
+}
+
+.currency-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.currency-select {
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.currency-detected-note {
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.plan-annual-note {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: #475569;
+  font-weight: 500;
+}
+
 .announcement-text {
   display: flex;
   align-items: center;

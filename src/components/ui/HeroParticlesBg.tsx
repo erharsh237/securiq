@@ -100,6 +100,7 @@ export function HeroParticlesBg({
     const drawFrame = () => {
       ctx.clearRect(0, 0, width, height);
       tick += 1;
+      const isDark = document.documentElement.classList.contains('dark');
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -133,9 +134,11 @@ export function HeroParticlesBg({
         const alpha = Math.min(0.85, twinkle + proximityBoost);
         const size = p.baseSize + proximityBoost * 2.2;
 
+        const drawColor =
+          isDark && p.color === '15, 23, 42' ? '226, 232, 240' : p.color;
         ctx.save();
-        ctx.fillStyle = `rgba(${p.color}, ${alpha})`;
-        ctx.strokeStyle = `rgba(${p.color}, ${alpha})`;
+        ctx.fillStyle = `rgba(${drawColor}, ${alpha})`;
+        ctx.strokeStyle = `rgba(${drawColor}, ${alpha})`;
 
         if (p.shape === 'dot') {
           ctx.beginPath();

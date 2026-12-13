@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ShieldCheck, Sparkles, Code2, Cpu } from 'lucide-react';
+import { Sparkles, Cpu } from 'lucide-react';
 import './TeamPage.css';
 
 const teamMembers = [
@@ -25,28 +25,6 @@ const teamMembers = [
     bio: 'Architecting context aware LLM vulnerability investigation engines and automated Terraform HCL patch synthesis algorithms.',
     icon: Cpu,
     color: '#7c3aed',
-  },
-  {
-    name: 'Shruti Sinha',
-    role: 'Co-Founder & COO',
-    badge: 'CO-FOUNDER',
-    badgeClass: 'badge-emerald',
-    initials: 'SS',
-    gradient: 'linear-gradient(135deg, #059669 0%, #064e3b 100%)',
-    bio: 'Directing global security operations, enterprise compliance roadmaps (SOC 2 / ISO 27001), and strategic partner ecosystems.',
-    icon: ShieldCheck,
-    color: '#059669',
-  },
-  {
-    name: 'Gursimranjit Singh',
-    role: 'Backend Developer',
-    badge: 'ENGINEERING',
-    badgeClass: 'badge-amber',
-    initials: 'GS',
-    gradient: 'linear-gradient(135deg, #d97706 0%, #78350f 100%)',
-    bio: 'Engineering high throughput microservices, real time cloud state scanners, and secure IAM/OIDC token pipelines.',
-    icon: Code2,
-    color: '#d97706',
   },
 ];
 

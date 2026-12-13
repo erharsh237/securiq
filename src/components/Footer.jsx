@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import './Footer.css';
 import { smoothScrollToSelector, smoothScrollToTop } from '../lib/smoothScroll';
+import FooterSecuriqIllustration from './FooterSecuriqIllustration';
 
 export default function Footer({ 
   onOpenModal, 
@@ -12,10 +13,10 @@ export default function Footer({
   onOpenSignInModal,
   onNavigate 
 }) {
-  const handleNavClick = (e, targetView, selector) => {
+  const handleNavClick = (e, targetView, selector, slug = null) => {
     e.preventDefault();
     if (onNavigate) {
-      onNavigate(targetView, { skipScroll: !!selector });
+      onNavigate(targetView, { skipScroll: !!selector, slug });
     }
     if (selector) {
       setTimeout(() => {
@@ -94,9 +95,9 @@ export default function Footer({
             <h3 className="footer-col-heading">Security &amp; Trust</h3>
             <ul className="footer-links-list">
               <li><a href="/company/security" onClick={(e) => handleNavClick(e, 'company-security', '#security-overview')}>Security Overview</a></li>
-              <li><a href="/company/security#zsa" onClick={(e) => handleNavClick(e, 'company-security', '#zsa')}>Zero Standing Access</a></li>
-              <li><a href="/company/security#iam-oidc" onClick={(e) => handleNavClick(e, 'company-security', '#iam-oidc')}>IAM &amp; STS</a></li>
-              <li><a href="/company/security#compliance-roadmap" onClick={(e) => handleNavClick(e, 'company-security', '#compliance-roadmap')}>SOC 2 Roadmap</a></li>
+              <li><a href="/legal" onClick={(e) => handleNavClick(e, 'legal-center', null)}>Legal Centre (31 Policies)</a></li>
+              <li><a href="/dpa" onClick={(e) => handleNavClick(e, 'legal-document', null, 'cus-01')}>Data Processing Agreement</a></li>
+              <li><a href="/subprocessors" onClick={(e) => handleNavClick(e, 'legal-document', null, 'cus-05')}>Subprocessors</a></li>
               <li><button type="button" className="footer-btn-link" onClick={onOpenSecurityModal}>Report Vulnerability</button></li>
             </ul>
           </div>
@@ -136,6 +137,9 @@ export default function Footer({
         </div>
       </div>
 
+      {/* Line-Art Security Illustration */}
+      <FooterSecuriqIllustration />
+
       {/* Bottom Sub-Footer Bar */}
       <div className="footer-bottom-bar">
         <div className="footer-bottom-container">
@@ -144,11 +148,15 @@ export default function Footer({
           </p>
 
           <div className="footer-legal-links">
-            <a href="#privacy" onClick={(e) => handleNavClick(e, 'security', '#what-we-store')}>Privacy Policy</a>
+            <a href="/privacy" onClick={(e) => handleNavClick(e, 'legal-document', null, 'leg-01')}>Privacy Policy</a>
             <span className="dot-divider">•</span>
-            <a href="#terms" onClick={(e) => handleNavClick(e, 'security', '#zsa')}>Terms of Service</a>
+            <a href="/terms" onClick={(e) => handleNavClick(e, 'legal-document', null, 'leg-02')}>Terms of Service</a>
             <span className="dot-divider">•</span>
-            <button aria-label="Navigation link" type="button" className="footer-btn-link" onClick={onOpenSecurityModal}>Responsible Disclosure</button>
+            <a href="/cookies" onClick={(e) => handleNavClick(e, 'legal-document', null, 'leg-03')}>Cookie Policy</a>
+            <span className="dot-divider">•</span>
+            <a href="/disclosure" onClick={(e) => handleNavClick(e, 'legal-document', null, 'cus-08')}>Vulnerability Disclosure</a>
+            <span className="dot-divider">•</span>
+            <a href="/legal" onClick={(e) => handleNavClick(e, 'legal-center', null)}>Legal Centre</a>
           </div>
         </div>
       </div>

@@ -22,10 +22,13 @@ import {
   Lock,
   Mail,
   Briefcase,
+  Scale,
   Menu,
   X,
   LogIn,
   ArrowRight,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { MOTION_EASE } from '../lib/motion';
 import { smoothScrollToSelector, smoothScrollToTop } from '../lib/smoothScroll';
@@ -37,6 +40,8 @@ export default function Header({
   onOpenSignInModal,
   currentView = 'home',
   onNavigate,
+  theme = 'light',
+  onToggleTheme,
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
@@ -265,6 +270,13 @@ export default function Header({
               view: 'faq',
               icon: HelpCircle,
             },
+            {
+              title: 'Legal Centre',
+              desc: 'Privacy, Terms, DPA, Subprocessors, and 31 governance policies.',
+              href: '/legal',
+              view: 'legal-center',
+              icon: Scale,
+            },
           ],
         },
       ],
@@ -389,6 +401,29 @@ export default function Header({
 
         {/* Right Actions */}
         <div className="header-actions" onMouseEnter={() => setActiveMenu(null)}>
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={(e) => onToggleTheme(e)}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="btn-ghost-nav flex items-center justify-center p-2"
+              style={{ width: '36px', height: '36px', padding: 0 }}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={theme}
+                  initial={{ opacity: 0, rotate: -45, scale: 0.7 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: 45, scale: 0.7 }}
+                  transition={{ duration: 0.18 }}
+                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                </motion.span>
+              </AnimatePresence>
+            </button>
+          )}
           <button
             type="button"
             className="btn-ghost-nav"
@@ -554,6 +589,16 @@ export default function Header({
               <div className="mobile-drawer-divider" />
 
               <div className="mobile-drawer-actions">
+                {onToggleTheme && (
+                  <button
+                    type="button"
+                    className="mobile-btn-secondary"
+                    onClick={(e) => onToggleTheme(e)}
+                  >
+                    {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                    <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="mobile-btn-secondary"

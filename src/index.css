@@ -58,6 +58,255 @@
   --accent-warning: #f59e0b;
 }
 
+html.dark {
+  color-scheme: dark;
+  --background: #090d16;
+  --foreground: #f8fafc;
+  --card: #111827;
+  --card-foreground: #f8fafc;
+  --popover: #111827;
+  --popover-foreground: #f8fafc;
+  --primary: #f8fafc;
+  --primary-foreground: #090d16;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --shadcn-border: rgba(255, 255, 255, 0.1);
+  --ring: #38bdf8;
+
+  --bg-main: #090d16;
+  --bg-layer: #111827;
+  --bg-void: #090d16;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-light: rgba(255, 255, 255, 0.06);
+}
+
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: background-color 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.5s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Dark Theme Surface & Typography Overrides */
+html.dark .modern-header {
+  background: rgba(9, 13, 22, 0.92);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+html.dark .logo-group img {
+  filter: brightness(0) invert(1);
+}
+
+html.dark .nav-text-link,
+html.dark .btn-ghost-nav,
+html.dark .mobile-hamburger-btn {
+  color: #cbd5e1;
+}
+
+html.dark .nav-text-link:hover,
+html.dark .nav-text-link.active-nav,
+html.dark .nav-text-link.nav-pill-open {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html.dark .btn-ghost-nav {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+html.dark .btn-ghost-nav:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html.dark .btn-solid-dark {
+  background: #ffffff;
+  color: #090d16;
+}
+
+html.dark .btn-solid-dark:hover {
+  background: #e2e8f0;
+}
+
+html.dark .mega-submenu-bar,
+html.dark .mobile-drawer-content {
+  background: #0f172a;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html.dark .mega-submenu-heading,
+html.dark .mega-link-title,
+html.dark .mobile-accordion-trigger,
+html.dark .mobile-nav-item {
+  color: #f8fafc;
+}
+
+html.dark .mega-submenu-sub,
+html.dark .mega-link-desc,
+html.dark .mega-submenu-label,
+html.dark .mobile-sub-item {
+  color: #94a3b8;
+}
+
+html.dark .mega-submenu-link:hover,
+html.dark .mobile-accordion-trigger:hover,
+html.dark .mobile-sub-item:hover,
+html.dark .mobile-nav-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+html.dark .mega-link-icon,
+html.dark .mega-submenu-cta {
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+}
+
+html.dark .features-section,
+html.dark .workflow-section-white,
+html.dark .pricing-page-wrapper,
+html.dark .latest-blogs-section,
+html.dark .blog-editorial-wrapper,
+html.dark .page-shell-wrapper,
+html.dark .faq-page-wrapper,
+html.dark .about-page-wrapper,
+html.dark .security-page-wrapper,
+html.dark .team-page-wrapper {
+  background: #090d16;
+  color: #f8fafc;
+}
+
+html.dark .feature-card,
+html.dark .bento-card-white,
+html.dark .pricing-card-page,
+html.dark .ps-card,
+html.dark .ps-table-wrap,
+html.dark .faq-question-card,
+html.dark .answer-card-box,
+html.dark .about-card,
+html.dark .security-card,
+html.dark .team-card,
+html.dark .blog-reader-article,
+html.dark .blog-bottom-cta,
+html.dark .pricing-announcement-box,
+html.dark .modal-glass-box,
+html.dark .contact-modal-glass,
+html.dark .security-modal-glass,
+html.dark .signin-modal-glass {
+  background: #111827;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+}
+
+html.dark .features-title,
+html.dark .workflow-title-dark,
+html.dark .bento-card-title,
+html.dark .pricing-page-title,
+html.dark .plan-title-page,
+html.dark .plan-price-amount,
+html.dark .latest-blogs-title,
+html.dark .latest-blog-card-title,
+html.dark .blog-featured-title,
+html.dark .blog-row-title,
+html.dark .blog-reader-title,
+html.dark .blog-reader-h2,
+html.dark .page-shell-title,
+html.dark .ps-card-title,
+html.dark .ps-section-heading,
+html.dark .ps-table td,
+html.dark .faq-page-title,
+html.dark .question-text,
+html.dark .answer-title,
+html.dark .about-title,
+html.dark .about-card-title,
+html.dark .story-title,
+html.dark .story-col-title,
+html.dark .security-title,
+html.dark .security-card-title,
+html.dark .team-title,
+html.dark .member-name,
+html.dark .card-title {
+  color: #f8fafc;
+}
+
+html.dark .workflow-subtitle-dark,
+html.dark .bento-card-desc,
+html.dark .bento-card-subtitle,
+html.dark .pricing-page-subtitle,
+html.dark .plan-tagline-page,
+html.dark .plan-price-period,
+html.dark .feature-item-page,
+html.dark .latest-blog-meta,
+html.dark .latest-blog-read,
+html.dark .blog-featured-meta,
+html.dark .blog-row-meta,
+html.dark .blog-reader-sub,
+html.dark .blog-reader-p,
+html.dark .page-shell-subtitle,
+html.dark .ps-card-text,
+html.dark .ps-table th,
+html.dark .faq-page-subtitle,
+html.dark .answer-body,
+html.dark .about-subtitle,
+html.dark .about-card-desc,
+html.dark .story-text,
+html.dark .security-subtitle,
+html.dark .security-card-desc,
+html.dark .team-subtitle,
+html.dark .member-bio,
+html.dark .card-desc {
+  color: #94a3b8;
+}
+
+html.dark .latest-blogs-view-all,
+html.dark .blog-pill-btn,
+html.dark .latest-blogs-nav-pill,
+html.dark .page-shell-btn-secondary,
+html.dark .blog-search-input {
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+}
+
+html.dark .blog-tab {
+  color: #94a3b8;
+}
+
+html.dark .blog-tab.active {
+  color: #f8fafc;
+  border-bottom-color: #f8fafc;
+}
+
+html.dark .ps-table th {
+  background: #0f172a;
+}
+
+html.dark .btn-plan-cta,
+html.dark .page-shell-btn-primary,
+html.dark .blog-bottom-btn {
+  background: #f8fafc;
+  color: #090d16;
+}
+
 html {
   scroll-padding-top: 80px;
 }
