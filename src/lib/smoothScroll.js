@@ -59,6 +59,7 @@ export function smoothScrollToSelector(selector, offset = 72) {
   if (!elem) return;
 
   if (lenisInstance) {
+    lenisInstance.resize();
     lenisInstance.scrollTo(elem, {
       offset: -offset,
       duration: prefersReducedMotion() ? 0.35 : 1.0,

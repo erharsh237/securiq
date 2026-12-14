@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, MotionConfig, useScroll, useSpring } from 'framer-motion';
-import { initLenisSmoothScroll, smoothScrollToTop } from './lib/smoothScroll';
+import { initLenisSmoothScroll, smoothScrollToSelector, smoothScrollToTop } from './lib/smoothScroll';
 import { HelmetProvider, Helmet } from 'react-helmet-async';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -187,7 +187,31 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  useEffect(() => {
+    if (routeState.view === 'pricing' || window.location.hash === '#pricing') {
+      const timer = window.setTimeout(() => {
+        smoothScrollToSelector('#pricing', 32);
+      }, 90);
+      return () => window.clearTimeout(timer);
+    }
+  }, [routeState.view]);
+
   const handleNavigate = (view, options = {}) => {
+    if (view === 'pricing') {
+      const wasHome = routeState.view === 'home' || routeState.view === 'pricing';
+      setRouteState({ view: 'home', slug: null });
+      if (window.location.pathname !== '/' || window.location.hash !== '#pricing') {
+        window.history.pushState({}, '', '/#pricing');
+      }
+      window.setTimeout(
+        () => {
+          smoothScrollToSelector('#pricing', 32);
+        },
+        wasHome ? 10 : 180
+      );
+      return;
+    }
+
     const slug = options.slug || null;
     setRouteState({ view, slug });
 
@@ -286,7 +310,18 @@ function App() {
       case 'legal-document':
         return <LegalDocumentPage slug={currentSlug} onNavigate={handleNavigate} />;
       case 'pricing':
-        return <PricingPage onOpenModal={() => setIsModalOpen(true)} />;
+        return (
+          <>
+            <SecuriqPipelineHero onOpenModal={() => setIsModalOpen(true)} />
+            <ValuePropSection onOpenModal={() => setIsModalOpen(true)} />
+            <TimelineSection />
+            <FeaturesSection />
+            <WorkflowSection />
+            <PricingPage onOpenModal={() => setIsModalOpen(true)} embedded />
+            <HomeDetailsSection onOpenModal={() => setIsModalOpen(true)} onNavigate={handleNavigate} />
+            <LatestBlogsSection onNavigate={handleNavigate} />
+          </>
+        );
       case '404':
         return <NotFound onGoHome={() => handleNavigate('home')} />;
       case '500':

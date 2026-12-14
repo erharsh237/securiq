@@ -177,7 +177,7 @@ export default function Header({
       introTitle: 'Built for Lean Teams',
       introSubtitle: 'Pass enterprise vendor security reviews without $10k+/yr overhead.',
       ctaLabel: 'View pricing',
-      ctaHref: '/pricing',
+      ctaHref: '/#pricing',
       ctaAction: (e) => handleNavClick(e, 'pricing'),
       groups: [
         {
@@ -390,8 +390,8 @@ export default function Header({
 
           <div className="nav-item" onMouseEnter={() => setActiveMenu(null)}>
             <a
-              href="/pricing"
-              className={`nav-text-link no-underline ${currentView === 'pricing' ? 'active-nav' : ''}`}
+              href="/#pricing"
+              className="nav-text-link no-underline"
               onClick={(e) => handleNavClick(e, 'pricing')}
             >
               Pricing
@@ -579,7 +579,7 @@ export default function Header({
               })}
 
               <a
-                href="/pricing"
+                href="/#pricing"
                 className="mobile-nav-item no-underline"
                 onClick={(e) => handleNavClick(e, 'pricing')}
               >
