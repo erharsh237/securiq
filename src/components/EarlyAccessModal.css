@@ -21,16 +21,16 @@
 /* Opaque Solid White Container with Perfect 24px Rounded Corners */
 .modal-glass-box {
   width: 100%;
-  max-width: 620px;
+  max-width: 640px;
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.12);
   border-radius: 24px;
-  padding: 36px 40px;
+  padding: 24px 32px;
   position: relative;
   box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.25), 
               0 0 0 1px rgba(0, 0, 0, 0.05);
   animation: scaleUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  max-height: 90vh;
+  max-height: 94vh;
   overflow-y: auto;
 }
 
@@ -92,43 +92,43 @@
 }
 
 .modal-header {
-  margin-bottom: 24px;
+  margin-bottom: 14px;
   text-align: left;
 }
 
 .modal-title {
   font-family: 'Newsreader', 'Georgia', serif, system-ui;
-  font-size: 2.2rem;
+  font-size: 1.75rem;
   font-weight: 600;
   color: #0f172a;
   letter-spacing: -0.02em;
-  margin: 0 0 10px 0;
-  line-height: 1.2;
+  margin: 0 0 6px 0;
+  line-height: 1.15;
 }
 
 .modal-subtitle {
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   color: #334155;
-  line-height: 1.55;
+  line-height: 1.45;
   margin: 0;
 }
 
 .modal-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 11px;
 }
 
 .form-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 12px;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   text-align: left;
 }
 
@@ -148,16 +148,17 @@
 .form-group select,
 .form-group textarea {
   width: 100%;
-  padding: 11px 14px;
+  padding: 9px 12px;
   background: #f8fafc;
   border: 1px solid rgba(0, 0, 0, 0.14);
   border-radius: 10px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: #0f172a;
   outline: none;
   transition: all 0.2s ease;
   font-family: inherit;
   box-sizing: border-box;
+  resize: none;
 }
 
 .form-group input:focus,
@@ -192,7 +193,7 @@
 
 .btn-modal-submit {
   width: 100%;
-  padding: 14px;
+  padding: 12px;
   background: #0f172a;
   color: #ffffff;
   border: none;
@@ -201,7 +202,7 @@
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
-  margin-top: 8px;
+  margin-top: 2px;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2);
 }
 

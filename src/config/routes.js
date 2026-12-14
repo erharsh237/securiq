@@ -137,6 +137,21 @@ export const ROUTE_SEO_META = {
     description:
       'Start free with 1 AWS account and your 0-100 Securiq Score. Upgrade to Seed ($149/mo) or Scale ($399/mo) as you grow.',
   },
+  'app-connect': {
+    path: '/connect',
+    title: 'Connect AWS | Securiq',
+    description: 'Connect your AWS account read-only via 1-click CloudFormation and ExternalId.',
+  },
+  'app-dashboard': {
+    path: '/dashboard',
+    title: 'Security Dashboard | Securiq',
+    description: 'Inspect your 0-100 Securiq Score, Critical Blockers, and Terraform/CLI remediation.',
+  },
+  'app-report': {
+    path: '/report',
+    title: 'Buyer Security Summary | Securiq',
+    description: 'Export your unbranded 2-page Buyer Security Summary PDF and manage Trust Links.',
+  },
   'legal-center': {
     path: '/legal',
     title: 'Legal & Governance Centre | Securiq',
@@ -182,6 +197,9 @@ const PATH_TO_VIEW = {
   '/careers': 'company-careers',
   '/pricing': 'pricing',
   '/legal': 'legal-center',
+  '/connect': 'app-connect',
+  '/dashboard': 'app-dashboard',
+  '/report': 'app-report',
   '/500': '500',
   '/empty': 'empty',
   '/loading': 'loading',
@@ -215,6 +233,12 @@ export function resolveRouteFromPath(pathname) {
     const slug = clean.replace('/legal/', '');
     if (slug) {
       return { view: 'legal-document', slug };
+    }
+  }
+  if (clean.startsWith('/trust/')) {
+    const slug = clean.replace('/trust/', '');
+    if (slug) {
+      return { view: 'app-trust-public', slug };
     }
   }
   if (LEGAL_ALIAS_SLUGS[clean]) {

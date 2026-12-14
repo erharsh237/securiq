@@ -1,13 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, CheckCircle2 } from 'lucide-react';
 import './EarlyAccessModal.css';
 
-export default function EarlyAccessModal({ isOpen, onClose }) {
+export default function EarlyAccessModal({ isOpen, onClose, initialPlan = '' }) {
   const [email, setEmail] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState(initialPlan || 'seed');
   const [emailError, setEmailError] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedPlan(initialPlan || 'seed');
+    }
+  }, [isOpen, initialPlan]);
 
   if (!isOpen) return null;
 
@@ -156,16 +163,33 @@ export default function EarlyAccessModal({ isOpen, onClose }) {
                 </div>
               </div>
 
-              <div className="form-group">
-                <label htmlFor="toolsUsed">What do you use today? *</label>
-                <select id="toolsUsed" name="toolsUsed" required defaultValue="">
-                  <option value="" disabled>Select...</option>
-                  <option value="Terraform">Terraform</option>
-                  <option value="AWS Native Tools">AWS Native Tools</option>
-                  <option value="Cloud Custodian / CSPM">Cloud Custodian / CSPM</option>
-                  <option value="Manual Audits">Manual Audits</option>
-                  <option value="Other">Other</option>
-                </select>
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label htmlFor="requestedPlan">Plan *</label>
+                  <select
+                    id="requestedPlan"
+                    name="requestedPlan"
+                    value={selectedPlan}
+                    onChange={(e) => setSelectedPlan(e.target.value)}
+                    required
+                  >
+                    <option value="free">Free ($0/mo)</option>
+                    <option value="seed">Seed ($149/mo)</option>
+                    <option value="scale">Scale ($399/mo)</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="toolsUsed">What do you use today? *</label>
+                  <select id="toolsUsed" name="toolsUsed" required defaultValue="">
+                    <option value="" disabled>Select...</option>
+                    <option value="Terraform">Terraform</option>
+                    <option value="AWS Native Tools">AWS Native Tools</option>
+                    <option value="Cloud Custodian / CSPM">Cloud Custodian / CSPM</option>
+                    <option value="Manual Audits">Manual Audits</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
               </div>
 
               <div className="form-group">
@@ -175,7 +199,7 @@ export default function EarlyAccessModal({ isOpen, onClose }) {
                 <textarea
                   id="headache"
                   name="headache"
-                  rows={3}
+                  rows={2}
                   placeholder="e.g. we have no idea what's public in our S3 buckets"
                 />
               </div>

@@ -37,6 +37,10 @@ import ContactCompanyPage from './pages/company/ContactCompanyPage';
 import CareersPage from './pages/company/CareersPage';
 import LegalCenterPage from './pages/legal/LegalCenterPage';
 import LegalDocumentPage from './pages/legal/LegalDocumentPage';
+import { AppAuthProvider } from './context/AppAuthContext';
+import ConnectPage from './pages/app/ConnectPage';
+import DashboardPage from './pages/app/DashboardPage';
+import ReportPage from './pages/app/ReportPage';
 import { findPolicyByIdOrSlug } from './data/policies';
 
 import EarlyAccessModal from './components/EarlyAccessModal';
@@ -112,6 +116,11 @@ function ComponentThatThrows() {
 
 function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [earlyAccessPlan, setEarlyAccessPlan] = useState('');
+  const openEarlyAccess = (plan = '') => {
+    setEarlyAccessPlan(typeof plan === 'string' ? plan : '');
+    setIsModalOpen(true);
+  };
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isSecurityTeamModalOpen, setIsSecurityTeamModalOpen] = useState(false);
   const [isSignInModalOpen, setIsSignInModalOpen] = useState(false);
@@ -226,8 +235,9 @@ function App() {
       newPath = `/${view}`;
     }
 
-    if (window.location.pathname !== newPath) {
-      window.history.pushState({}, '', newPath);
+    const fullTarget = `${newPath}${options.query || ''}`;
+    if (`${window.location.pathname}${window.location.search}` !== fullTarget) {
+      window.history.pushState({}, '', fullTarget);
     }
     if (!options.skipScroll) {
       smoothScrollToTop();
@@ -309,6 +319,14 @@ function App() {
         return <LegalCenterPage onNavigate={handleNavigate} onOpenModal={() => setIsModalOpen(true)} />;
       case 'legal-document':
         return <LegalDocumentPage slug={currentSlug} onNavigate={handleNavigate} />;
+      case 'app-connect':
+        return <ConnectPage onNavigate={handleNavigate} />;
+      case 'app-dashboard':
+        return <DashboardPage onNavigate={handleNavigate} />;
+      case 'app-report':
+        return <ReportPage onNavigate={handleNavigate} />;
+      case 'app-trust-public':
+        return <ReportPage onNavigate={handleNavigate} publicSlug={currentSlug} />;
       case 'pricing':
         return (
           <>
@@ -317,7 +335,7 @@ function App() {
             <TimelineSection />
             <FeaturesSection />
             <WorkflowSection />
-            <PricingPage onOpenModal={() => setIsModalOpen(true)} embedded />
+            <PricingPage onOpenModal={openEarlyAccess} onNavigate={handleNavigate} embedded />
             <HomeDetailsSection onOpenModal={() => setIsModalOpen(true)} onNavigate={handleNavigate} />
             <LatestBlogsSection onNavigate={handleNavigate} />
           </>
@@ -363,7 +381,7 @@ function App() {
             <TimelineSection />
             <FeaturesSection />
             <WorkflowSection />
-            <PricingPage onOpenModal={() => setIsModalOpen(true)} embedded />
+            <PricingPage onOpenModal={openEarlyAccess} onNavigate={handleNavigate} embedded />
             <HomeDetailsSection onOpenModal={() => setIsModalOpen(true)} onNavigate={handleNavigate} />
             <LatestBlogsSection onNavigate={handleNavigate} />
           </>
@@ -374,7 +392,8 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <HelmetProvider>
-        <ErrorBoundary>
+        <AppAuthProvider>
+          <ErrorBoundary>
           <Helmet>
             <title>{seoMeta.title}</title>
             <meta name="description" content={seoMeta.description} />
@@ -520,7 +539,11 @@ function App() {
               onNavigate={handleNavigate}
             />
 
-            <EarlyAccessModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+            <EarlyAccessModal
+              isOpen={isModalOpen}
+              onClose={() => setIsModalOpen(false)}
+              initialPlan={earlyAccessPlan}
+            />
             <ContactModal isOpen={isContactModalOpen} onClose={() => setIsContactModalOpen(false)} />
             <SecurityTeamModal isOpen={isSecurityTeamModalOpen} onClose={() => setIsSecurityTeamModalOpen(false)} />
             <FeatureDetailModal
@@ -535,7 +558,8 @@ function App() {
               onOpenEarlyAccess={() => setIsModalOpen(true)}
             />
           </div>
-        </ErrorBoundary>
+          </ErrorBoundary>
+        </AppAuthProvider>
       </HelmetProvider>
     </MotionConfig>
   );

@@ -11,7 +11,7 @@ import { useRegionalCurrency } from "../hooks/useRegionalCurrency";
 import CheckoutModal from "../components/CheckoutModal";
 import { Pricing } from "@/components/ui/pricing";
 
-export default function PricingPage({ onOpenModal, embedded = false }) {
+export default function PricingPage({ onOpenModal, onNavigate, embedded = false }) {
   const { currency, selectCurrency, detectedCountry, isManual } = useRegionalCurrency();
   const [isMonthly, setIsMonthly] = useState(true);
   const [checkoutPlanId, setCheckoutPlanId] = useState(null);
@@ -81,11 +81,18 @@ export default function PricingPage({ onOpenModal, embedded = false }) {
   ];
 
   const handleSelectPlan = (plan) => {
-    if (plan.id === "free") {
-      if (onOpenModal) onOpenModal();
+    if (import.meta.env.DEV) {
+      const planId = plan.id || 'free';
+      if (onNavigate) {
+        onNavigate('app-connect', { query: `?plan=${encodeURIComponent(planId)}` });
+      } else {
+        window.location.href = `/connect?plan=${encodeURIComponent(planId)}`;
+      }
       return;
     }
-    setCheckoutPlanId(plan.id);
+    if (onOpenModal) {
+      onOpenModal(plan.id || 'seed');
+    }
   };
 
   return (

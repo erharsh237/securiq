@@ -427,7 +427,14 @@ export default function Header({
           <button
             type="button"
             className="btn-ghost-nav"
-            onClick={() => handleAction(onOpenSignInModal)}
+            onClick={() => {
+              if (import.meta.env.DEV) {
+                onNavigate('app-connect');
+                setMobileOpen(false);
+                return;
+              }
+              handleAction(onOpenSignInModal);
+            }}
           >
             Sign In
           </button>
@@ -602,7 +609,14 @@ export default function Header({
                 <button
                   type="button"
                   className="mobile-btn-secondary"
-                  onClick={() => handleAction(onOpenSignInModal)}
+                  onClick={() => {
+              if (import.meta.env.DEV) {
+                onNavigate('app-connect');
+                setMobileOpen(false);
+                return;
+              }
+              handleAction(onOpenSignInModal);
+            }}
                 >
                   <LogIn size={16} />
                   <span>Sign In</span>
