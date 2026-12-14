@@ -1,9 +1,9 @@
 export const ROUTE_SEO_META = {
   home: {
     path: '/',
-    title: 'Securiq | Automated AWS CSPM & Pre-Audit Compliance Scoring',
+    title: 'Securiq — AWS Security Posture Management for Startups',
     description:
-      'Automated AWS Cloud Security Posture Management (CSPM) and pre-audit compliance scoring for seed-stage SaaS startups. Get your 0-100 Securiq Score in 3 minutes.',
+      'Automate AWS security checks, identify vulnerabilities, map findings to SOC 2 and CIS controls, and prepare buyer-ready security reports with Securiq.',
   },
   'product-overview': {
     path: '/product',

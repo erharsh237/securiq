@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, MotionConfig, useScroll, useSpring } from 'framer-motion';
-import { smoothScrollToTop } from './lib/smoothScroll';
+import { initLenisSmoothScroll, smoothScrollToTop } from './lib/smoothScroll';
 import { HelmetProvider, Helmet } from 'react-helmet-async';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -40,6 +40,7 @@ import LegalDocumentPage from './pages/legal/LegalDocumentPage';
 import { findPolicyByIdOrSlug } from './data/policies';
 
 import EarlyAccessModal from './components/EarlyAccessModal';
+import HomeDetailsSection, { HOME_FAQS } from './components/HomeDetailsSection';
 import ContactModal from './components/ContactModal';
 import SecurityTeamModal from './components/SecurityTeamModal';
 import FeatureDetailModal from './components/FeatureDetailModal';
@@ -173,6 +174,10 @@ function App() {
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 30, restDelta: 0.001 });
+
+  useEffect(() => {
+    return initLenisSmoothScroll();
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -324,6 +329,7 @@ function App() {
             <FeaturesSection />
             <WorkflowSection />
             <PricingPage onOpenModal={() => setIsModalOpen(true)} embedded />
+            <HomeDetailsSection onOpenModal={() => setIsModalOpen(true)} onNavigate={handleNavigate} />
             <LatestBlogsSection onNavigate={handleNavigate} />
           </>
         );
@@ -353,6 +359,49 @@ function App() {
             )}
             <meta name="twitter:title" content={seoMeta.title} />
             <meta name="twitter:description" content={seoMeta.description} />
+            {currentView === 'home' && (
+              <script type="application/ld+json">
+                {JSON.stringify([
+                  {
+                    '@context': 'https://schema.org',
+                    '@type': 'Organization',
+                    name: 'Securiq',
+                    url: 'https://securiq.co/',
+                    logo: 'https://securiq.co/logo.png',
+                  },
+                  {
+                    '@context': 'https://schema.org',
+                    '@type': 'WebSite',
+                    name: 'Securiq',
+                    url: 'https://securiq.co/',
+                  },
+                  {
+                    '@context': 'https://schema.org',
+                    '@type': 'SoftwareApplication',
+                    name: 'Securiq',
+                    url: 'https://securiq.co/',
+                    applicationCategory: 'SecurityApplication',
+                    operatingSystem: 'AWS Cloud',
+                    description:
+                      'Automated AWS Cloud Security Posture Management (CSPM) and pre-audit compliance scoring for seed-stage SaaS startups.',
+                    offers: [
+                      { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD' },
+                      { '@type': 'Offer', name: 'Seed', price: '149', priceCurrency: 'USD' },
+                      { '@type': 'Offer', name: 'Scale', price: '399', priceCurrency: 'USD' },
+                    ],
+                  },
+                  {
+                    '@context': 'https://schema.org',
+                    '@type': 'FAQPage',
+                    mainEntity: HOME_FAQS.map((faq) => ({
+                      '@type': 'Question',
+                      name: faq.question,
+                      acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+                    })),
+                  },
+                ])}
+              </script>
+            )}
             {activeBlogArticle && (
               <script type="application/ld+json">
                 {JSON.stringify([

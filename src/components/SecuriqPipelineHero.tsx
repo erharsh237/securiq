@@ -261,38 +261,38 @@ const SECURIQ_PRESETS: QueryPreset[] = [
 
 const SECURIQ_ALIGNMENT: PartnerLogo[] = [
   {
-    id: "soc2",
-    name: "SOC 2 Type II",
-    logo: (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide">
-        <ShieldCheck className="h-4 w-4" />
-        SOC 2 TSC
-      </span>
-    ),
-  },
-  {
-    id: "cis",
-    name: "CIS AWS v7.1.0",
-    logo: (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide">
-        <Award className="h-4 w-4" />
-        CIS AWS v7.1.0
-      </span>
-    ),
-  },
-  {
-    id: "cfn",
-    name: "AWS CloudFormation",
+    id: "readonly",
+    name: "Read-only AWS access",
     logo: (
       <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide">
         <KeyRound className="h-4 w-4" />
-        Read-Only IAM (STS 900s)
+        Read-only AWS access
+      </span>
+    ),
+  },
+  {
+    id: "nostatickeys",
+    name: "No static AWS access keys",
+    logo: (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide">
+        <ShieldCheck className="h-4 w-4" />
+        No static AWS access keys
+      </span>
+    ),
+  },
+  {
+    id: "soc2cis",
+    name: "SOC 2 and CIS control mapping",
+    logo: (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide">
+        <Award className="h-4 w-4" />
+        SOC 2 &amp; CIS v7.1.0 mapping
       </span>
     ),
   },
   {
     id: "terraform",
-    name: "Terraform HCL",
+    name: "Terraform & AWS CLI",
     logo: (
       <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide">
         <Code2 className="h-4 w-4" />
@@ -311,15 +311,15 @@ export default function SecuriqPipelineHero({
     <div className="pt-16">
       <RevopsPipelineHero
         brandName="Securiq"
-        headline="Pass AWS security reviews without Vanta"
-        subtitle="Read-only AWS CSPM for seed SaaS. Get your 0-100 score and buyer PDF in 3 minutes."
-        ctaLabel="Get Early Access"
+        headline="Get Your AWS Security Posture Ready for Enterprise Buyers."
+        subtitle="Connect AWS in under 3 minutes. Discover security gaps, get actionable Terraform and AWS CLI fixes, and generate buyer-ready security evidence — without expensive compliance platforms."
+        ctaLabel="Start Free"
         connectLabel="CloudFormation"
         syncLabel="Export"
         sources={SECURIQ_SOURCES}
         destinations={SECURIQ_DESTINATIONS}
         presets={SECURIQ_PRESETS}
-        backedByLabel="Built for seed-stage SaaS & aligned with"
+        backedByLabel="Built for seed-stage SaaS startups (2–25 employees)"
         partners={SECURIQ_ALIGNMENT}
         showNavbar={false}
         showPartnerStrip={true}

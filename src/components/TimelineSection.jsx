@@ -29,7 +29,7 @@ const steps = [
     title: 'Connect',
     tag: '1-CLICK CLOUDFORMATION',
     subtitle: 'Read-Only IAM Role in <3 Min',
-    description: 'Deploy a read-only CloudFormation IAM role (SecurityAudit + ViewOnlyAccess) with a server-locked ExternalId. Zero static keys.',
+    description: 'Deploy a 1-click CloudFormation IAM role (SecurityAudit + ViewOnlyAccess) with a server-locked ExternalId. Zero static keys—Securiq cannot modify your AWS resources.',
     snippetHeader: 'trust-policy.json',
     snippetCode: '"Condition": { "StringEquals": { "sts:ExternalId": "8f3c...a91b" } }',
     icon: Search,
@@ -53,7 +53,7 @@ const steps = [
     title: 'Score',
     tag: '0-100 SECURIQ SCORE',
     subtitle: 'SOC 2 & CIS v7.1.0 Mapping',
-    description: 'Computes your 0-100 Securiq Score mapped to SOC 2 Trust Services Criteria and CIS AWS Benchmark v7.1.0.',
+    description: 'Computes your 0-100 Securiq Score and groups findings into Critical Blockers, Compliance Gaps, and Passing Controls mapped to SOC 2 and CIS AWS v7.1.0.',
     snippetHeader: 'score.json',
     snippetCode: '{ "securiqScore": 72, "criticalBlockers": 2, "cisVersion": "7.1.0" }',
     icon: Shield,
@@ -89,7 +89,7 @@ const steps = [
     title: 'Report',
     tag: 'BUYER TRUST SUMMARY',
     subtitle: '2-Page PDF & Live Trust Link',
-    description: 'Export an unbranded 2-page Buyer Security PDF or share trust.securiq.co/[org-slug] with enterprise buyers.',
+    description: 'Export an unbranded 2-page Buyer Security Summary PDF (Seed) or share a live trust.securiq.co/[org-slug] Trust Link (Scale) with enterprise buyers.',
     snippetHeader: 'trust-report.url',
     snippetCode: 'READY: https://trust.securiq.co/acme-saas | buyer-summary.pdf',
     icon: FileCode,
@@ -198,7 +198,7 @@ export default function TimelineSection() {
                         <IconComp size={26} color={current.color} />
                       </div>
                       <div>
-                        <span className="showcase-step-num" style={{ color: current.color }}>STEP {current.number} OF 06</span>
+                        <span className="showcase-step-num" style={{ color: current.color }}>STEP {current.number} OF 06 · {current.subtitle}</span>
                         <h3 className="showcase-title">{current.title}</h3>
                       </div>
                     </div>
@@ -232,10 +232,12 @@ export default function TimelineSection() {
                       </button>
 
                       <div className="step-dots-group">
-                        {steps.map((_, i) => (
-                          <span 
-                            key={i} 
-                            className={`dot-indicator ${i === activeStep ? 'active' : ''}`} 
+                        {steps.map((s, i) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            aria-label={`Go to step ${s.number}: ${s.title}`}
+                            className={`dot-indicator border-0 p-0 ${i === activeStep ? 'active' : ''}`}
                             style={{ background: i === activeStep ? current.color : 'rgba(255,255,255,0.15)' }}
                             onClick={() => setActiveStep(i)}
                           />

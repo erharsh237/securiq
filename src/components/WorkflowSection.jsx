@@ -18,9 +18,9 @@ import { MOTION_EASE, MOTION_VIEWPORT } from '../lib/motion';
 const enginePillars = [
   {
     id: 'readonly-iam',
-    title: 'Zero-Trust Read-Only IAM',
+    title: 'Read-Only AWS IAM',
     subtitle: 'CloudFormation + ExternalId',
-    description: 'Assumes SecurityAudit + ViewOnlyAccess via a server-locked UUIDv4 ExternalId with 900s in-memory STS sessions. No static keys.',
+    description: 'Assumes SecurityAudit and ViewOnlyAccess via a server-generated ExternalId with 900s STS sessions. Zero static keys.',
     icon: Lock,
     color: '#2563eb',
     gridClass: 'bento-span-2',
@@ -68,9 +68,9 @@ const enginePillars = [
   },
   {
     id: 'trust-pdf',
-    title: '2-Page Buyer PDF',
-    subtitle: 'Live trust.securiq.co Link',
-    description: 'Export an unbranded 2-page Buyer Security Summary PDF or share trust.securiq.co/[org-slug] with procurement teams.',
+    title: 'Buyer Security Evidence',
+    subtitle: 'Seed: 2-Page PDF · Scale: Trust Page',
+    description: 'Export an unbranded 2-page Buyer Security Summary PDF on Seed, or share a live Trust Page and 12-month audit export on Scale.',
     icon: Activity,
     color: '#e11d48',
     gridClass: 'bento-span-3',

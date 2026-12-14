@@ -18,8 +18,8 @@ export default function ValuePropSection({ onOpenModal }) {
           whileInView="visible"
           viewport={MOTION_VIEWPORT}
         >
-          Connect AWS in 3 minutes.<br />
-          <span className="value-prop-highlight">Get your Securiq Score.</span>
+          Automated AWS Security Posture Management.<br />
+          <span className="value-prop-highlight">Built for 2–25 person SaaS teams.</span>
         </motion.h2>
 
         {/* Supporting Body Text with Staggered Fade-Up */}
@@ -31,7 +31,7 @@ export default function ValuePropSection({ onOpenModal }) {
           whileInView="visible"
           viewport={MOTION_VIEWPORT}
         >
-          Seed Top 10 AWS checks, Terraform HCL fixes, and a SOC 2 buyer PDF.
+          Connect AWS read-only, fix Seed Top 10 gaps with Terraform &amp; CLI guidance, and export buyer-ready evidence.
         </motion.p>
 
         {/* Materialistic CTA Button with Staggered Entrance */}
@@ -44,7 +44,7 @@ export default function ValuePropSection({ onOpenModal }) {
           whileInView="visible"
           viewport={MOTION_VIEWPORT}
         >
-          <span>Get Early Access</span>
+          <span>Start Free</span>
           <ArrowRight size={18} className="btn-materialistic-arrow" />
         </motion.button>
 
