@@ -1,25 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 
-type ShapeType = 'dot' | 'plus' | 'diamond';
-
-interface Particle {
+interface GridDot {
+  ox: number;
+  oy: number;
   x: number;
   y: number;
   vx: number;
   vy: number;
-  baseSize: number;
-  phase: number;
-  twinkleSpeed: number;
-  shape: ShapeType;
-  color: string;
 }
-
-const PALETTE = [
-  '2, 132, 199',   // sky-600
-  '79, 70, 229',   // indigo-600
-  '15, 23, 42',    // slate-900
-  '14, 165, 233',  // sky-500
-];
 
 export function HeroParticlesBg({
   containerRef,
@@ -37,30 +25,27 @@ export function HeroParticlesBg({
     if (!ctx) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const speedScale = reducedMotion ? 0.35 : 1;
+
     let width = container.clientWidth || window.innerWidth;
     let height = container.clientHeight || 640;
     let animationId = 0;
 
     const mouse = { x: -9999, y: -9999, active: false };
-    const shapes: ShapeType[] = ['dot', 'dot', 'diamond', 'plus'];
+    const spacing = 26;
 
-    const initParticles = (w: number, h: number): Particle[] => {
-      const count = w < 768 ? 90 : 180;
-      return Array.from({ length: count }, (_, idx) => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.28 * speedScale,
-        vy: -(Math.random() * 0.35 + 0.12) * speedScale,
-        baseSize: Math.random() * 2.4 + 1.6,
-        phase: Math.random() * Math.PI * 2,
-        twinkleSpeed: Math.random() * 0.025 + 0.012,
-        shape: shapes[idx % shapes.length],
-        color: PALETTE[idx % PALETTE.length],
-      }));
+    const buildGrid = (w: number, h: number): GridDot[] => {
+      const dots: GridDot[] = [];
+      const offsetX = ((w % spacing) / 2) + spacing * 0.5;
+      const offsetY = ((h % spacing) / 2) + spacing * 0.5;
+      for (let y = offsetY; y < h; y += spacing) {
+        for (let x = offsetX; x < w; x += spacing) {
+          dots.push({ ox: x, oy: y, x, y, vx: 0, vy: 0 });
+        }
+      }
+      return dots;
     };
 
-    let particles = initParticles(width, height);
+    let dots = buildGrid(width, height);
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -71,7 +56,7 @@ export function HeroParticlesBg({
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      particles = initParticles(width, height);
+      dots = buildGrid(width, height);
     };
 
     resize();
@@ -99,73 +84,64 @@ export function HeroParticlesBg({
 
     const drawFrame = () => {
       ctx.clearRect(0, 0, width, height);
-      tick += 1;
+      tick += reducedMotion ? 0.005 : 0.022;
+
       const isDark = document.documentElement.classList.contains('dark');
+      const baseRgb = isDark ? '148, 163, 184' : '100, 116, 139';
+      const accentRgb = isDark ? '56, 189, 248' : '2, 132, 199';
+      const interactRadius = 155;
 
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
 
-        let proximityBoost = 0;
+        // Spring back to origin
+        d.vx += (d.ox - d.x) * 0.14;
+        d.vy += (d.oy - d.y) * 0.14;
+
+        let proximity = 0;
         if (mouse.active) {
-          const dx = p.x - mouse.x;
-          const dy = p.y - mouse.y;
+          const dx = d.x - mouse.x;
+          const dy = d.y - mouse.y;
           const dist = Math.hypot(dx, dy);
-          if (dist < 140 && dist > 1) {
-            const force = (140 - dist) / 140;
-            proximityBoost = force * 0.45;
-            p.vx += (dx / dist) * force * 0.14 * speedScale;
-            p.vy += (dy / dist) * force * 0.14 * speedScale;
+          if (dist < interactRadius && dist > 0.5) {
+            proximity = 1 - dist / interactRadius;
+            if (!reducedMotion) {
+              const push = proximity * 0.85;
+              d.vx += (dx / dist) * push;
+              d.vy += (dy / dist) * push;
+            }
           }
         }
 
-        // Gentle damping back toward natural upward drift
-        p.vx *= 0.96;
-        p.vy = p.vy * 0.96 + (-(0.22 * speedScale)) * 0.04;
+        d.vx *= 0.78;
+        d.vy *= 0.78;
+        d.x += d.vx;
+        d.y += d.vy;
 
-        p.x += p.vx;
-        p.y += p.vy;
+        // Subtle ambient diagonal shimmer across the grid
+        const shimmer = reducedMotion
+          ? 0
+          : (Math.sin(d.ox * 0.018 + d.oy * 0.014 - tick) * 0.5 + 0.5) * 0.08;
 
-        if (p.y < -12) p.y = height + 12;
-        if (p.y > height + 12) p.y = -12;
-        if (p.x < -12) p.x = width + 12;
-        if (p.x > width + 12) p.x = -12;
+        const baseAlpha = (isDark ? 0.16 : 0.17) + shimmer;
+        const radius = 1.05 + proximity * 1.15;
 
-        const twinkle = 0.3 + 0.35 * Math.sin(tick * p.twinkleSpeed + p.phase);
-        const alpha = Math.min(0.85, twinkle + proximityBoost);
-        const size = p.baseSize + proximityBoost * 2.2;
-
-        const drawColor =
-          isDark && p.color === '15, 23, 42' ? '226, 232, 240' : p.color;
-        ctx.save();
-        ctx.fillStyle = `rgba(${drawColor}, ${alpha})`;
-        ctx.strokeStyle = `rgba(${drawColor}, ${alpha})`;
-
-        if (p.shape === 'dot') {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (p.shape === 'diamond') {
-          ctx.translate(p.x, p.y);
-          ctx.rotate(Math.PI / 4);
-          ctx.fillRect(-size, -size, size * 2, size * 2);
+        if (proximity > 0.02) {
+          const blendAlpha = baseAlpha + proximity * 0.55;
+          ctx.fillStyle = `rgba(${accentRgb}, ${Math.min(0.85, blendAlpha).toFixed(3)})`;
         } else {
-          // 'plus' crosshair spark
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(p.x - size * 1.4, p.y);
-          ctx.lineTo(p.x + size * 1.4, p.y);
-          ctx.moveTo(p.x, p.y - size * 1.4);
-          ctx.lineTo(p.x, p.y + size * 1.4);
-          ctx.stroke();
+          ctx.fillStyle = `rgba(${baseRgb}, ${baseAlpha.toFixed(3)})`;
         }
 
-        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, radius, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       animationId = window.requestAnimationFrame(drawFrame);
     };
 
-    drawFrame();
+    animationId = window.requestAnimationFrame(drawFrame);
 
     return () => {
       window.cancelAnimationFrame(animationId);
@@ -179,7 +155,13 @@ export function HeroParticlesBg({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-[1]"
+      className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+      style={{
+        maskImage:
+          'radial-gradient(ellipse 85% 80% at 50% 42%, rgba(0,0,0,0.95) 45%, rgba(0,0,0,0) 100%)',
+        WebkitMaskImage:
+          'radial-gradient(ellipse 85% 80% at 50% 42%, rgba(0,0,0,0.95) 45%, rgba(0,0,0,0) 100%)',
+      }}
     />
   );
 }
