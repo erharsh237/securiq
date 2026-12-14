@@ -37,9 +37,6 @@ import ContactCompanyPage from './pages/company/ContactCompanyPage';
 import CareersPage from './pages/company/CareersPage';
 import LegalCenterPage from './pages/legal/LegalCenterPage';
 import LegalDocumentPage from './pages/legal/LegalDocumentPage';
-import { AppAuthProvider } from './context/AppAuthContext';
-import DashboardPage from './pages/app/DashboardPage';
-import ReportPage from './pages/app/ReportPage';
 import { findPolicyByIdOrSlug } from './data/policies';
 
 import EarlyAccessModal from './components/EarlyAccessModal';
@@ -318,12 +315,6 @@ function App() {
         return <LegalCenterPage onNavigate={handleNavigate} onOpenModal={() => setIsModalOpen(true)} />;
       case 'legal-document':
         return <LegalDocumentPage slug={currentSlug} onNavigate={handleNavigate} />;
-      case 'app-dashboard':
-        return <DashboardPage onNavigate={handleNavigate} />;
-      case 'app-report':
-        return <ReportPage onNavigate={handleNavigate} />;
-      case 'app-trust-public':
-        return <ReportPage onNavigate={handleNavigate} publicSlug={currentSlug} />;
       case 'pricing':
         return (
           <>
@@ -389,8 +380,7 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <HelmetProvider>
-        <AppAuthProvider>
-          <ErrorBoundary>
+        <ErrorBoundary>
           <Helmet>
             <title>{seoMeta.title}</title>
             <meta name="description" content={seoMeta.description} />
@@ -555,8 +545,7 @@ function App() {
               onOpenEarlyAccess={() => setIsModalOpen(true)}
             />
           </div>
-          </ErrorBoundary>
-        </AppAuthProvider>
+        </ErrorBoundary>
       </HelmetProvider>
     </MotionConfig>
   );

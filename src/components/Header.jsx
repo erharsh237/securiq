@@ -426,13 +426,6 @@ export default function Header({
           )}
           <button
             type="button"
-            className="btn-ghost-nav"
-            onClick={() => handleAction(onOpenSignInModal)}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
             className="btn-solid-dark"
             onClick={() => handleAction(onOpenModal)}
           >
@@ -599,14 +592,6 @@ export default function Header({
                     <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="mobile-btn-secondary"
-                  onClick={() => handleAction(onOpenSignInModal)}
-                >
-                  <LogIn size={16} />
-                  <span>Sign In</span>
-                </button>
                 <button
                   type="button"
                   className="mobile-btn-signin"
