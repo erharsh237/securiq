@@ -81,15 +81,6 @@ export default function PricingPage({ onOpenModal, onNavigate, embedded = false 
   ];
 
   const handleSelectPlan = (plan) => {
-    if (import.meta.env.DEV) {
-      const planId = plan.id || 'free';
-      if (onNavigate) {
-        onNavigate('app-connect', { query: `?plan=${encodeURIComponent(planId)}` });
-      } else {
-        window.location.href = `/connect?plan=${encodeURIComponent(planId)}`;
-      }
-      return;
-    }
     if (onOpenModal) {
       onOpenModal(plan.id || 'seed');
     }

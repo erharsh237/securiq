@@ -65,9 +65,6 @@ export default function ReportPage({ onNavigate, publicSlug = null }) {
         {!publicSlug && (
           <div className="sq-app-subnav sq-no-print">
             <div className="sq-app-tabs">
-              <button type="button" className="sq-app-tab" onClick={() => onNavigate('app-connect')}>
-                Connect AWS
-              </button>
               <button type="button" className="sq-app-tab" onClick={() => onNavigate('app-dashboard')}>
                 Dashboard
               </button>

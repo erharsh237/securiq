@@ -38,7 +38,6 @@ import CareersPage from './pages/company/CareersPage';
 import LegalCenterPage from './pages/legal/LegalCenterPage';
 import LegalDocumentPage from './pages/legal/LegalDocumentPage';
 import { AppAuthProvider } from './context/AppAuthContext';
-import ConnectPage from './pages/app/ConnectPage';
 import DashboardPage from './pages/app/DashboardPage';
 import ReportPage from './pages/app/ReportPage';
 import { findPolicyByIdOrSlug } from './data/policies';
@@ -319,8 +318,6 @@ function App() {
         return <LegalCenterPage onNavigate={handleNavigate} onOpenModal={() => setIsModalOpen(true)} />;
       case 'legal-document':
         return <LegalDocumentPage slug={currentSlug} onNavigate={handleNavigate} />;
-      case 'app-connect':
-        return <ConnectPage onNavigate={handleNavigate} />;
       case 'app-dashboard':
         return <DashboardPage onNavigate={handleNavigate} />;
       case 'app-report':

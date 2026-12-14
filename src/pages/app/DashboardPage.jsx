@@ -161,9 +161,6 @@ export default function DashboardPage({ onNavigate }) {
       <div className="sq-app-container">
         <div className="sq-app-subnav">
           <div className="sq-app-tabs">
-            <button type="button" className="sq-app-tab" onClick={() => onNavigate('app-connect')}>
-              Connect AWS
-            </button>
             <button type="button" className="sq-app-tab active" onClick={() => onNavigate('app-dashboard')}>
               Dashboard
             </button>
@@ -188,24 +185,17 @@ export default function DashboardPage({ onNavigate }) {
             </p>
           </div>
 
-          {data?.account ? (
+          {data?.account && (
             <button type="button" className="sq-app-btn-primary" disabled={scanning} onClick={handleRunScan}>
               <RefreshCw size={15} />
               <span>{scanning ? 'Scanning AWS...' : 'Run Scan'}</span>
-            </button>
-          ) : (
-            <button type="button" className="sq-app-btn-primary" onClick={() => onNavigate('app-connect')}>
-              Connect AWS
             </button>
           )}
         </div>
 
         {!user && (
           <div className="sq-app-card">
-            <p className="sq-app-muted">Please sign in on Connect AWS first to view your organization dashboard.</p>
-            <button type="button" className="sq-app-btn-primary" style={{ alignSelf: 'flex-start' }} onClick={() => onNavigate('app-connect')}>
-              Go to Connect AWS
-            </button>
+            <p className="sq-app-muted">Sign in to view your organization dashboard.</p>
           </div>
         )}
 
