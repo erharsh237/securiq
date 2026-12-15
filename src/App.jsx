@@ -424,7 +424,7 @@ function App() {
                     applicationCategory: 'SecurityApplication',
                     operatingSystem: 'AWS Cloud',
                     description:
-                      'Automated AWS Cloud Security Posture Management (CSPM) and pre-audit compliance scoring for seed-stage SaaS startups.',
+                      'Autonomous cloud infrastructure security engineer for AWS—monitoring configurations, detecting misconfigurations, generating Terraform & AWS CLI fixes, and verifying remediation.',
                     offers: [
                       { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD' },
                       { '@type': 'Offer', name: 'Seed', price: '149', priceCurrency: 'USD' },

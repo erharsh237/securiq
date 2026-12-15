@@ -1,32 +1,35 @@
-# React + TypeScript + Vite
+# Securiq — Autonomous Cloud Infrastructure Security
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Securiq is an autonomous cloud infrastructure security engineer for AWS—monitoring cloud configurations, detecting misconfigurations, generating resource-specific Terraform HCL and AWS CLI fixes, and verifying remediation.
 
-Currently, two official plugins are available:
+## Repository Structure
+- **Marketing Website (`securiq.co`):** Root (`src/`, `public/`, `index.html`)
+- **SaaS Dashboard (`app.securiq.co`):** `apps/dashboard/`
+- **Backend API:** `backend/` (Express + TypeScript + AWS SDK v3 + Supabase PostgreSQL)
+- **Database Migrations:** `backend/supabase/`
+- **Documentation:** `docs/`
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Prerequisites
+- Node.js 20+ and npm
+- Supabase project (PostgreSQL + Auth)
 
-## React Compiler
+## Quick Start
+1. Install dependencies:
+   ```bash
+   npm install
+   npm --prefix apps/dashboard install
+   npm --prefix backend install
+   ```
+2. Configure `.env` files using `.env.example` as reference.
+3. Run locally:
+   ```bash
+   npm run dev:marketing   # Marketing site
+   npm run dev:dashboard   # SaaS dashboard
+   npm run dev:backend     # Backend API (port 6002)
+   ```
+4. Build all targets:
+   ```bash
+   npm run build:all
+   ```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+See `docs/UNIFIED_ARCHITECTURE.md`, `docs/UNIFIED_DEPLOYMENT_GUIDE.md`, and `docs/ENVIRONMENT_VARIABLES.md` for full details.

@@ -1,9 +1,9 @@
 export const ROUTE_SEO_META = {
   home: {
     path: '/',
-    title: 'Securiq — AWS Security Posture Management for Startups',
+    title: 'Securiq — Your Autonomous Cloud Security Engineer',
     description:
-      'Automate AWS security checks, identify vulnerabilities, map findings to SOC 2 and CIS controls, and prepare buyer-ready security reports with Securiq.',
+      'Securiq continuously monitors your AWS infrastructure, detects misconfigurations, provides resource-specific Terraform & AWS CLI fixes, and verifies remediation.',
   },
   'product-overview': {
     path: '/product',

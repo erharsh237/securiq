@@ -20,64 +20,82 @@ export const SEED_TOP_10_CHECKS = [
 export const HOME_FAQS = [
   {
     question: 'What is Securiq?',
-    answer: 'Securiq is an automated AWS Cloud Security Posture Management (CSPM) and pre-audit compliance scoring platform built for seed-stage SaaS startups (2–25 employees) preparing for enterprise vendor security reviews.',
+    answer: 'Securiq is building an autonomous cloud infrastructure security engineer—starting with AWS—that monitors cloud configurations, surfaces deterministic findings, provides resource-specific Terraform and AWS CLI fixes, and verifies remediation.',
   },
   {
-    question: 'Who should use Securiq?',
-    answer: 'Securiq is built for seed-stage SaaS founders, startup CTOs, and small engineering teams without dedicated security engineers who need to close critical AWS gaps before enterprise sales.',
+    question: 'Is Securiq a CSPM platform?',
+    answer: 'Securiq includes core AWS CSPM capabilities today (read-only scanning, Seed Top 10 checks, 0–100 posture scoring, and SOC 2 / CIS v7.1.0 mapping), while evolving toward continuous security engineering: contextual investigation, remediation guidance, and fix verification.',
   },
   {
-    question: 'How does Securiq connect to AWS?',
-    answer: 'You deploy a 1-click AWS CloudFormation stack that creates a read-only IAM role trusting Securiq with a unique, server-generated ExternalId and AWS-managed SecurityAudit and ViewOnlyAccess policies.',
+    question: 'How does Securiq monitor AWS?',
+    answer: 'Securiq runs manual or scheduled periodic reconciliation scans across enabled AWS regions using temporary STS credentials. Event-driven change ingestion (such as EventBridge) requires additional customer configuration and is on our roadmap.',
   },
   {
-    question: 'Does Securiq require AWS access keys?',
-    answer: 'No. Securiq never collects static IAM access keys. Scan workers use AWS STS AssumeRole with temporary 900-second credentials held in memory only.',
+    question: 'Does Securiq require AWS administrator access?',
+    answer: 'No. Securiq requests only AWS-managed SecurityAudit and ViewOnlyAccess read-only policies via a cross-account IAM role.',
   },
   {
-    question: 'Can Securiq modify my AWS resources?',
-    answer: 'No. The IAM role uses read-only SecurityAudit and ViewOnlyAccess policies. Securiq provides Terraform HCL and AWS CLI remediation snippets for your team to review and apply—it does not mutate your AWS infrastructure.',
+    question: 'How does the AWS connection work?',
+    answer: 'You deploy a 1-click AWS CloudFormation stack that creates a cross-account IAM role trusting Securiq with a unique, server-generated UUIDv4 sts:ExternalId.',
   },
   {
-    question: 'Which AWS security checks are supported?',
-    answer: 'Securiq v1.0 evaluates the Seed Top 10 checks across IAM (IAM-01 to IAM-03), S3 (S3-01 to S3-02), EC2 (EC2-01 to EC2-02), RDS (RDS-01 to RDS-02), and CloudTrail logging (LOG-01) across enabled regions.',
+    question: 'Does Securiq store AWS credentials?',
+    answer: 'No. Securiq never asks for or stores static IAM access keys. Workers assume your read-only role via AWS STS AssumeRole for 900 seconds in memory only.',
   },
   {
-    question: 'What is the Securiq Score?',
-    answer: 'The Securiq Score is a 0–100 indicator of your AWS security posture based on passing and failing Seed Top 10 controls, prioritizing Critical blockers. It updates when scans or Verify Fix re-scans complete, and is an indicator rather than a formal audit certification.',
+    question: 'What happens when a security issue is detected?',
+    answer: 'Securiq records the affected resource, severity, and SOC 2 / CIS v7.1.0 control mapping, and generates resource-specific Terraform HCL and AWS CLI remediation instructions. Paid plans can also receive Slack alerts for new CRITICAL regressions.',
   },
   {
-    question: 'Does Securiq provide SOC 2 certification?',
-    answer: 'No. Securiq helps organizations identify AWS security gaps and prepare for security reviews by mapping findings to SOC 2 Trust Services Criteria. Formal SOC 2 certification requires an independent CPA audit.',
+    question: 'Does Securiq automatically fix AWS issues?',
+    answer: 'No. Securiq is read-only by default and does not mutate your AWS infrastructure. Reviewable GitHub Terraform pull requests are planned for the Scale tier.',
   },
   {
-    question: 'What is the CIS AWS Foundations Benchmark?',
-    answer: 'The CIS AWS Foundations Benchmark is an industry-standard security configuration baseline for AWS. Securiq aligns its checks with CIS AWS Foundations Benchmark v7.1.0.',
+    question: 'How does remediation verification work?',
+    answer: 'After your team applies a fix, click Verify Fix to run a fresh, targeted evaluation of that specific AWS resource. The finding is marked resolved only when the live configuration passes.',
   },
   {
-    question: 'How does automated remediation work?',
-    answer: 'For each failing finding, Securiq generates copy-paste Terraform HCL and AWS CLI snippets interpolated with your affected resource ARNs. After your team applies the fix, a 1-click Verify Fix re-scan checks that single resource.',
+    question: 'Does Securiq support Terraform?',
+    answer: 'Yes. Every failing Seed Top 10 finding includes copy-paste Terraform HCL remediation snippets interpolated with your actual resource identifiers.',
   },
   {
-    question: 'Can I connect multiple AWS accounts?',
-    answer: 'Yes, depending on your plan: Free supports 1 AWS account, Seed supports up to 3 AWS accounts, and Scale supports unlimited AWS accounts.',
+    question: 'Does Securiq support GitHub?',
+    answer: 'GitHub OAuth login is supported today. Automated GitHub Terraform PR generation for fixes is currently planned on our Scale tier roadmap.',
   },
   {
-    question: 'How frequently are scans performed?',
-    answer: 'Free includes 1 manual scan per month. Seed and Scale include daily scheduled scans, plus on-demand re-scans and targeted Verify Fix checks.',
+    question: 'Does Securiq support Azure and GCP?',
+    answer: 'AWS is the initial supported cloud provider. Support for Microsoft Azure and Google Cloud Platform (GCP) is planned on our long-term roadmap.',
   },
   {
-    question: 'Can I share my security report with enterprise customers?',
-    answer: 'Seed includes an unbranded 2-page Buyer Security Summary PDF export. Scale adds a live shareable Trust Page (trust.securiq.co) and 12-month audit evidence export.',
+    question: 'Does Securiq replace a cloud security engineer?',
+    answer: 'Securiq gives 2–50 person engineering teams continuous visibility, prioritized findings, and practical fix guidance without needing a full-time hire early on, though it does not replace every responsibility of a dedicated security engineer at larger scale.',
   },
   {
-    question: 'What happens when I disconnect AWS?',
-    answer: 'Deleting the CloudFormation stack or IAM role in your AWS Console immediately revokes Securiq access. Stored workspace configuration and scan data can be deleted per our Data Retention & Deletion Policy.',
+    question: 'Does Securiq help with SOC 2 preparation?',
+    answer: 'Yes. Securiq maps AWS findings to SOC 2 Trust Services Criteria and CIS AWS Foundations Benchmark v7.1.0 and exports buyer-ready evidence. Securiq does not provide formal SOC 2 certification.',
   },
   {
-    question: 'What happens when I downgrade my subscription?',
-    answer: 'You retain access to paid features through the end of your current billing period. Afterward, plan limits revert to the Free tier (1 AWS account, 1 manual scan per month, top 3 findings unlocked).',
+    question: 'How is customer infrastructure data handled?',
+    answer: 'Customer workspaces are strictly tenant-isolated at the database and API layers. You can revoke AWS access immediately by deleting the CloudFormation stack, and request data deletion per our Data Retention & Deletion Policy.',
   },
+  {
+    question: 'What happens if monitoring stops working?',
+    answer: 'If an IAM role is deleted or STS AssumeRole fails, Securiq surfaces the connection error in your workspace so your team can inspect or re-establish the read-only role.',
+  },
+  {
+    question: 'What is the difference between continuous monitoring and a manual scan?',
+    answer: 'A manual scan runs on demand (Free includes 1 manual scan per month). Continuous monitoring combines periodic scheduled reconciliation (daily on Seed and Scale) with planned event-driven checks to catch configuration drift and regressions.',
+  },
+];
+
+const COMPARISON_ROWS = [
+  { capability: 'Cloud asset discovery', manual: 'Periodic', rating: 'Varies', securiq: 'Continuous inventory' },
+  { capability: 'Configuration monitoring', manual: 'Manual', rating: 'Varies', securiq: 'Event-driven (planned) + reconciliation' },
+  { capability: 'Security findings', manual: 'Manual', rating: 'Score-oriented', securiq: 'Evidence-backed findings' },
+  { capability: 'Risk investigation', manual: 'Manual', rating: 'Limited', securiq: 'Contextual investigation (roadmap)' },
+  { capability: 'Remediation guidance', manual: 'Manual', rating: 'Often limited', securiq: 'Resource-specific Terraform & CLI' },
+  { capability: 'Fix verification', manual: 'Manual', rating: 'Varies', securiq: 'Fresh configuration evaluation' },
+  { capability: 'Regression monitoring', manual: 'Manual', rating: 'Varies', securiq: 'Scheduled alerts + continuous roadmap' },
 ];
 
 export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
@@ -134,7 +152,7 @@ export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
               <div className="home-pillar-icon"><Users size={20} /></div>
               <h3>Who Securiq Is Built For</h3>
               <p>
-                Built for seed-stage SaaS founders, startup CTOs, and 2–25 person engineering teams without dedicated security staff who need to pass enterprise buyer reviews quickly.
+                Built for startup founders, CTOs, DevOps engineers, and 2–50 person SaaS teams operating on AWS without a full-time cloud security engineer.
               </p>
             </div>
 
@@ -142,15 +160,15 @@ export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
               <div className="home-pillar-icon"><Award size={20} /></div>
               <h3>Securiq Security Score (0–100)</h3>
               <p>
-                A 0–100 posture indicator updated on each scan or Verify Fix check, highlighting Critical blockers first. It measures AWS baseline posture—it is not a formal certification or audit guarantee.
+                A 0–100 posture indicator updated on each scan or Verify Fix check, highlighting Critical blockers first. It measures AWS baseline posture—it is not a formal certification.
               </p>
             </div>
 
             <div className="home-pillar-card">
               <div className="home-pillar-icon"><Lock size={20} /></div>
-              <h3>Read-Only Architecture</h3>
+              <h3>Security Starts With How Securiq Connects</h3>
               <p>
-                Connects via 1-click CloudFormation using AWS STS AssumeRole, a server-locked ExternalId, temporary 900s credentials, and read-only SecurityAudit + ViewOnlyAccess policies. Revoke anytime by deleting the stack.
+                Read-only AWS access via 1-click CloudFormation, STS AssumeRole (900s TTL), server-locked ExternalId, zero static keys, and strict tenant isolation.
               </p>
             </div>
 
@@ -158,9 +176,45 @@ export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
               <div className="home-pillar-icon"><ShieldCheck size={20} /></div>
               <h3>Compliance Alignment</h3>
               <p>
-                Maps findings to SOC 2 Trust Services Criteria and CIS AWS Foundations Benchmark v7.1.0. Securiq helps organizations identify AWS security gaps and prepare for security reviews; it does not provide SOC 2 certification or guarantee compliance.
+                Maps findings to SOC 2 Trust Services Criteria and CIS AWS Foundations Benchmark v7.1.0. Securiq helps prepare for security reviews; it does not grant SOC 2 certification.
               </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Workflow Comparison */}
+      <section className="home-details-section" id="comparison" aria-labelledby="comparison-heading">
+        <div className="home-details-container">
+          <div className="home-details-header">
+            <h2 id="comparison-heading" className="home-details-title">
+              How Securiq Compares
+            </h2>
+            <p className="home-details-subtitle">
+              Moving beyond manual point-in-time reviews and score-only dashboards toward continuous security engineering.
+            </p>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-black/10 dark:border-white/10">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-100/80 dark:bg-white/[0.04] text-slate-900 dark:text-white">
+                <tr>
+                  <th className="p-4 font-semibold">Capability</th>
+                  <th className="p-4 font-semibold">Manual security reviews</th>
+                  <th className="p-4 font-semibold">Basic security rating</th>
+                  <th className="p-4 font-semibold">Securiq vision</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/10 dark:divide-white/10 text-slate-700 dark:text-slate-300">
+                {COMPARISON_ROWS.map((row) => (
+                  <tr key={row.capability}>
+                    <td className="p-4 font-medium text-slate-900 dark:text-white">{row.capability}</td>
+                    <td className="p-4">{row.manual}</td>
+                    <td className="p-4">{row.rating}</td>
+                    <td className="p-4 font-medium text-slate-900 dark:text-white">{row.securiq}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -195,26 +249,26 @@ export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
       <section className="home-final-cta-section" aria-labelledby="final-cta-heading">
         <div className="home-final-cta-box">
           <h2 id="final-cta-heading" className="home-final-cta-title">
-            Pass Your Next Security Review With Confidence.
+            Your cloud is always changing. Your security should keep up.
           </h2>
           <p className="home-final-cta-sub">
-            Get visibility into your AWS security posture, resolve critical gaps, and give enterprise buyers the evidence they need.
+            Start monitoring your AWS infrastructure, understand your security risks, and give your engineering team a clearer path to fixing them.
           </p>
           <div className="home-final-cta-actions">
             <button type="button" className="home-final-cta-btn" onClick={onOpenModal}>
-              <span>Start Free</span>
+              <span>Start Securing Your Cloud</span>
               <ArrowRight size={16} />
             </button>
             {onNavigate && (
               <a
-                href="/resources/documentation"
+                href="/company/contact"
                 className="home-final-cta-link"
                 onClick={(e) => {
                   e.preventDefault();
-                  onNavigate('resources-documentation');
+                  onNavigate('company-contact');
                 }}
               >
-                Read Documentation
+                Talk to Our Team
               </a>
             )}
           </div>

@@ -7,10 +7,21 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Credentials & private keys
+*.pem
+*.key
+.reticle/
+
 # Environment files
 .env
 .env.*
 !.env.example
+apps/**/.env
+apps/**/.env.*
+!apps/**/.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
 
 node_modules
 dist

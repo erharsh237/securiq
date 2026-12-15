@@ -82,10 +82,11 @@ export default function PricingPage({ onOpenModal, onNavigate, embedded = false 
 
   const handleSelectPlan = (plan) => {
     if (import.meta.env.DEV) {
+      const appBase = (import.meta.env.VITE_APP_URL || 'http://localhost:5173').replace(/\/$/, '');
       const target =
         plan.id === 'free'
-          ? 'http://localhost:5174/signup'
-          : `http://localhost:5174/login?plan=${encodeURIComponent(plan.id || 'seed')}`;
+          ? `${appBase}/signup`
+          : `${appBase}/login?plan=${encodeURIComponent(plan.id || 'seed')}`;
       window.location.href = target;
       return;
     }

@@ -5,7 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:marketing": "vite",
+    "dev:dashboard": "npm --prefix apps/dashboard run dev",
+    "dev:backend": "npm --prefix backend run dev",
     "build": "vite build",
+    "build:marketing": "vite build",
+    "build:dashboard": "npm --prefix apps/dashboard run build",
+    "build:backend": "npm --prefix backend run build",
+    "build:all": "npm run build:marketing && npm run build:dashboard && npm run build:backend",
+    "lint:dashboard": "npm --prefix apps/dashboard run lint",
     "preview": "vite preview"
   },
   "devDependencies": {
