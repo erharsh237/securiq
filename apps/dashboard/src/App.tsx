@@ -2,7 +2,20 @@ import { createContext, useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './Login';
 import OnboardingPage from './pages/OnboardingPage';
+import ConnectPage from './pages/ConnectPage';
 import Dashboard from './pages/Dashboard';
+import AccountsPage from './pages/AccountsPage';
+import FindingsPage from './pages/FindingsPage';
+import ScansPage from './pages/ScansPage';
+import AssetsPage from './pages/AssetsPage';
+import MonitoringPage from './pages/MonitoringPage';
+import ActivityPage from './pages/ActivityPage';
+import SlackIntegrationPage from './pages/SlackIntegrationPage';
+import GithubAutomationPage from './pages/GithubAutomationPage';
+import TrustCenterPage from './pages/TrustCenterPage';
+import SettingsPage from './pages/SettingsPage';
+import BillingPage from './pages/BillingPage';
+import WebsiteAuditPage from './pages/WebsiteAuditPage';
 import ReportPage from './pages/ReportPage';
 import { AuthProvider } from './context/AuthContext';
 import './App.css';
@@ -36,9 +49,25 @@ function App() {
             <Routes>
               <Route path="/login" element={<Login mode="login" />} />
               <Route path="/signup" element={<Login mode="signup" />} />
+              <Route path="/forgot-password" element={<Login mode="forgot" />} />
+              <Route path="/reset-password" element={<Login mode="reset" />} />
               <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="/connect" element={<ConnectPage />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/accounts" element={<AccountsPage />} />
+              <Route path="/findings" element={<FindingsPage />} />
+              <Route path="/scans" element={<ScansPage />} />
+              <Route path="/assets" element={<AssetsPage />} />
+              <Route path="/monitoring" element={<MonitoringPage />} />
+              <Route path="/activity" element={<ActivityPage />} />
+              <Route path="/reports" element={<ReportPage />} />
               <Route path="/report" element={<ReportPage />} />
+              <Route path="/integrations/slack" element={<SlackIntegrationPage />} />
+              <Route path="/integrations/github" element={<GithubAutomationPage />} />
+              <Route path="/trust-center" element={<TrustCenterPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/billing" element={<BillingPage />} />
+              <Route path="/website-audit" element={<WebsiteAuditPage />} />
               <Route path="/trust/:slug" element={<ReportPage publicMode />} />
               <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>

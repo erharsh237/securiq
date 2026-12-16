@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, AlertCircle, Clock, Lock } from 'lucide-react';
+import { AlertCircle, Clock, Lock } from 'lucide-react';
 import { apiRequest, ApiError } from '../api/client';
 import FindingsTable, { type FindingItem } from '../components/FindingsTable';
 import FixDrawer from '../components/FixDrawer';
 import ScanButton from '../components/ScanButton';
+import WorkspaceNav from '../components/WorkspaceNav';
 import { useAuth } from '../context/AuthContext';
 import './Dashboard.css';
 
 interface FindingsResponse {
   planTier: 'free' | 'seed' | 'scale';
+  accountsCount?: number;
   account?: { id: string; alias: string; aws_account_id: string };
   securiqScore: number | null;
   lastScannedAt: string | null;
@@ -29,10 +31,27 @@ interface ScanRunRow {
   completed_at: string | null;
 }
 
+interface AttackPathStory {
+  id: string;
+  title: string;
+  steps: [string, string, string];
+  breakingFix: string;
+  severity: string;
+}
+
+interface WeeklyDigest {
+  summaryText: string;
+  verifiedFixesThisWeek: number;
+  openCriticalCount: number;
+}
+
 export default function Dashboard() {
-  const { user, accessToken, activeOrg, signOut } = useAuth();
+  const { accessToken, activeOrg } = useAuth();
   const [data, setData] = useState<FindingsResponse | null>(null);
   const [history, setHistory] = useState<ScanRunRow[]>([]);
+  const [stories, setStories] = useState<AttackPathStory[]>([]);
+  const [digest, setDigest] = useState<WeeklyDigest | null>(null);
+  const [digestSentMsg, setDigestSentMsg] = useState('');
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
   const [selectedFinding, setSelectedFinding] = useState<FindingItem | null>(null);
@@ -40,7 +59,7 @@ export default function Dashboard() {
   const loadDashboard = async () => {
     if (!accessToken || !activeOrg) return;
     try {
-      const [findingsRes, historyRes] = await Promise.all([
+      const [findingsRes, historyRes, invRes, digestRes] = await Promise.all([
         apiRequest<FindingsResponse>('/api/findings', {
           token: accessToken,
           orgId: activeOrg.id,
@@ -49,12 +68,37 @@ export default function Dashboard() {
           token: accessToken,
           orgId: activeOrg.id,
         }),
+        apiRequest<{ attackPathStories?: AttackPathStory[] }>('/api/investigations', {
+          token: accessToken,
+          orgId: activeOrg.id,
+        }).catch(() => ({ attackPathStories: [] })),
+        apiRequest<{ digest?: WeeklyDigest }>('/api/report/digest', {
+          token: accessToken,
+          orgId: activeOrg.id,
+        }).catch(() => ({ digest: undefined })),
       ]);
       setData(findingsRes);
       setHistory(historyRes.scans || []);
+      setStories(invRes.attackPathStories || []);
+      setDigest(digestRes.digest || null);
       setError('');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load dashboard.');
+    }
+  };
+
+  const handleSendDigest = async () => {
+    if (!accessToken || !activeOrg) return;
+    setDigestSentMsg('');
+    try {
+      await apiRequest('/api/report/digest/send', {
+        method: 'POST',
+        token: accessToken,
+        orgId: activeOrg.id,
+      });
+      setDigestSentMsg('Weekly Founder Digest sent to Slack.');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not send digest.');
     }
   };
 
@@ -83,31 +127,22 @@ export default function Dashboard() {
 
   return (
     <div className="sq-page-shell">
-      <header className="sq-topbar">
-        <div className="sq-brand">
-          <ShieldCheck size={20} />
-          <span>SECURIQ</span>
-        </div>
-        <nav className="sq-nav">
-          <Link to="/onboarding" className="sq-nav-link">Onboarding</Link>
-          <Link to="/dashboard" className="sq-nav-link active">Dashboard</Link>
-          <Link to="/report" className="sq-nav-link">Trust Report</Link>
-          {user && (
-            <button type="button" className="sq-btn-ghost" onClick={signOut}>
-              Sign Out
-            </button>
-          )}
-        </nav>
-      </header>
+      <WorkspaceNav />
 
       <main className="sq-main">
         <div className="sq-dash-header">
           <div>
-            <h1>{activeOrg?.name || 'Securiq'} Security Posture</h1>
+            <h1>
+              {data?.planTier === 'scale'
+                ? `${activeOrg?.name || 'Securiq'} Security Command Center`
+                : data?.planTier === 'seed'
+                  ? `${activeOrg?.name || 'Securiq'} Security Overview`
+                  : `${activeOrg?.name || 'Securiq'} AWS Security Overview`}
+            </h1>
             <p className="sq-muted">
               {data?.account
-                ? `${data.account.alias} (${data.account.aws_account_id}) · Plan: ${data.planTier.toUpperCase()}`
-                : 'Connect an AWS account to run your first Seed Top 10 scan.'}
+                ? `${data.account.alias} · AWS Accounts: ${data.accountsCount ?? 1}${data.planTier === 'free' ? '/1' : data.planTier === 'seed' ? '/3' : ' (Unlimited)'} · ${data.planTier.toUpperCase()} PLAN`
+                : `Connect an AWS account to start monitoring · ${(data?.planTier || activeOrg?.plan_tier || 'free').toUpperCase()} PLAN`}
             </p>
           </div>
 
@@ -119,7 +154,7 @@ export default function Dashboard() {
                 onClick={handleRunScan}
               />
             ) : (
-              <Link to="/onboarding" className="sq-btn-primary">Connect AWS</Link>
+              <Link to="/connect" className="sq-btn-primary">Connect AWS</Link>
             )}
           </div>
         </div>
@@ -179,9 +214,95 @@ export default function Dashboard() {
           <div className="sq-alert sq-alert-warn">
             <Lock size={16} />
             <span>
-              Free plan unlocks your top 3 failing findings. Upgrade to Seed ($149/mo) to unlock {data.lockedCount} additional finding(s) and full Terraform/CLI remediation.
+              Free plan unlocks your top 3 failing findings. Upgrade to Seed ($149/mo) to unlock {data.lockedCount} additional finding(s), daily scans, Terraform/CLI remediation, and compliance mapping.
             </span>
+            <Link to="/billing" className="sq-btn-primary" style={{ marginLeft: 'auto', padding: '6px 12px', fontSize: '0.8rem' }}>
+              Upgrade to Seed
+            </Link>
           </div>
+        )}
+
+        {data?.planTier === 'seed' && (
+          <section className="sq-connect-grid">
+            <div className="sq-card">
+              <h2>Automated Scanning &amp; Compliance</h2>
+              <p className="sq-muted">Daily scheduled AWS reconciliation is enabled for up to 3 accounts.</p>
+              <p className="sq-muted">SOC 2 Trust Services Criteria &amp; CIS AWS v7.1.0 mappings unlocked.</p>
+            </div>
+            <div className="sq-card">
+              <h2>Quick Actions</h2>
+              <div className="sq-row" style={{ gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+                <Link to="/reports" className="sq-btn-primary">Export Security PDF</Link>
+                <Link to="/integrations/slack" className="sq-btn-ghost">Configure Slack Alerts</Link>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {data?.planTier === 'scale' && (
+          <section className="sq-connect-grid">
+            <div className="sq-card">
+              <h2>Trust Center &amp; Audit Evidence</h2>
+              <p className="sq-muted">
+                Shareable Trust Page: <code className="sq-mono">trust.securiq.co/{activeOrg?.slug || 'org'}</code>
+              </p>
+              <p className="sq-muted">12-month audit evidence retention active.</p>
+              <div className="sq-row" style={{ gap: '0.75rem', marginTop: '0.75rem' }}>
+                <Link to="/trust-center" className="sq-btn-primary">Manage Trust Center</Link>
+                <Link to="/reports" className="sq-btn-ghost">Export Evidence</Link>
+              </div>
+            </div>
+            <div className="sq-card">
+              <h2>GitHub Terraform Automation</h2>
+              <p className="sq-muted">
+                Connect repositories to generate reviewable Terraform remediation pull requests for failing findings.
+              </p>
+              <div style={{ marginTop: '0.75rem' }}>
+                <Link to="/integrations/github" className="sq-btn-primary">Open GitHub Automation</Link>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Weekly Founder Digest & Attack Path Stories */}
+        {digest && (
+          <section className="sq-card">
+            <div className="sq-page-head-row">
+              <div>
+                <h2>Weekly Founder Digest</h2>
+                <p className="sq-muted" style={{ marginTop: '0.25rem' }}>{digest.summaryText}</p>
+              </div>
+              {data?.planTier !== 'free' && (
+                <button type="button" className="sq-btn-ghost" onClick={handleSendDigest}>
+                  Send Digest to Slack
+                </button>
+              )}
+            </div>
+            {digestSentMsg && <p style={{ color: '#6ee7b7', fontSize: '0.85rem', marginTop: '0.5rem' }}>{digestSentMsg}</p>}
+          </section>
+        )}
+
+        {stories.length > 0 && (
+          <section className="sq-card">
+            <h2>Attack Path Stories (Observed Findings)</h2>
+            <div className="sq-form-stack" style={{ marginTop: '0.75rem' }}>
+              {stories.map((story) => (
+                <div key={story.id} className="sq-ext-box">
+                  <div style={{ fontWeight: 600, marginBottom: '0.35rem' }}>
+                    [{story.severity}] {story.title}
+                  </div>
+                  {story.steps.map((step) => (
+                    <div key={step} className="sq-muted" style={{ fontSize: '0.86rem', lineHeight: 1.5 }}>
+                      {step}
+                    </div>
+                  ))}
+                  <div style={{ color: '#fb923c', fontSize: '0.84rem', marginTop: '0.4rem' }}>
+                    Recommended break point: {story.breakingFix}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         {/* Grouped Buckets */}

@@ -1,4 +1,5 @@
 import { Router, type Response } from 'express';
+import { getPlanEntitlements } from '../billing/entitlements';
 import { getSupabaseAdmin } from '../config/supabase';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth';
 import { SEED_TOP_10_RULES, type RuleId, type Severity } from '../models/Finding';
@@ -30,6 +31,8 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: Response) =>
   if (!accounts || accounts.length === 0) {
     return res.json({
       planTier: req.auth!.planTier,
+      entitlements: getPlanEntitlements(req.auth!.planTier),
+      accountsCount: 0,
       securiqScore: null,
       lastScannedAt: null,
       criticalBlockers: [],
@@ -127,6 +130,8 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: Response) =>
 
   return res.json({
     planTier: req.auth!.planTier,
+    entitlements: getPlanEntitlements(req.auth!.planTier),
+    accountsCount: accounts.length,
     account: targetAccount,
     securiqScore: enriched.length > 0 ? scoreBreakdown.score : null,
     breakdown: scoreBreakdown,

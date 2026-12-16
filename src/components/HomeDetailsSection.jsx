@@ -86,6 +86,10 @@ export const HOME_FAQS = [
     question: 'What is the difference between continuous monitoring and a manual scan?',
     answer: 'A manual scan runs on demand (Free includes 1 manual scan per month). Continuous monitoring combines periodic scheduled reconciliation (daily on Seed and Scale) with planned event-driven checks to catch configuration drift and regressions.',
   },
+  {
+    question: 'Does Securiq scan websites built on WordPress, Shopify, Wix, or custom code?',
+    answer: 'Yes. Securiq includes a 1-click Website Security Audit for any public URL (checking SSL/TLS, security headers, DNS anti-spoofing, and exposed .env/.git files) on the Free plan, while running Malware & Magecart Skimmer Detection side-by-side—unlocking instantly when you upgrade to Seed or Scale without rescanning.',
+  },
 ];
 
 const COMPARISON_ROWS = [

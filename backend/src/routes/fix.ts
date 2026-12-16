@@ -1,12 +1,13 @@
 import { Router, type Response } from 'express';
+import { getPlanEntitlements } from '../billing/entitlements';
 import { getSupabaseAdmin } from '../config/supabase';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth';
-import { SEED_TOP_10_RULES, type RuleId, type Severity } from '../models/Finding';
+import { SEED_TOP_10_RULES, type RuleId } from '../models/Finding';
 import { generateRemediationForFinding } from '../remediation';
+import { analyzeTerraformHcl } from '../remediation/terraformGuard/analyzer';
 import { executeAccountScan } from '../services/scanService';
 
 const router = Router();
-const SEVERITY_ORDER: Record<Severity, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 
 async function loadAuthorizedFinding(findingId: string, orgId: string) {
   const admin = getSupabaseAdmin();
@@ -35,26 +36,12 @@ router.get('/:findingId', requireAuth, async (req: AuthenticatedRequest, res: Re
     return res.status(404).json({ error: 'Finding not found in your organization.' });
   }
 
-  if (req.auth!.planTier === 'free' && finding.status === 'FAIL') {
-    const admin = getSupabaseAdmin();
-    const { data: allFails } = await admin
-      .from('findings')
-      .select('id, rule_id')
-      .eq('aws_account_id', finding.aws_account_id)
-      .eq('status', 'FAIL');
-
-    const sorted = (allFails || []).sort(
-      (a, b) =>
-        SEVERITY_ORDER[SEED_TOP_10_RULES[a.rule_id as RuleId]?.severity || 'LOW'] -
-        SEVERITY_ORDER[SEED_TOP_10_RULES[b.rule_id as RuleId]?.severity || 'LOW']
-    );
-    const rank = sorted.findIndex((f) => f.id === finding.id);
-    if (rank >= 3) {
-      return res.status(403).json({
-        code: 'PLAN_LIMIT_REACHED',
-        error: 'Upgrade to Seed ($149/mo) to unlock Terraform HCL and AWS CLI remediation for all findings.',
-      });
-    }
+  const entitlements = getPlanEntitlements(req.auth!.planTier);
+  if (!entitlements.fullRemediationSnippets) {
+    return res.status(403).json({
+      code: 'PLAN_LIMIT_REACHED',
+      error: 'Upgrade to Seed ($149/mo) to unlock Terraform HCL and AWS CLI remediation.',
+    });
   }
 
   const ruleId = finding.rule_id as RuleId;
@@ -85,6 +72,13 @@ router.get('/:findingId', requireAuth, async (req: AuthenticatedRequest, res: Re
  * Triggers a targeted read-only re-scan of the affected resource.
  */
 router.post('/:findingId/verify', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const entitlements = getPlanEntitlements(req.auth!.planTier);
+  if (!entitlements.verifyFixEnabled) {
+    return res.status(403).json({
+      code: 'PLAN_LIMIT_REACHED',
+      error: 'Upgrade to Seed ($149/mo) to run 1-click Verify Fix re-scans.',
+    });
+  }
   const findingId = Array.isArray(req.params.findingId)
     ? req.params.findingId[0]
     : req.params.findingId;
@@ -112,6 +106,19 @@ router.post('/:findingId/verify', requireAuth, async (req: AuthenticatedRequest,
     const message = err instanceof Error ? err.message : 'Verify Fix re-scan failed.';
     return res.status(500).json({ error: message });
   }
+});
+
+/**
+ * POST /api/fix/analyze-terraform
+ * Pre-Deploy Terraform PR Guard: scans submitted .tf snippet for AWS misconfigurations.
+ */
+router.post('/analyze-terraform', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const hcl = typeof req.body?.hcl === 'string' ? req.body.hcl : '';
+  if (!hcl.trim()) {
+    return res.status(400).json({ error: 'Terraform HCL content is required.' });
+  }
+  const analysis = analyzeTerraformHcl(hcl);
+  return res.json(analysis);
 });
 
 export default router;

@@ -1,8 +1,13 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
+import {
+  DEFAULT_BUYER_QUESTIONS,
+  generateQuestionnaireAnswers,
+} from '../compliance/questionnaire/questionnaireService';
 import { getSupabaseAdmin } from '../config/supabase';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth';
 import { SEED_TOP_10_RULES, type RuleId } from '../models/Finding';
+import { buildWeeklyFounderDigest } from '../notifications/weeklyDigest';
 import { calculateSecuriqScore } from '../services/scoring';
 
 const router = Router();
@@ -177,6 +182,108 @@ router.get('/public/:slug', async (req: Request, res: Response) => {
     disclaimer:
       'Securiq helps organizations identify AWS security gaps and prepare for security reviews; it does not provide formal SOC 2 certification.',
   });
+});
+
+/**
+ * POST /api/report/questionnaire
+ * Auto-answers vendor security questionnaire items strictly from live AWS findings (Seed+).
+ */
+router.post('/questionnaire', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  if (req.auth!.planTier === 'free') {
+    return res.status(403).json({
+      code: 'PLAN_LIMIT_REACHED',
+      error: 'Upgrade to Seed ($149/mo) to use Vendor Questionnaire Auto-Answer.',
+    });
+  }
+
+  const rawQuestions = Array.isArray(req.body?.questions)
+    ? req.body.questions.map(String)
+    : DEFAULT_BUYER_QUESTIONS;
+
+  const admin = getSupabaseAdmin();
+  const { data: accounts } = await admin
+    .from('aws_accounts')
+    .select('id, last_scanned_at')
+    .eq('org_id', req.auth!.orgId);
+
+  const accountIds = (accounts || []).map((a) => a.id);
+  const lastScannedAt =
+    (accounts || [])
+      .map((a) => a.last_scanned_at)
+      .filter(Boolean)
+      .sort()
+      .pop() || null;
+
+  const { data: findings } =
+    accountIds.length > 0
+      ? await admin
+          .from('findings')
+          .select('rule_id, status')
+          .in('aws_account_id', accountIds)
+      : { data: [] as Array<{ rule_id: string; status: string }> };
+
+  const items = generateQuestionnaireAnswers({
+    questions: rawQuestions.length > 0 ? rawQuestions : DEFAULT_BUYER_QUESTIONS,
+    findings: findings || [],
+    lastScannedAt,
+  });
+
+  return res.json({ items });
+});
+
+/**
+ * GET /api/report/digest
+ * Returns Weekly Founder Digest summary from live scans and resolved findings.
+ */
+router.get('/digest', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const digest = await buildWeeklyFounderDigest(req.auth!.orgId);
+  if (!digest) {
+    return res.status(404).json({ error: 'Organization not found.' });
+  }
+  return res.json({ digest });
+});
+
+/**
+ * POST /api/report/digest/send
+ * Delivers Weekly Founder Digest to configured Slack webhook (Seed+).
+ */
+router.post('/digest/send', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  if (req.auth!.planTier === 'free') {
+    return res.status(403).json({
+      code: 'PLAN_LIMIT_REACHED',
+      error: 'Upgrade to Seed ($149/mo) to send Weekly Founder Digests to Slack.',
+    });
+  }
+
+  const digest = await buildWeeklyFounderDigest(req.auth!.orgId);
+  if (!digest) {
+    return res.status(404).json({ error: 'Organization not found.' });
+  }
+
+  const admin = getSupabaseAdmin();
+  const { data: org } = await admin
+    .from('organizations')
+    .select('slack_webhook_url')
+    .eq('id', req.auth!.orgId)
+    .single();
+
+  if (!org?.slack_webhook_url) {
+    return res.status(400).json({ error: 'Configure a Slack webhook URL in Integrations first.' });
+  }
+
+  const resp = await fetch(org.slack_webhook_url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: `Weekly Founder Digest — *${digest.organizationName}*\n${digest.summaryText}`,
+    }),
+  });
+
+  if (!resp.ok) {
+    return res.status(502).json({ error: 'Failed to deliver Weekly Founder Digest to Slack.' });
+  }
+
+  return res.json({ sent: true, digest });
 });
 
 export default router;

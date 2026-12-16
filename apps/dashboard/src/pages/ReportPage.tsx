@@ -32,12 +32,23 @@ interface ReportSummary {
   trustSlug?: string | null;
 }
 
+interface QuestionnaireAnswer {
+  question: string;
+  answer: string;
+  status: 'PASS' | 'FAIL' | 'NOT_ASSESSED';
+}
+
 export default function ReportPage({ publicMode = false }: { publicMode?: boolean }) {
   const { slug } = useParams<{ slug?: string }>();
   const { user, accessToken, activeOrg, signOut } = useAuth();
   const [report, setReport] = useState<ReportSummary | null>(null);
   const [error, setError] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [questionsText, setQuestionsText] = useState(
+    'Is MFA enforced on the AWS root account and IAM administrators?\nAre S3 buckets blocked from public access and encrypted at rest?\nAre sensitive administrative and database ports restricted from 0.0.0.0/0?\nIs multi-region AWS CloudTrail audit logging enabled?'
+  );
+  const [qaResults, setQaResults] = useState<QuestionnaireAnswer[]>([]);
+  const [loadingQa, setLoadingQa] = useState(false);
 
   const loadReport = async () => {
     try {
@@ -90,6 +101,25 @@ export default function ReportPage({ publicMode = false }: { publicMode?: boolea
     await navigator.clipboard.writeText(url);
     setCopiedLink(true);
     window.setTimeout(() => setCopiedLink(false), 1800);
+  };
+
+  const handleGenerateQa = async () => {
+    if (!accessToken || !activeOrg) return;
+    setLoadingQa(true);
+    try {
+      const questions = questionsText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const res = await apiRequest<{ items: QuestionnaireAnswer[] }>('/api/report/questionnaire', {
+        method: 'POST',
+        token: accessToken,
+        orgId: activeOrg.id,
+        body: { questions },
+      });
+      setQaResults(res.items || []);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to generate questionnaire answers.');
+    } finally {
+      setLoadingQa(false);
+    }
   };
 
   return (
@@ -171,6 +201,39 @@ export default function ReportPage({ publicMode = false }: { publicMode?: boolea
                   <p className="sq-muted">
                     <Lock size={14} /> Live hosted Trust Pages and 12-month audit evidence exports are available on the Scale ($399/mo) plan.
                   </p>
+                )}
+              </section>
+            )}
+
+            {!publicMode && (
+              <section className="sq-card sq-no-print">
+                <h2>Vendor Questionnaire Auto-Answer</h2>
+                <p className="sq-muted">
+                  Paste enterprise buyer security questions (one per line) to generate honest, evidence-backed answers from your live AWS scans.
+                </p>
+                <textarea
+                  className="sq-input"
+                  rows={4}
+                  value={questionsText}
+                  onChange={(e) => setQuestionsText(e.target.value)}
+                  style={{ width: '100%', marginTop: '0.5rem' }}
+                />
+                <div style={{ marginTop: '0.75rem' }}>
+                  <button type="button" className="sq-btn-primary" onClick={handleGenerateQa} disabled={loadingQa}>
+                    {loadingQa ? 'Generating...' : 'Auto-Answer from Live AWS'}
+                  </button>
+                </div>
+                {qaResults.length > 0 && (
+                  <div className="sq-form-stack" style={{ marginTop: '1rem' }}>
+                    {qaResults.map((qa) => (
+                      <div key={qa.question} className="sq-ext-box">
+                        <strong>{qa.question}</strong>
+                        <p className="sq-muted" style={{ marginTop: '0.25rem' }}>
+                          [{qa.status}] {qa.answer}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </section>
             )}

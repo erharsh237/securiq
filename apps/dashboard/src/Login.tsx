@@ -2,24 +2,38 @@ import { useRef, useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { z } from 'zod';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Check, Circle } from 'lucide-react';
 import { ThemeContext } from './App';
 import { getSupabaseClient } from './api/client';
 import useLoginThreeScene from './hooks/useLoginThreeScene';
 import './Login.css';
 
-// 1. Strict Zod Schema
-const loginSchema = z.object({
-  email: z.string().trim().email("Invalid email address"),
-  password: z.string().trim()
-    .min(8, "Password must be at least 8 characters")
-    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-    .regex(/[0-9]/, "Password must contain at least one number")
-    .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character")
-});
+const PASSWORD_RULES = [
+  { label: 'At least 8 characters', test: (pw: string) => pw.length >= 8 },
+  { label: 'One uppercase letter (A–Z)', test: (pw: string) => /[A-Z]/.test(pw) },
+  { label: 'One lowercase letter (a–z)', test: (pw: string) => /[a-z]/.test(pw) },
+  { label: 'One number (0–9)', test: (pw: string) => /[0-9]/.test(pw) },
+  { label: 'One special character (!@#$...)', test: (pw: string) => /[^A-Za-z0-9]/.test(pw) },
+];
 
-export default function Login({ mode = 'login' }: { mode?: 'login' | 'signup' }) {
+const passwordPolicySchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+  .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+  .regex(/[0-9]/, 'Password must contain at least one number')
+  .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character');
+
+const emailSchema = z.string().trim().email('Invalid email address');
+
+export default function Login({
+  mode = 'login',
+}: {
+  mode?: 'login' | 'signup' | 'forgot' | 'reset';
+}) {
   const isSignup = mode === 'signup';
+  const isForgot = mode === 'forgot';
+  const isReset = mode === 'reset';
   const navigate = useNavigate();
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
@@ -31,12 +45,14 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'signup' })
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [honeypot, setHoneypot] = useState(''); // Anti-bot field
   
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [isLocked, setIsLocked] = useState(false);
@@ -71,10 +87,10 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'signup' })
     if (isLocked) return;
 
     setErrorMsg('');
+    setSuccessMsg('');
 
     // 2. Anti-Bot Honeypot check
     if (honeypot.length > 0) {
-      // Silently reject without giving bot feedback
       setIsLoading(true);
       setTimeout(() => {
         setIsLoading(false);
@@ -84,14 +100,81 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'signup' })
       return;
     }
 
-    // 3. Zod Payload Validation
-    try {
-      loginSchema.parse({ email, password });
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        setErrorMsg(err.errors[0].message);
+    if (isForgot) {
+      const emailCheck = emailSchema.safeParse(email);
+      if (!emailCheck.success) {
+        setErrorMsg(emailCheck.error.issues[0]?.message || 'Invalid email address');
         return;
       }
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        setErrorMsg('Supabase Auth is not configured in frontend/.env.');
+        return;
+      }
+      setIsLoading(true);
+      supabase.auth
+        .resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset-password`,
+        })
+        .then(({ error }) => {
+          setIsLoading(false);
+          if (error) {
+            setErrorMsg(error.message);
+            return;
+          }
+          setSuccessMsg('Password reset link sent. Check your email inbox.');
+        })
+        .catch(() => {
+          setErrorMsg('Unable to send reset email right now.');
+          setIsLoading(false);
+        });
+      return;
+    }
+
+    if (isReset) {
+      const pwCheck = passwordPolicySchema.safeParse(password);
+      if (!pwCheck.success) {
+        setErrorMsg(pwCheck.error.issues[0]?.message || 'Password does not meet policy.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setErrorMsg('Passwords do not match.');
+        return;
+      }
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        setErrorMsg('Supabase Auth is not configured in frontend/.env.');
+        return;
+      }
+      setIsLoading(true);
+      supabase.auth
+        .updateUser({ password })
+        .then(({ error }) => {
+          setIsLoading(false);
+          if (error) {
+            setErrorMsg(error.message);
+            return;
+          }
+          setSuccessMsg('Password updated successfully. Redirecting...');
+          window.setTimeout(() => navigate('/login'), 1200);
+        })
+        .catch(() => {
+          setErrorMsg('Unable to update password. Please request a new reset link.');
+          setIsLoading(false);
+        });
+      return;
+    }
+
+    // 3. Zod Payload Validation for Login / Signup
+    const emailCheck = emailSchema.safeParse(email);
+    if (!emailCheck.success) {
+      setErrorMsg(emailCheck.error.issues[0]?.message || 'Invalid email address');
+      return;
+    }
+    const pwCheck = passwordPolicySchema.safeParse(password);
+    if (!pwCheck.success) {
+      setErrorMsg(pwCheck.error.issues[0]?.message || 'Password does not meet policy');
+      return;
     }
 
     if (isSignup) {
@@ -228,31 +311,45 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'signup' })
                 filter: theme === 'dark' ? 'invert(1) hue-rotate(180deg) brightness(1.08)' : 'none' 
               }} 
             />
-            <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!isSignup}
-                className={`auth-tab ${!isSignup ? 'active' : ''}`}
-                onClick={() => navigate('/login')}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isSignup}
-                className={`auth-tab ${isSignup ? 'active' : ''}`}
-                onClick={() => navigate('/signup')}
-              >
-                Sign Up
-              </button>
-            </div>
-            <h2>{isSignup ? 'Create your free account' : 'Access your dashboard'}</h2>
+            {!isForgot && !isReset && (
+              <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isSignup}
+                  className={`auth-tab ${!isSignup ? 'active' : ''}`}
+                  onClick={() => navigate('/login')}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isSignup}
+                  className={`auth-tab ${isSignup ? 'active' : ''}`}
+                  onClick={() => navigate('/signup')}
+                >
+                  Sign Up
+                </button>
+              </div>
+            )}
+            <h2>
+              {isSignup
+                ? 'Create your free account'
+                : isForgot
+                  ? 'Reset your password'
+                  : isReset
+                    ? 'Set a new password'
+                    : 'Access your dashboard'}
+            </h2>
             <p>
               {isSignup
                 ? 'Start with 1 AWS account and your 0–100 Securiq Score'
-                : 'Sign in to view your security posture'}
+                : isForgot
+                  ? 'Enter your work email and we will send a password reset link'
+                  : isReset
+                    ? 'Choose a strong password that satisfies the Securiq password policy'
+                    : 'Sign in to view your security posture'}
             </p>
           </div>
 
@@ -330,42 +427,78 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'signup' })
               </>
             )}
 
-            <div className="input-group">
-              <label htmlFor="email">{isSignup ? 'Email address' : 'Work Email'}</label>
-              <input 
-                type="email" 
-                id="email" 
-                placeholder="engineer@company.com" 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={isLoading || isLocked}
-                required
-              />
-            </div>
-            
-            <div className="input-group relative-group">
-              <label htmlFor="password">Password</label>
-              <div className="password-wrapper">
+            {!isReset && (
+              <div className="input-group">
+                <label htmlFor="email">{isSignup ? 'Email address' : 'Work Email'}</label>
                 <input 
-                  type={showPassword ? "text" : "password"} 
-                  id="password" 
-                  placeholder="••••••••" 
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  type="email" 
+                  id="email" 
+                  placeholder="engineer@company.com" 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   disabled={isLoading || isLocked}
                   required
                 />
-                <button 
-                  type="button" 
-                  className="password-toggle"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  disabled={isLoading || isLocked}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
               </div>
-            </div>
+            )}
+            
+            {!isForgot && (
+              <div className="input-group relative-group">
+                <label htmlFor="password">{isReset ? 'New Password' : 'Password'}</label>
+                <div className="password-wrapper">
+                  <input 
+                    type={showPassword ? "text" : "password"} 
+                    id="password" 
+                    placeholder="••••••••" 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={isLoading || isLocked}
+                    required
+                  />
+                  <button 
+                    type="button" 
+                    className="password-toggle"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    disabled={isLoading || isLocked}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {isReset && (
+              <div className="input-group">
+                <label htmlFor="confirm-password">Confirm New Password</label>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  id="confirm-password"
+                  placeholder="••••••••"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  disabled={isLoading}
+                  required
+                />
+              </div>
+            )}
+
+            {(isSignup || isForgot || isReset) && (
+              <div className="password-policy-box" aria-label="Password policy requirements">
+                <div className="password-policy-title">Password policy</div>
+                <ul className="password-policy-list">
+                  {PASSWORD_RULES.map((rule) => {
+                    const met = !isForgot && rule.test(password);
+                    return (
+                      <li key={rule.label} className={met ? 'met' : ''}>
+                        {met ? <Check size={12} /> : <Circle size={10} />}
+                        <span>{rule.label}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
 
             {isSignup ? (
               <div className="form-actions">
@@ -379,12 +512,34 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'signup' })
                   <span>I agree to the Terms and Conditions</span>
                 </label>
               </div>
+            ) : isForgot || isReset ? (
+              <div className="form-actions">
+                <a
+                  href="/login"
+                  className="forgot-password"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/login');
+                  }}
+                >
+                  ← Back to Sign In
+                </a>
+              </div>
             ) : (
               <div className="form-actions">
                 <label className="remember-me">
                   <input type="checkbox" disabled={isLoading || isLocked} /> Remember me
                 </label>
-                <a href="#" className="forgot-password">Forgot password?</a>
+                <a
+                  href="/forgot-password"
+                  className="forgot-password"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/forgot-password');
+                  }}
+                >
+                  Forgot password?
+                </a>
               </div>
             )}
 
@@ -392,6 +547,12 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'signup' })
               <div className="error-alert" role="alert" aria-live="assertive">
                 {errorMsg}
                 {isLocked && <span> ({lockoutTimer}s)</span>}
+              </div>
+            )}
+
+            {successMsg && (
+              <div className="success-alert" role="status">
+                {successMsg}
               </div>
             )}
 
@@ -406,10 +567,18 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'signup' })
                 : isLoading
                   ? isSignup
                     ? 'Creating account...'
-                    : 'Authenticating...'
+                    : isForgot
+                      ? 'Sending reset link...'
+                      : isReset
+                        ? 'Updating password...'
+                        : 'Authenticating...'
                   : isSignup
                     ? 'Create Free Account'
-                    : 'Sign In'}
+                    : isForgot
+                      ? 'Send Reset Link'
+                      : isReset
+                        ? 'Update Password'
+                        : 'Sign In'}
             </button>
           </form>
         </div>

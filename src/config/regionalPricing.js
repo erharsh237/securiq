@@ -124,10 +124,9 @@ export const REGIONAL_PRICING_CONFIG = {
     color: '#0284c7',
     tagline: '0-100 AWS Securiq Score in 3 minutes.',
     features: [
-      '1 AWS Account',
-      '1 Manual Scan per Month',
-      '0-100 Securiq Score Visible',
-      'Top 3 Findings Unlocked',
+      '1 AWS Account (1 Manual Scan / Month)',
+      '0-100 Securiq Score & Top 3 Findings',
+      'Full 1-Click Website Security Audit (All Platforms)',
       '1-Click Read-Only CloudFormation Setup',
     ],
     prices: {
@@ -149,11 +148,11 @@ export const REGIONAL_PRICING_CONFIG = {
     color: '#7c3aed',
     tagline: 'Pass enterprise vendor security reviews fast.',
     features: [
-      'Up to 3 AWS Accounts',
-      'Daily Scheduled Scans',
-      'All Seed Top 10 Terraform & CLI Fixes Unlocked',
-      'Slack Alerts for New CRITICAL Regressions',
-      'Unbranded 2-Page Buyer Security PDF',
+      'Up to 3 AWS Accounts + Daily Scheduled Scans',
+      'All Seed Top 10 Terraform & CLI Fixes + Verify Fix',
+      'Malware & Magecart Skimmer Detection Unlocked',
+      'Slack CRITICAL Alerts & Weekly Founder Digest',
+      'Unbranded 2-Page Buyer PDF & Questionnaire Auto-Answer',
     ],
     prices: {
       INR: { monthly: 12499, annualMonthly: 9999, promoMonthly: null, razorpayPlanIdMonthly: null, razorpayPlanIdAnnual: null },
