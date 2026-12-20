@@ -307,7 +307,7 @@ export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
           </p>
           <div className="home-final-cta-actions">
             <button type="button" className="home-final-cta-btn" onClick={onOpenModal}>
-              <span>Start Securing Your Cloud</span>
+              <span>{import.meta.env.PROD ? 'Get early access' : 'Start Securing Your Cloud'}</span>
               <ArrowRight size={16} />
             </button>
             {onNavigate && (

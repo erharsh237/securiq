@@ -313,7 +313,7 @@ export default function SecuriqPipelineHero({
         brandName="Securiq"
         headline="Know What's Wrong With Your AWS. Before Attackers Do."
         subtitle="Discover cloud misconfigurations, detect emerging security risks, and protect your AWS infrastructure with actionable security intelligence."
-        ctaLabel="Start 7-Day Free Trial"
+        ctaLabel={import.meta.env.PROD ? "Get early access" : "Start 7-Day Free Trial"}
         connectLabel="CloudFormation"
         syncLabel="Export"
         sources={SECURIQ_SOURCES}
