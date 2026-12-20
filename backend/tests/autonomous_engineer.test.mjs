@@ -85,15 +85,23 @@ test('Grounded AI intelligence service never claims compliance certification and
   assert.match(explanation.disclaimer, /deterministic/i);
 });
 
-test('Server-side plan entitlements enforce Free vs Seed vs Scale limits', () => {
-  const free = getPlanEntitlements('free');
+test('Server-side plan entitlements enforce Seed vs Scale limits (two-plan model)', () => {
   const seed = getPlanEntitlements('seed');
   const scale = getPlanEntitlements('scale');
 
-  assert.equal(free.maxAwsAccounts, 1);
-  assert.equal(free.maxVisibleFindings, 3);
+  assert.equal(seed.maxAwsAccounts, 3);
+  assert.equal(seed.automatedScanning, false);
+  assert.equal(seed.slackAlerts, false);
+  assert.equal(seed.apiAccess, false);
+  assert.equal(seed.webhooksEnabled, false);
   assert.equal(seed.buyerPdfExport, true);
   assert.equal(seed.hostedTrustCenter, false);
+
+  assert.equal(scale.maxAwsAccounts, 5);
+  assert.equal(scale.automatedScanning, true);
+  assert.equal(scale.slackAlerts, true);
+  assert.equal(scale.apiAccess, true);
+  assert.equal(scale.webhooksEnabled, true);
   assert.equal(scale.hostedTrustCenter, true);
   assert.equal(scale.githubPrAutomation, true);
 });

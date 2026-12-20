@@ -88,3 +88,22 @@ test('Website Audit API endpoints enforce authentication', async () => {
     server.close();
   }
 });
+
+
+test('Free no-signup endpoint /api/website-audit/free-scan validates URLs and blocks SSRF without auth', async () => {
+  const app = createApp();
+  const server = app.listen(0);
+  const address = server.address();
+  const port = typeof address === 'object' && address ? address.port : 0;
+
+  try {
+    const blocked = await fetch(`http://127.0.0.1:${port}/api/website-audit/free-scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: 'http://127.0.0.1:8080' }),
+    });
+    assert.equal(blocked.status, 400);
+  } finally {
+    server.close();
+  }
+});

@@ -1,7 +1,10 @@
 import 'dotenv/config';
 import cors from 'cors';
 import express, { type Request, type Response } from 'express';
+import { createRateLimiter, securityHeaders } from './middleware/security';
+import accountRouter from './routes/account';
 import activityRouter from './routes/activity';
+import apiKeysRouter from './routes/apiKeys';
 import assetsRouter from './routes/assets';
 import awsAccountsRouter from './routes/awsAccounts';
 import billingRouter from './routes/billing';
@@ -12,6 +15,8 @@ import monitoringRouter from './routes/monitoring';
 import organizationsRouter from './routes/organizations';
 import reportRouter from './routes/report';
 import scanRouter from './routes/scan';
+import v1ApiRouter from './routes/v1Api';
+import webhooksRouter from './routes/webhooks';
 import websiteAuditRouter from './routes/websiteAudit';
 import { startMonitoringOrchestrator } from './monitoring/monitoringOrchestrator';
 
@@ -31,6 +36,20 @@ export function createApp() {
     }
   }
 
+  app.disable('x-powered-by');
+  app.use(securityHeaders);
+
+  const apiLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 120,
+    keyPrefix: 'api',
+  });
+  const expensiveOpLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 12,
+    keyPrefix: 'scan',
+  });
+
   app.use(
     cors({
       origin: allowedOrigins,
@@ -38,9 +57,10 @@ export function createApp() {
     })
   );
 
-  // Preserve rawBody for Razorpay webhook signature verification in Phase 8
+  // Preserve rawBody for Razorpay webhook signature verification and bound request payload size
   app.use(
     express.json({
+      limit: '256kb',
       verify: (req, _res, buf) => {
         (req as Request & { rawBody?: string }).rawBody = buf.toString('utf8');
       },
@@ -51,6 +71,12 @@ export function createApp() {
     res.json({ ok: true, service: 'securiq-backend', version: '1.0.0' });
   });
 
+  app.use('/api', apiLimiter);
+  app.use('/api/scan', expensiveOpLimiter);
+  app.use('/api/website-audit/scan', expensiveOpLimiter);
+  app.use('/api/website-audit/free-scan', expensiveOpLimiter);
+
+  app.use('/api/account', accountRouter);
   app.use('/api/organizations', organizationsRouter);
   app.use('/api/aws', awsAccountsRouter);
   app.use('/api/assets', assetsRouter);
@@ -63,6 +89,23 @@ export function createApp() {
   app.use('/api/fix', fixRouter);
   app.use('/api/report', reportRouter);
   app.use('/api/website-audit', websiteAuditRouter);
+  app.use('/api/api-keys', apiKeysRouter);
+  app.use('/api/webhooks', webhooksRouter);
+  app.use('/api/v1', v1ApiRouter);
+
+  // Structured request duration & sanitized global error handler (never leaks stack traces)
+  app.use((err: Error & { status?: number; type?: string }, _req: Request, res: Response, _next: express.NextFunction) => {
+    if (err?.type === 'entity.too.large' || err?.status === 413) {
+      return res.status(413).json({ error: 'Request payload exceeds 256KB limit.' });
+    }
+    if (err instanceof SyntaxError || err?.type === 'entity.parse.failed') {
+      return res.status(400).json({ error: 'Malformed JSON request body.' });
+    }
+    const status = err?.status && err.status >= 400 && err.status < 600 ? err.status : 500;
+    return res.status(status).json({
+      error: status >= 500 ? 'Internal server error.' : err.message || 'Request failed.',
+    });
+  });
 
   return app;
 }

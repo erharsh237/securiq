@@ -9,6 +9,7 @@ import './Dashboard.css';
 export default function TrustCenterPage() {
   const { accessToken, activeOrg } = useAuth();
   const [published, setPublished] = useState(false);
+  const [directoryListed, setDirectoryListed] = useState(false);
   const [slug, setSlug] = useState(activeOrg?.slug || '');
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
@@ -18,12 +19,16 @@ export default function TrustCenterPage() {
 
   useEffect(() => {
     if (!accessToken || !activeOrg) return;
-    apiRequest<{ trustPageEnabled: boolean; slug: string }>('/api/organizations/settings', {
-      token: accessToken,
-      orgId: activeOrg.id,
-    })
+    apiRequest<{ trustPageEnabled: boolean; trustDirectoryListed: boolean; slug: string }>(
+      '/api/organizations/settings',
+      {
+        token: accessToken,
+        orgId: activeOrg.id,
+      }
+    )
       .then((res) => {
         setPublished(res.trustPageEnabled);
+        setDirectoryListed(res.trustDirectoryListed);
         setSlug(res.slug || activeOrg.slug);
       })
       .catch(() => undefined);
@@ -33,15 +38,35 @@ export default function TrustCenterPage() {
     if (!accessToken || !activeOrg) return;
     setError('');
     try {
-      const res = await apiRequest<{ trustPageEnabled: boolean }>('/api/organizations/settings', {
+      const res = await apiRequest<{ trustPageEnabled: boolean; trustDirectoryListed: boolean }>(
+        '/api/organizations/settings',
+        {
+          method: 'PATCH',
+          token: accessToken,
+          orgId: activeOrg.id,
+          body: { trustPageEnabled: !published },
+        }
+      );
+      setPublished(res.trustPageEnabled);
+      setDirectoryListed(res.trustDirectoryListed);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to update Trust Center status.');
+    }
+  };
+
+  const handleToggleDirectory = async () => {
+    if (!accessToken || !activeOrg) return;
+    setError('');
+    try {
+      const res = await apiRequest<{ trustDirectoryListed: boolean }>('/api/organizations/settings', {
         method: 'PATCH',
         token: accessToken,
         orgId: activeOrg.id,
-        body: { trustPageEnabled: !published },
+        body: { trustDirectoryListed: !directoryListed },
       });
-      setPublished(res.trustPageEnabled);
+      setDirectoryListed(res.trustDirectoryListed);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to update Trust Center status.');
+      setError(err instanceof ApiError ? err.message : 'Failed to update directory opt-in.');
     }
   };
 
@@ -91,12 +116,23 @@ export default function TrustCenterPage() {
               <span>{copied ? 'Copied' : 'Copy Link'}</span>
             </button>
           </div>
-          <div className="sq-row" style={{ gap: '0.75rem', marginTop: '1rem' }}>
+          <div className="sq-row" style={{ gap: '0.75rem', marginTop: '1rem', flexWrap: 'wrap' }}>
             <button type="button" className="sq-btn-primary" disabled={locked} onClick={handleToggle}>
               {published ? 'Unpublish Trust Page' : 'Publish Trust Page'}
             </button>
+            <button
+              type="button"
+              className="sq-btn-ghost"
+              disabled={locked || !published}
+              onClick={handleToggleDirectory}
+            >
+              {directoryListed ? 'Listed in Public Directory (Click to Hide)' : 'Show in Public Directory'}
+            </button>
             <Link to={`/trust/${slug}`} className="sq-btn-ghost">
               Preview Public View
+            </Link>
+            <Link to="/trust" className="sq-btn-ghost">
+              View Public Directory
             </Link>
           </div>
         </section>

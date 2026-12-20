@@ -311,9 +311,9 @@ export default function SecuriqPipelineHero({
     <div className="pt-16">
       <RevopsPipelineHero
         brandName="Securiq"
-        headline="Your Autonomous Cloud Security Engineer."
-        subtitle="Securiq continuously monitors your AWS infrastructure, investigates security risks, and gives your engineering team actionable Terraform and AWS CLI fixes — without needing a dedicated cloud security team."
-        ctaLabel="Start Securing Your Cloud"
+        headline="Know What's Wrong With Your AWS. Before Attackers Do."
+        subtitle="Discover cloud misconfigurations, detect emerging security risks, and protect your AWS infrastructure with actionable security intelligence."
+        ctaLabel="Start 7-Day Free Trial"
         connectLabel="CloudFormation"
         syncLabel="Export"
         sources={SECURIQ_SOURCES}

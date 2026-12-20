@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { getSupabaseAdmin } from '../config/supabase';
 import { requireAuth, type AuthenticatedRequest, type PlanTier } from '../middleware/auth';
@@ -23,9 +23,8 @@ function formatAuditRowForTier(
     scripts_analyzed: number;
     created_at: string;
   },
-  planTier: PlanTier
+  _planTier: PlanTier
 ) {
-  const isFree = planTier === 'free';
   return {
     id: row.id,
     targetUrl: row.target_url,
@@ -35,15 +34,50 @@ function formatAuditRowForTier(
     auditFindings: row.audit_findings || [],
     scriptsAnalyzed: row.scripts_analyzed,
     malwareFindingsCount: row.malware_findings_count,
-    malwareLocked: isFree,
-    malwareFindings: isFree ? [] : row.malware_findings || [],
+    malwareLocked: false,
+    malwareFindings: row.malware_findings || [],
     createdAt: row.created_at,
   };
 }
 
 /**
+ * POST /api/website-audit/free-scan
+ * Public / no-signup 1-Click Website Security Audit + side-by-side Malware/Magecart check.
+ * Returns full auditFindings; locks malwareFindings server-side until upgraded to Seed+.
+ */
+router.post('/free-scan', async (req: Request, res: Response) => {
+  const parsed = scanBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Please enter a valid website URL.' });
+  }
+
+  try {
+    const result = await runWebsiteSecurityAudit(parsed.data.url);
+    return res.status(200).json({
+      planTier: 'free',
+      audit: {
+        id: `free-${Date.now()}`,
+        targetUrl: result.targetUrl,
+        domain: result.domain,
+        detectedPlatform: result.detectedPlatform,
+        auditScore: result.auditScore,
+        auditFindings: result.auditFindings,
+        scriptsAnalyzed: result.scriptsAnalyzed,
+        malwareFindingsCount: result.malwareFindings.length,
+        malwareLocked: true,
+        malwareFindings: [],
+        createdAt: new Date().toISOString(),
+      },
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Website scan failed.';
+    return res.status(400).json({ error: msg });
+  }
+});
+
+/**
  * POST /api/website-audit/scan
- * Runs full Website Security Audit + side-by-side Malware/Magecart Skimmer scan.
+ * Authenticated Website Security Audit + side-by-side Malware/Magecart Skimmer scan.
  * Stores both in DB; locks malwareFindings server-side on Free plan so upgrading unlocks immediately without rescanning.
  */
 router.post('/scan', requireAuth, async (req: AuthenticatedRequest, res: Response) => {

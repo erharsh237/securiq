@@ -2,12 +2,28 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { getPlanEntitlements } from '../billing/entitlements';
 import { getSupabaseAdmin, isSupabaseConfigured, verifySupabaseJwt } from '../config/supabase';
-import { requireAuth, type AuthenticatedRequest } from '../middleware/auth';
+import { requireAuth, requireOrgAdmin, type AuthenticatedRequest } from '../middleware/auth';
 
 const router = Router();
 
 const createOrgSchema = z.object({
   name: z.string().trim().min(2).max(80),
+  planTier: z.enum(['seed', 'scale']).default('seed'),
+});
+
+const startTrialSchema = z.object({
+  planTier: z.enum(['seed', 'scale']),
+});
+
+const notificationPrefsSchema = z.object({
+  email_enabled: z.boolean().optional(),
+  slack_enabled: z.boolean().optional(),
+  in_app_enabled: z.boolean().optional(),
+  critical_alerts: z.boolean().optional(),
+  high_alerts: z.boolean().optional(),
+  resolved_alerts: z.boolean().optional(),
+  regression_alerts: z.boolean().optional(),
+  scan_failed_alerts: z.boolean().optional(),
 });
 
 async function getVerifiedUser(req: Request, res: Response) {
@@ -73,11 +89,22 @@ router.post('/', async (req: Request, res: Response) => {
     .slice(0, 40);
   const slug = `${slugBase || 'org'}-${Math.random().toString(36).slice(2, 7)}`;
 
+  const now = new Date();
+  const trialEndsAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
   const admin = getSupabaseAdmin();
   const { data: org, error: orgError } = await admin
     .from('organizations')
-    .insert({ name: parsed.data.name, slug, plan_tier: 'free' })
-    .select('id, name, slug, plan_tier, created_at')
+    .insert({
+      name: parsed.data.name,
+      slug,
+      plan_tier: parsed.data.planTier,
+      trial_started_at: now.toISOString(),
+      trial_ends_at: trialEndsAt.toISOString(),
+      trial_status: 'active',
+      subscription_status: 'trialing',
+    })
+    .select('id, name, slug, plan_tier, trial_started_at, trial_ends_at, trial_status, subscription_status, created_at')
     .single();
 
   if (orgError || !org) {
@@ -103,7 +130,9 @@ router.get('/settings', requireAuth, async (req: AuthenticatedRequest, res: Resp
   const admin = getSupabaseAdmin();
   const { data: org, error } = await admin
     .from('organizations')
-    .select('id, name, slug, plan_tier, slack_webhook_url, trust_page_enabled')
+    .select(
+      'id, name, slug, plan_tier, slack_webhook_url, trust_page_enabled, trust_directory_listed, trial_started_at, trial_ends_at, trial_status, subscription_status'
+    )
     .eq('id', req.auth!.orgId)
     .single();
 
@@ -115,10 +144,16 @@ router.get('/settings', requireAuth, async (req: AuthenticatedRequest, res: Resp
     id: org.id,
     name: org.name,
     slug: org.slug,
-    planTier: org.plan_tier,
+    planTier: req.auth!.planTier,
     slackConfigured: Boolean(org.slack_webhook_url),
     trustPageEnabled: Boolean(org.trust_page_enabled),
-    entitlements: getPlanEntitlements(org.plan_tier),
+    trustDirectoryListed: Boolean(org.trust_directory_listed),
+    trialStartedAt: req.auth!.trialStartedAt,
+    trialEndsAt: req.auth!.trialEndsAt,
+    trialStatus: req.auth!.trialStatus,
+    subscriptionStatus: req.auth!.subscriptionStatus,
+    hasActiveAccess: req.auth!.hasActiveAccess,
+    entitlements: getPlanEntitlements(req.auth!.planTier),
   });
 });
 
@@ -126,7 +161,7 @@ router.get('/settings', requireAuth, async (req: AuthenticatedRequest, res: Resp
  * PATCH /api/organizations/settings
  * Updates Slack webhook (Seed+) or Trust Center publish toggle (Scale) with server-side entitlement checks.
  */
-router.patch('/settings', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+router.patch('/settings', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const entitlements = getPlanEntitlements(req.auth!.planTier);
   const updates: Record<string, unknown> = {};
 
@@ -134,7 +169,7 @@ router.patch('/settings', requireAuth, async (req: AuthenticatedRequest, res: Re
     if (!entitlements.slackAlerts) {
       return res.status(403).json({
         code: 'PLAN_LIMIT_REACHED',
-        error: 'Upgrade to Seed ($149/mo) to configure Slack regression alerts.',
+        error: 'Upgrade to Scale ($399/mo) to configure Slack security notifications.',
       });
     }
     const url = req.body.slackWebhookUrl.trim();
@@ -152,6 +187,19 @@ router.patch('/settings', requireAuth, async (req: AuthenticatedRequest, res: Re
       });
     }
     updates.trust_page_enabled = req.body.trustPageEnabled;
+    if (!req.body.trustPageEnabled) {
+      updates.trust_directory_listed = false;
+    }
+  }
+
+  if (typeof req.body?.trustDirectoryListed === 'boolean') {
+    if (!entitlements.hostedTrustCenter) {
+      return res.status(403).json({
+        code: 'PLAN_LIMIT_REACHED',
+        error: 'Upgrade to Scale ($399/mo) to list in the public Trust Directory.',
+      });
+    }
+    updates.trust_directory_listed = req.body.trustDirectoryListed;
   }
 
   if (Object.keys(updates).length === 0) {
@@ -163,7 +211,7 @@ router.patch('/settings', requireAuth, async (req: AuthenticatedRequest, res: Re
     .from('organizations')
     .update(updates)
     .eq('id', req.auth!.orgId)
-    .select('id, name, slug, plan_tier, slack_webhook_url, trust_page_enabled')
+    .select('id, name, slug, plan_tier, slack_webhook_url, trust_page_enabled, trust_directory_listed')
     .single();
 
   if (error || !updated) {
@@ -177,6 +225,7 @@ router.patch('/settings', requireAuth, async (req: AuthenticatedRequest, res: Re
     planTier: updated.plan_tier,
     slackConfigured: Boolean(updated.slack_webhook_url),
     trustPageEnabled: Boolean(updated.trust_page_enabled),
+    trustDirectoryListed: Boolean(updated.trust_directory_listed),
   });
 });
 
@@ -184,12 +233,12 @@ router.patch('/settings', requireAuth, async (req: AuthenticatedRequest, res: Re
  * POST /api/organizations/slack-test
  * Sends a test notification to the configured Slack webhook (Seed+ only).
  */
-router.post('/slack-test', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+router.post('/slack-test', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const entitlements = getPlanEntitlements(req.auth!.planTier);
   if (!entitlements.slackAlerts) {
     return res.status(403).json({
       code: 'PLAN_LIMIT_REACHED',
-      error: 'Upgrade to Seed ($149/mo) to test Slack alerts.',
+      error: 'Upgrade to Scale ($399/mo) to test Slack notifications.',
     });
   }
 
@@ -207,6 +256,7 @@ router.post('/slack-test', requireAuth, async (req: AuthenticatedRequest, res: R
   const resp = await fetch(org.slack_webhook_url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(6000),
     body: JSON.stringify({
       text: `Securiq test alert for *${org.name}*: Slack CRITICAL regression alerts are connected.`,
     }),
@@ -217,6 +267,113 @@ router.post('/slack-test', requireAuth, async (req: AuthenticatedRequest, res: R
   }
 
   return res.json({ sent: true });
+});
+
+/**
+ * POST /api/organizations/start-trial
+ * Starts a 7-day free trial for Seed or Scale (server-computed timestamps).
+ */
+router.post('/start-trial', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const parsed = startTrialSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Select either seed or scale plan.' });
+  }
+  const now = new Date();
+  const trialEndsAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const admin = getSupabaseAdmin();
+  const { error } = await admin
+    .from('organizations')
+    .update({
+      plan_tier: parsed.data.planTier,
+      trial_started_at: now.toISOString(),
+      trial_ends_at: trialEndsAt.toISOString(),
+      trial_status: 'active',
+      subscription_status: 'trialing',
+      updated_at: now.toISOString(),
+    })
+    .eq('id', req.auth!.orgId);
+
+  if (error) {
+    return res.status(500).json({ error: 'Failed to activate 7-day trial.' });
+  }
+
+  return res.json({
+    planTier: parsed.data.planTier,
+    trialStartedAt: now.toISOString(),
+    trialEndsAt: trialEndsAt.toISOString(),
+    trialStatus: 'active',
+    subscriptionStatus: 'trialing',
+  });
+});
+
+/**
+ * GET /api/organizations/notifications
+ * Returns in-app notifications & preferences for the organization.
+ */
+router.get('/notifications', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const admin = getSupabaseAdmin();
+  const [notifsRes, prefsRes] = await Promise.all([
+    admin
+      .from('notifications')
+      .select('id, channel, event_type, title, body, read_at, delivery_status, created_at')
+      .eq('org_id', req.auth!.orgId)
+      .order('created_at', { ascending: false })
+      .limit(50),
+    admin
+      .from('notification_preferences')
+      .select('*')
+      .eq('org_id', req.auth!.orgId)
+      .maybeSingle(),
+  ]);
+
+  return res.json({
+    notifications: notifsRes.data || [],
+    preferences: prefsRes.data || {
+      org_id: req.auth!.orgId,
+      email_enabled: req.auth!.planTier === 'scale',
+      slack_enabled: false,
+      in_app_enabled: true,
+      critical_alerts: true,
+      high_alerts: true,
+      resolved_alerts: true,
+      regression_alerts: true,
+      scan_failed_alerts: true,
+    },
+  });
+});
+
+/**
+ * PUT /api/organizations/notification-preferences
+ * Updates notification preferences (email & slack alerts require Scale).
+ */
+router.put('/notification-preferences', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const parsed = notificationPrefsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Invalid notification preferences payload.' });
+  }
+  const entitlements = getPlanEntitlements(req.auth!.planTier);
+  if ((parsed.data.email_enabled || parsed.data.slack_enabled) && !entitlements.emailSecurityAlerts) {
+    return res.status(403).json({
+      code: 'PLAN_LIMIT_REACHED',
+      error: 'Automated email and Slack security alerts require the Scale plan ($399/mo).',
+    });
+  }
+
+  const admin = getSupabaseAdmin();
+  const { data, error } = await admin
+    .from('notification_preferences')
+    .upsert({
+      org_id: req.auth!.orgId,
+      ...parsed.data,
+      updated_at: new Date().toISOString(),
+    })
+    .select('*')
+    .single();
+
+  if (error) {
+    return res.status(500).json({ error: 'Failed to save notification preferences.' });
+  }
+  return res.json({ preferences: data });
 });
 
 export default router;

@@ -5,7 +5,7 @@ import {
   generateQuestionnaireAnswers,
 } from '../compliance/questionnaire/questionnaireService';
 import { getSupabaseAdmin } from '../config/supabase';
-import { requireAuth, type AuthenticatedRequest } from '../middleware/auth';
+import { requireAuth, requireOrgAdmin, type AuthenticatedRequest } from '../middleware/auth';
 import { SEED_TOP_10_RULES, type RuleId } from '../models/Finding';
 import { buildWeeklyFounderDigest } from '../notifications/weeklyDigest';
 import { calculateSecuriqScore } from '../services/scoring';
@@ -83,13 +83,6 @@ async function buildOrgReportPayload(orgId: string) {
  * Returns unbranded 2-page Buyer Security Summary data for Seed & Scale plans.
  */
 router.get('/summary', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  if (req.auth!.planTier === 'free') {
-    return res.status(403).json({
-      code: 'PLAN_LIMIT_REACHED',
-      error: 'Upgrade to Seed ($149/mo) to generate the 2-page Buyer Security Summary PDF.',
-    });
-  }
-
   const report = await buildOrgReportPayload(req.auth!.orgId);
   if (!report) {
     return res.status(404).json({ error: 'Organization report not found.' });
@@ -117,7 +110,7 @@ router.get('/summary', requireAuth, async (req: AuthenticatedRequest, res: Respo
  * POST /api/report/trust-toggle
  * Enables or disables the live shareable Trust Link (Scale plan only).
  */
-router.post('/trust-toggle', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+router.post('/trust-toggle', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
   if (req.auth!.planTier !== 'scale') {
     return res.status(403).json({
       code: 'PLAN_LIMIT_REACHED',
@@ -189,13 +182,6 @@ router.get('/public/:slug', async (req: Request, res: Response) => {
  * Auto-answers vendor security questionnaire items strictly from live AWS findings (Seed+).
  */
 router.post('/questionnaire', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  if (req.auth!.planTier === 'free') {
-    return res.status(403).json({
-      code: 'PLAN_LIMIT_REACHED',
-      error: 'Upgrade to Seed ($149/mo) to use Vendor Questionnaire Auto-Answer.',
-    });
-  }
-
   const rawQuestions = Array.isArray(req.body?.questions)
     ? req.body.questions.map(String)
     : DEFAULT_BUYER_QUESTIONS;
@@ -248,10 +234,10 @@ router.get('/digest', requireAuth, async (req: AuthenticatedRequest, res: Respon
  * Delivers Weekly Founder Digest to configured Slack webhook (Seed+).
  */
 router.post('/digest/send', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  if (req.auth!.planTier === 'free') {
+  if (req.auth!.planTier !== 'scale') {
     return res.status(403).json({
       code: 'PLAN_LIMIT_REACHED',
-      error: 'Upgrade to Seed ($149/mo) to send Weekly Founder Digests to Slack.',
+      error: 'Upgrade to Scale ($399/mo) to send automated Slack security digests.',
     });
   }
 
@@ -274,6 +260,7 @@ router.post('/digest/send', requireAuth, async (req: AuthenticatedRequest, res: 
   const resp = await fetch(org.slack_webhook_url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(6000),
     body: JSON.stringify({
       text: `Weekly Founder Digest — *${digest.organizationName}*\n${digest.summaryText}`,
     }),
@@ -284,6 +271,29 @@ router.post('/digest/send', requireAuth, async (req: AuthenticatedRequest, res: 
   }
 
   return res.json({ sent: true, digest });
+});
+
+/**
+ * GET /api/report/public-directory
+ * Public directory of Scale organizations that explicitly opted in (trust_page_enabled + trust_directory_listed).
+ * Never exposes AWS account IDs, ARNs, or raw configurations.
+ */
+router.get('/public-directory', async (_req: Request, res: Response) => {
+  const admin = getSupabaseAdmin();
+  const { data, error } = await admin
+    .from('organizations')
+    .select('name, slug, updated_at')
+    .eq('plan_tier', 'scale')
+    .eq('trust_page_enabled', true)
+    .eq('trust_directory_listed', true)
+    .order('updated_at', { ascending: false })
+    .limit(100);
+
+  if (error) {
+    return res.status(500).json({ error: 'Failed to load public Trust Directory.' });
+  }
+
+  return res.json({ companies: data || [] });
 });
 
 export default router;

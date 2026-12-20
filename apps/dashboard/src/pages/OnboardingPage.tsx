@@ -48,6 +48,7 @@ export default function OnboardingPage() {
   const [savingPassword, setSavingPassword] = useState(false);
 
   const [orgName, setOrgName] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState<'seed' | 'scale'>('seed');
   const [onboarding, setOnboarding] = useState<OnboardingInfo | null>(null);
   const [alias, setAlias] = useState('Production AWS');
   const [roleArn, setRoleArn] = useState('');
@@ -124,7 +125,7 @@ export default function OnboardingPage() {
     if (!orgName.trim()) return;
     setError('');
     try {
-      await createOrganization(orgName.trim());
+      await createOrganization(orgName.trim(), selectedPlan);
       setOrgName('');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not create organization.');
@@ -264,18 +265,44 @@ export default function OnboardingPage() {
             </form>
           </section>
         ) : !activeOrg ? (
-          <section className="sq-card" style={{ maxWidth: '520px' }}>
-            <h2><Building2 size={18} /> Create Your Organization</h2>
+          <section className="sq-card" style={{ maxWidth: '560px' }}>
+            <h2><Building2 size={18} /> Create Your Organization &amp; Start 7-Day Trial</h2>
             <form onSubmit={handleCreateOrg} className="sq-form-stack">
-              <input
-                type="text"
-                className="sq-input"
-                placeholder="e.g. Acme SaaS Inc."
-                value={orgName}
-                onChange={(e) => setOrgName(e.target.value)}
-                required
-              />
-              <button type="submit" className="sq-btn-primary">Create Organization</button>
+              <div>
+                <label className="sq-label">Organization Name</label>
+                <input
+                  type="text"
+                  className="sq-input"
+                  placeholder="e.g. Acme SaaS Inc."
+                  value={orgName}
+                  onChange={(e) => setOrgName(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="sq-label">Select Your 7-Day Free Trial Plan</label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginTop: '0.35rem' }}>
+                  <button
+                    type="button"
+                    className={selectedPlan === 'seed' ? 'sq-btn-primary' : 'sq-btn-ghost'}
+                    onClick={() => setSelectedPlan('seed')}
+                    style={{ justifyContent: 'center', flexDirection: 'column', padding: '0.85rem' }}
+                  >
+                    <strong>Seed — $149/mo</strong>
+                    <span style={{ fontSize: '0.75rem', opacity: 0.85 }}>3 AWS accts · Manual scans</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={selectedPlan === 'scale' ? 'sq-btn-primary' : 'sq-btn-ghost'}
+                    onClick={() => setSelectedPlan('scale')}
+                    style={{ justifyContent: 'center', flexDirection: 'column', padding: '0.85rem' }}
+                  >
+                    <strong>Scale — $399/mo</strong>
+                    <span style={{ fontSize: '0.75rem', opacity: 0.85 }}>5 AWS accts · Automated + API</span>
+                  </button>
+                </div>
+              </div>
+              <button type="submit" className="sq-btn-primary">Start 7-Day Free Trial</button>
             </form>
           </section>
         ) : (

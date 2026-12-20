@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Clock, Lock } from 'lucide-react';
+import { AlertCircle, Clock } from 'lucide-react';
 import { apiRequest, ApiError } from '../api/client';
 import FindingsTable, { type FindingItem } from '../components/FindingsTable';
 import FixDrawer from '../components/FixDrawer';
@@ -10,12 +10,11 @@ import { useAuth } from '../context/AuthContext';
 import './Dashboard.css';
 
 interface FindingsResponse {
-  planTier: 'free' | 'seed' | 'scale';
+  planTier: 'seed' | 'scale';
   accountsCount?: number;
   account?: { id: string; alias: string; aws_account_id: string };
   securiqScore: number | null;
   lastScannedAt: string | null;
-  freeCooldownUntil?: string | null;
   lockedCount: number;
   criticalBlockers: FindingItem[];
   complianceGaps: FindingItem[];
@@ -45,21 +44,46 @@ interface WeeklyDigest {
   openCriticalCount: number;
 }
 
+interface LatestWebsiteAudit {
+  id: string;
+  domain: string;
+  detectedPlatform: string;
+  auditScore: number;
+  malwareFindingsCount: number;
+  malwareLocked: boolean;
+  createdAt: string;
+}
+
+function readGuestLatestAudit(): LatestWebsiteAudit | null {
+  try {
+    const raw = window.localStorage.getItem('securiq_guest_website_audits_v1');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed[0] ? parsed[0] : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Dashboard() {
   const { accessToken, activeOrg } = useAuth();
   const [data, setData] = useState<FindingsResponse | null>(null);
   const [history, setHistory] = useState<ScanRunRow[]>([]);
   const [stories, setStories] = useState<AttackPathStory[]>([]);
   const [digest, setDigest] = useState<WeeklyDigest | null>(null);
+  const [latestAudit, setLatestAudit] = useState<LatestWebsiteAudit | null>(() => readGuestLatestAudit());
   const [digestSentMsg, setDigestSentMsg] = useState('');
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
   const [selectedFinding, setSelectedFinding] = useState<FindingItem | null>(null);
 
   const loadDashboard = async () => {
-    if (!accessToken || !activeOrg) return;
+    if (!accessToken || !activeOrg) {
+      setLatestAudit(readGuestLatestAudit());
+      return;
+    }
     try {
-      const [findingsRes, historyRes, invRes, digestRes] = await Promise.all([
+      const [findingsRes, historyRes, invRes, digestRes, webAuditRes] = await Promise.all([
         apiRequest<FindingsResponse>('/api/findings', {
           token: accessToken,
           orgId: activeOrg.id,
@@ -76,11 +100,18 @@ export default function Dashboard() {
           token: accessToken,
           orgId: activeOrg.id,
         }).catch(() => ({ digest: undefined })),
+        apiRequest<{ audits?: LatestWebsiteAudit[] }>('/api/website-audit/history', {
+          token: accessToken,
+          orgId: activeOrg.id,
+        }).catch(() => ({ audits: [] })),
       ]);
       setData(findingsRes);
       setHistory(historyRes.scans || []);
       setStories(invRes.attackPathStories || []);
       setDigest(digestRes.digest || null);
+      if (webAuditRes.audits?.[0]) {
+        setLatestAudit(webAuditRes.audits[0]);
+      }
       setError('');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load dashboard.');
@@ -135,14 +166,12 @@ export default function Dashboard() {
             <h1>
               {data?.planTier === 'scale'
                 ? `${activeOrg?.name || 'Securiq'} Security Command Center`
-                : data?.planTier === 'seed'
-                  ? `${activeOrg?.name || 'Securiq'} Security Overview`
-                  : `${activeOrg?.name || 'Securiq'} AWS Security Overview`}
+                : `${activeOrg?.name || 'Securiq'} Security Overview`}
             </h1>
             <p className="sq-muted">
               {data?.account
-                ? `${data.account.alias} · AWS Accounts: ${data.accountsCount ?? 1}${data.planTier === 'free' ? '/1' : data.planTier === 'seed' ? '/3' : ' (Unlimited)'} · ${data.planTier.toUpperCase()} PLAN`
-                : `Connect an AWS account to start monitoring · ${(data?.planTier || activeOrg?.plan_tier || 'free').toUpperCase()} PLAN`}
+                ? `${data.account.alias} · AWS Accounts: ${data.accountsCount ?? 1}/${data.planTier === 'scale' ? 5 : 3} · ${data.planTier.toUpperCase()} PLAN`
+                : `Connect an AWS account to start assessing · ${(data?.planTier || activeOrg?.plan_tier || 'seed').toUpperCase()} PLAN`}
             </p>
           </div>
 
@@ -150,7 +179,6 @@ export default function Dashboard() {
             {data?.account ? (
               <ScanButton
                 loading={scanning}
-                disabled={Boolean(data.freeCooldownUntil)}
                 onClick={handleRunScan}
               />
             ) : (
@@ -159,13 +187,22 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {data?.freeCooldownUntil && (
+        {activeOrg?.subscription_status === 'trialing' && activeOrg?.trial_ends_at && (
           <div className="sq-alert sq-alert-warn">
             <Clock size={16} />
             <span>
-              Free plan scan quota reached (1/1 this month). Next manual scan unlocks on{' '}
-              <strong>{new Date(data.freeCooldownUntil).toLocaleDateString()}</strong>. Upgrade to Seed for daily scans.
+              <strong>
+                {Math.max(
+                  0,
+                  Math.ceil((new Date(activeOrg.trial_ends_at).getTime() - Date.now()) / (24 * 60 * 60 * 1000))
+                )}{' '}
+                days left
+              </strong>{' '}
+              in your 7-day {activeOrg.plan_tier.toUpperCase()} free trial.
             </span>
+            <Link to="/billing" className="sq-btn-primary" style={{ marginLeft: 'auto', padding: '6px 12px', fontSize: '0.8rem' }}>
+              Manage Plan
+            </Link>
           </div>
         )}
 
@@ -210,30 +247,18 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {data && data.lockedCount > 0 && (
-          <div className="sq-alert sq-alert-warn">
-            <Lock size={16} />
-            <span>
-              Free plan unlocks your top 3 failing findings. Upgrade to Seed ($149/mo) to unlock {data.lockedCount} additional finding(s), daily scans, Terraform/CLI remediation, and compliance mapping.
-            </span>
-            <Link to="/billing" className="sq-btn-primary" style={{ marginLeft: 'auto', padding: '6px 12px', fontSize: '0.8rem' }}>
-              Upgrade to Seed
-            </Link>
-          </div>
-        )}
-
         {data?.planTier === 'seed' && (
           <section className="sq-connect-grid">
             <div className="sq-card">
-              <h2>Automated Scanning &amp; Compliance</h2>
-              <p className="sq-muted">Daily scheduled AWS reconciliation is enabled for up to 3 accounts.</p>
-              <p className="sq-muted">SOC 2 Trust Services Criteria &amp; CIS AWS v7.1.0 mappings unlocked.</p>
+              <h2>Manual Security Assessments</h2>
+              <p className="sq-muted">Your AWS infrastructure is assessed when you initiate a manual scan.</p>
+              <p className="sq-muted">Up to 3 AWS accounts supported. Automated scanning, alerts, API keys, and webhooks require Scale.</p>
             </div>
             <div className="sq-card">
-              <h2>Quick Actions</h2>
+              <h2>Upgrade for Automation</h2>
               <div className="sq-row" style={{ gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
-                <Link to="/reports" className="sq-btn-primary">Export Security PDF</Link>
-                <Link to="/integrations/slack" className="sq-btn-ghost">Configure Slack Alerts</Link>
+                <Link to="/reports" className="sq-btn-ghost">Export Security PDF</Link>
+                <Link to="/billing" className="sq-btn-primary">Upgrade to Scale ($399/mo)</Link>
               </div>
             </div>
           </section>
@@ -242,24 +267,43 @@ export default function Dashboard() {
         {data?.planTier === 'scale' && (
           <section className="sq-connect-grid">
             <div className="sq-card">
-              <h2>Trust Center &amp; Audit Evidence</h2>
+              <h2>Automated Monitoring &amp; Alerts</h2>
               <p className="sq-muted">
-                Shareable Trust Page: <code className="sq-mono">trust.securiq.co/{activeOrg?.slug || 'org'}</code>
+                Scheduled automated threat detection active for up to 5 AWS accounts with Slack, email, and in-app security event notifications.
               </p>
-              <p className="sq-muted">12-month audit evidence retention active.</p>
               <div className="sq-row" style={{ gap: '0.75rem', marginTop: '0.75rem' }}>
-                <Link to="/trust-center" className="sq-btn-primary">Manage Trust Center</Link>
-                <Link to="/reports" className="sq-btn-ghost">Export Evidence</Link>
+                <Link to="/monitoring" className="sq-btn-primary">Monitoring Health</Link>
+                <Link to="/notifications" className="sq-btn-ghost">Notifications</Link>
               </div>
             </div>
             <div className="sq-card">
-              <h2>GitHub Terraform Automation</h2>
+              <h2>API Keys &amp; Webhooks</h2>
               <p className="sq-muted">
-                Connect repositories to generate reviewable Terraform remediation pull requests for failing findings.
+                Query findings, accounts, and scores via <code className="sq-mono">/api/v1/*</code> or receive signed HTTPS webhook events.
               </p>
-              <div style={{ marginTop: '0.75rem' }}>
-                <Link to="/integrations/github" className="sq-btn-primary">Open GitHub Automation</Link>
+              <div className="sq-row" style={{ gap: '0.75rem', marginTop: '0.75rem' }}>
+                <Link to="/integrations/api" className="sq-btn-primary">Manage API &amp; Webhooks</Link>
+                <Link to="/integrations/slack" className="sq-btn-ghost">Slack Alerts</Link>
               </div>
+            </div>
+          </section>
+        )}
+
+        {latestAudit && (
+          <section className="sq-card">
+            <div className="sq-page-head-row">
+              <div>
+                <h2>Latest Website Security Audit</h2>
+                <p className="sq-muted" style={{ marginTop: '0.25rem' }}>
+                  {latestAudit.domain} ({latestAudit.detectedPlatform}) · Health Score:{' '}
+                  <strong>{latestAudit.auditScore}/100</strong> · Malware/Skimmer Indicators:{' '}
+                  <strong>{latestAudit.malwareFindingsCount}</strong>
+                  {latestAudit.malwareLocked ? ' (Locked — Seed+)' : ''}
+                </p>
+              </div>
+              <Link to="/scan" className="sq-btn-primary">
+                View Security Scan
+              </Link>
             </div>
           </section>
         )}

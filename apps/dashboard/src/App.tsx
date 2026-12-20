@@ -11,12 +11,17 @@ import AssetsPage from './pages/AssetsPage';
 import MonitoringPage from './pages/MonitoringPage';
 import ActivityPage from './pages/ActivityPage';
 import SlackIntegrationPage from './pages/SlackIntegrationPage';
+import ApiWebhooksPage from './pages/ApiWebhooksPage';
+import NotificationsPage from './pages/NotificationsPage';
 import GithubAutomationPage from './pages/GithubAutomationPage';
 import TrustCenterPage from './pages/TrustCenterPage';
 import SettingsPage from './pages/SettingsPage';
 import BillingPage from './pages/BillingPage';
 import WebsiteAuditPage from './pages/WebsiteAuditPage';
+import TrustDirectoryPage from './pages/TrustDirectoryPage';
 import ReportPage from './pages/ReportPage';
+import NotFoundPage from './pages/NotFoundPage';
+import OfflineBanner from './components/OfflineBanner';
 import { AuthProvider } from './context/AuthContext';
 import './App.css';
 
@@ -46,7 +51,9 @@ function App() {
       <AuthProvider>
         <Router>
           <div className={`app ${theme}`}>
+            <OfflineBanner />
             <Routes>
+              <Route path="/" element={<Navigate to="/login" replace />} />
               <Route path="/login" element={<Login mode="login" />} />
               <Route path="/signup" element={<Login mode="signup" />} />
               <Route path="/forgot-password" element={<Login mode="forgot" />} />
@@ -63,13 +70,17 @@ function App() {
               <Route path="/reports" element={<ReportPage />} />
               <Route path="/report" element={<ReportPage />} />
               <Route path="/integrations/slack" element={<SlackIntegrationPage />} />
+              <Route path="/integrations/api" element={<ApiWebhooksPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/integrations/github" element={<GithubAutomationPage />} />
               <Route path="/trust-center" element={<TrustCenterPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/billing" element={<BillingPage />} />
-              <Route path="/website-audit" element={<WebsiteAuditPage />} />
+              <Route path="/scan" element={<WebsiteAuditPage />} />
+              <Route path="/website-audit" element={<Navigate to="/scan" replace />} />
+              <Route path="/trust" element={<TrustDirectoryPage />} />
               <Route path="/trust/:slug" element={<ReportPage publicMode />} />
-              <Route path="*" element={<Navigate to="/login" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </div>
         </Router>

@@ -12,7 +12,9 @@ import { evaluateIamChecks } from '../scanners/iamScanner';
 import { evaluateLoggingChecks } from '../scanners/loggingScanner';
 import { evaluateS3Checks } from '../scanners/s3Scanner';
 import { evaluateSecurityGroupChecks } from '../scanners/sgScanner';
+import { getPlanEntitlements } from '../billing/entitlements';
 import { calculateSecuriqScore } from './scoring';
+import { emitSecurityEventAndWebhooks } from './webhooks';
 
 export async function runFullEvaluationForCredentials(params: {
   roleArn: string;
@@ -98,33 +100,13 @@ export async function executeAccountScan(params: {
     throw Object.assign(new Error('AWS account not found in your organization.'), { status: 404 });
   }
 
-  // Enforce Free plan 1-month (30-day) cooldown after 1 manual scan
-  if (params.planTier === 'free' && params.triggerType === 'manual') {
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-
-    const { data: recentScans } = await admin
-      .from('scan_runs')
-      .select('id, started_at')
-      .eq('aws_account_id', account.id)
-      .eq('trigger_type', 'manual')
-      .gte('started_at', thirtyDaysAgo.toISOString())
-      .order('started_at', { ascending: false })
-      .limit(1);
-
-    const lastScan = recentScans?.[0];
-    if (lastScan) {
-      const nextAvailable = new Date(
-        new Date(lastScan.started_at).getTime() + 30 * 24 * 60 * 60 * 1000
-      ).toISOString();
-      throw Object.assign(
-        new Error(
-          `Free plan includes 1 manual scan per month. Next scan unlocks on ${new Date(
-            nextAvailable
-          ).toLocaleDateString()}, or upgrade to Seed for daily scans.`
-        ),
-        { status: 403, code: 'PLAN_LIMIT_REACHED', cooldownUntil: nextAvailable }
-      );
-    }
+  // Enforce Seed restriction: automated/scheduled scans are Scale-only
+  const entitlements = getPlanEntitlements(params.planTier);
+  if (params.triggerType === 'scheduled' && !entitlements.automatedScanning) {
+    throw Object.assign(
+      new Error('Automated scheduled scanning requires the Scale plan ($399/mo).'),
+      { status: 403, code: 'PLAN_LIMIT_REACHED' }
+    );
   }
 
   const { data: scanRun, error: runInsertErr } = await admin
@@ -226,7 +208,7 @@ export async function executeAccountScan(params: {
       .update({ last_scanned_at: nowIso, status: 'connected' })
       .eq('id', account.id);
 
-    if ((params.planTier === 'seed' || params.planTier === 'scale') && newCriticals.length > 0) {
+    if (entitlements.slackAlerts && newCriticals.length > 0) {
       const { data: orgRow } = await admin
         .from('organizations')
         .select('slack_webhook_url')
@@ -239,6 +221,43 @@ export async function executeAccountScan(params: {
           orgName: params.orgName,
           awsAccountAlias: account.alias,
           newCriticals,
+        });
+      }
+    }
+
+    if (entitlements.webhooksEnabled) {
+      await emitSecurityEventAndWebhooks({
+        orgId: params.orgId,
+        awsAccountId: account.id,
+        eventType: 'scan.completed',
+        severity: newCriticals.length > 0 ? 'CRITICAL' : 'INFO',
+        title: `AWS scan completed: ${account.alias}`,
+        body: `Securiq Score ${scoreBreakdown.score}/100 (${evaluated.length} checks evaluated).`,
+        payload: {
+          scanRunId: scanRun.id,
+          awsAccountAlias: account.alias,
+          score: scoreBreakdown.score,
+          evaluatedCount: evaluated.length,
+          newCriticalCount: newCriticals.length,
+        },
+      });
+    }
+
+    if (entitlements.webhooksEnabled && newCriticals.length > 0) {
+      for (const crit of newCriticals.slice(0, 5)) {
+        await emitSecurityEventAndWebhooks({
+          orgId: params.orgId,
+          awsAccountId: account.id,
+          eventType: 'finding.created',
+          severity: 'CRITICAL',
+          title: `Critical finding: ${crit.ruleId}`,
+          body: `${SEED_TOP_10_RULES[crit.ruleId]?.title || crit.ruleId} on ${crit.resourceArn}`,
+          payload: {
+            ruleId: crit.ruleId,
+            resourceArn: crit.resourceArn,
+            region: crit.region,
+            severity: 'CRITICAL',
+          },
         });
       }
     }

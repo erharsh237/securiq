@@ -190,7 +190,9 @@ const PATH_TO_VIEW = {
 
 const LEGAL_ALIAS_SLUGS = {
   '/privacy': 'leg-01',
+  '/legal/privacy-policy': 'leg-01',
   '/terms': 'leg-02',
+  '/legal/terms-of-service': 'leg-02',
   '/cookies': 'leg-03',
   '/aup': 'leg-04',
   '/disclaimer': 'leg-05',
@@ -211,14 +213,14 @@ export function resolveRouteFromPath(pathname) {
       return { view: 'resources-blog-post', slug };
     }
   }
+  if (LEGAL_ALIAS_SLUGS[clean]) {
+    return { view: 'legal-document', slug: LEGAL_ALIAS_SLUGS[clean] };
+  }
   if (clean.startsWith('/legal/')) {
     const slug = clean.replace('/legal/', '');
     if (slug) {
       return { view: 'legal-document', slug };
     }
-  }
-  if (LEGAL_ALIAS_SLUGS[clean]) {
-    return { view: 'legal-document', slug: LEGAL_ALIAS_SLUGS[clean] };
   }
   return { view: PATH_TO_VIEW[clean] || '404', slug: null };
 }

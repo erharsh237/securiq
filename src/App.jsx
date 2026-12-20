@@ -426,7 +426,6 @@ function App() {
                     description:
                       'Autonomous cloud infrastructure security engineer for AWS—monitoring configurations, detecting misconfigurations, generating Terraform & AWS CLI fixes, and verifying remediation.',
                     offers: [
-                      { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD' },
                       { '@type': 'Offer', name: 'Seed', price: '149', priceCurrency: 'USD' },
                       { '@type': 'Offer', name: 'Scale', price: '399', priceCurrency: 'USD' },
                     ],

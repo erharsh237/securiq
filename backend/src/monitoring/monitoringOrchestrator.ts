@@ -29,9 +29,15 @@ export function deriveHonestMonitoringStatus(account: {
 export async function runAccountReconciliation(params: {
   orgId: string;
   orgName: string;
-  planTier: 'free' | 'seed' | 'scale';
+  planTier: 'seed' | 'scale';
   awsAccountUuid: string;
 }) {
+  if (params.planTier !== 'scale') {
+    throw Object.assign(
+      new Error('Automated monitoring and reconciliation require the Scale plan ($399/mo).'),
+      { status: 403, code: 'PLAN_LIMIT_REACHED' }
+    );
+  }
   const admin = getSupabaseAdmin();
   const { data: account, error } = await admin
     .from('aws_accounts')
@@ -135,7 +141,7 @@ export function startMonitoringOrchestrator(): void {
       const staleCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const { data: dueAccounts } = await admin
         .from('aws_accounts')
-        .select('id, org_id, organizations(name, plan_tier)')
+        .select('id, org_id, organizations(name, plan_tier, trial_ends_at, trial_status, subscription_status)')
         .eq('status', 'connected')
         .neq('monitoring_mode', 'paused')
         .or(`last_reconciliation_at.is.null,last_reconciliation_at.lt.${staleCutoff}`)
@@ -144,13 +150,23 @@ export function startMonitoringOrchestrator(): void {
       for (const acct of dueAccounts || []) {
         const org = Array.isArray(acct.organizations)
           ? acct.organizations[0]
-          : (acct.organizations as { name?: string; plan_tier?: 'free' | 'seed' | 'scale' } | null);
-        if (!org?.plan_tier || org.plan_tier === 'free') continue;
+          : (acct.organizations as {
+              name?: string;
+              plan_tier?: 'seed' | 'scale';
+              trial_ends_at?: string | null;
+              trial_status?: string | null;
+              subscription_status?: string | null;
+            } | null);
+        // Only Scale accounts receive automated monitoring/reconciliation
+        if (org?.plan_tier !== 'scale') continue;
+        const isActiveSub = org.subscription_status === 'active' || org.trial_status === 'converted';
+        const isActiveTrial = org.trial_ends_at ? new Date(org.trial_ends_at).getTime() > Date.now() : false;
+        if (!isActiveSub && !isActiveTrial) continue;
 
         await runAccountReconciliation({
           orgId: acct.org_id,
           orgName: org.name || 'Organization',
-          planTier: org.plan_tier,
+          planTier: 'scale',
           awsAccountUuid: acct.id,
         }).catch(() => undefined);
       }

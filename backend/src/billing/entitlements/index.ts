@@ -1,13 +1,20 @@
 import type { PlanTier } from '../../middleware/auth';
 
 export interface PlanEntitlements {
+  trialDays: number;
   maxAwsAccounts: number;
   maxVisibleFindings: number;
+  manualScanning: boolean;
+  automatedScanning: boolean;
   scheduledReconciliation: boolean;
   eventDrivenIngestion: boolean;
   fullRemediationSnippets: boolean;
   verifyFixEnabled: boolean;
   slackAlerts: boolean;
+  emailSecurityAlerts: boolean;
+  inAppSecurityEvents: boolean;
+  apiAccess: boolean;
+  webhooksEnabled: boolean;
   buyerPdfExport: boolean;
   hostedTrustCenter: boolean;
   githubPrAutomation: boolean;
@@ -15,40 +22,41 @@ export interface PlanEntitlements {
 }
 
 const ENTITLEMENTS: Record<PlanTier, PlanEntitlements> = {
-  free: {
-    maxAwsAccounts: 1,
-    maxVisibleFindings: 3,
-    scheduledReconciliation: false,
-    eventDrivenIngestion: false,
-    fullRemediationSnippets: false,
-    verifyFixEnabled: false,
-    slackAlerts: false,
-    buyerPdfExport: false,
-    hostedTrustCenter: false,
-    githubPrAutomation: false,
-    evidenceHistoryDays: 30,
-  },
   seed: {
+    trialDays: 7,
     maxAwsAccounts: 3,
     maxVisibleFindings: Number.POSITIVE_INFINITY,
-    scheduledReconciliation: true,
-    eventDrivenIngestion: true,
+    manualScanning: true,
+    automatedScanning: false,
+    scheduledReconciliation: false,
+    eventDrivenIngestion: false,
     fullRemediationSnippets: true,
     verifyFixEnabled: true,
-    slackAlerts: true,
+    slackAlerts: false,
+    emailSecurityAlerts: false,
+    inAppSecurityEvents: false,
+    apiAccess: false,
+    webhooksEnabled: false,
     buyerPdfExport: true,
     hostedTrustCenter: false,
     githubPrAutomation: false,
     evidenceHistoryDays: 90,
   },
   scale: {
-    maxAwsAccounts: Number.POSITIVE_INFINITY,
+    trialDays: 7,
+    maxAwsAccounts: 5,
     maxVisibleFindings: Number.POSITIVE_INFINITY,
+    manualScanning: true,
+    automatedScanning: true,
     scheduledReconciliation: true,
     eventDrivenIngestion: true,
     fullRemediationSnippets: true,
     verifyFixEnabled: true,
     slackAlerts: true,
+    emailSecurityAlerts: true,
+    inAppSecurityEvents: true,
+    apiAccess: true,
+    webhooksEnabled: true,
     buyerPdfExport: true,
     hostedTrustCenter: true,
     githubPrAutomation: true,
@@ -57,5 +65,5 @@ const ENTITLEMENTS: Record<PlanTier, PlanEntitlements> = {
 };
 
 export function getPlanEntitlements(planTier: PlanTier): PlanEntitlements {
-  return ENTITLEMENTS[planTier] || ENTITLEMENTS.free;
+  return planTier === 'scale' ? ENTITLEMENTS.scale : ENTITLEMENTS.seed;
 }

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "start:all": "node scripts/dev-all.mjs",
     "dev:marketing": "vite",
     "dev:dashboard": "npm --prefix apps/dashboard run dev",
     "dev:backend": "npm --prefix backend run dev",

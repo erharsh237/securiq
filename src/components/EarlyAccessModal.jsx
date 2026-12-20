@@ -84,7 +84,13 @@ export default function EarlyAccessModal({ isOpen, onClose, initialPlan = '' }) 
 
   return (
     <div className="modal-overlay" onClick={handleClose}>
-      <div className="modal-glass-box" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-glass-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="early-access-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button className="modal-close-btn" onClick={handleClose} aria-label="Close modal">
           <X size={20} />
         </button>
@@ -103,7 +109,7 @@ export default function EarlyAccessModal({ isOpen, onClose, initialPlan = '' }) 
         ) : (
           <div className="modal-body">
             <div className="modal-header">
-              <h2 className="modal-title">Be first in when we open access.</h2>
+              <h2 id="early-access-modal-title" className="modal-title">Be first in when we open access.</h2>
               <p className="modal-subtitle">
                 We're onboarding a small group of early teams before general availability, and shaping v1 around what they tell us.
               </p>
@@ -212,7 +218,21 @@ export default function EarlyAccessModal({ isOpen, onClose, initialPlan = '' }) 
                   required
                 />
                 <label htmlFor="consent">
-                  I agree to be contacted about Securiq early access and product updates. See our <a href="#privacy" className="privacy-link">Privacy Policy</a>.
+                  I agree to be contacted regarding this early access request per the{' '}
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="privacy-link">
+                    Privacy Policy
+                  </a>.
+                </label>
+              </div>
+
+              <div className="form-group-checkbox">
+                <input
+                  type="checkbox"
+                  id="marketing-opt-in"
+                  name="marketing_opt_in"
+                />
+                <label htmlFor="marketing-opt-in">
+                  Optional: Send me Securiq product updates and security advisories.
                 </label>
               </div>
 

@@ -84,49 +84,10 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: Response) =>
   // Sort failing findings deterministically by severity
   enriched.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
 
-  let lockedCount = 0;
-  let failingSeen = 0;
-  const isFree = req.auth!.planTier === 'free';
-
-  const gated = enriched.map((item) => {
-    if (item.status === 'FAIL') {
-      failingSeen += 1;
-      if (isFree && failingSeen > 3) {
-        lockedCount += 1;
-        return {
-          ...item,
-          resourceArn: 'Upgrade to Seed to unlock resource details',
-          rawConfig: {},
-          locked: true,
-        };
-      }
-    }
-    return item;
-  });
-
   const scoreBreakdown = calculateSecuriqScore(
     enriched.map((e) => ({ ruleId: e.ruleId, status: e.status }))
   );
-  const buckets = groupFindingsIntoBuckets(gated);
-
-  let freeCooldownUntil = null;
-  if (isFree) {
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const { data: recentManual } = await admin
-      .from('scan_runs')
-      .select('started_at')
-      .eq('aws_account_id', targetAccount.id)
-      .eq('trigger_type', 'manual')
-      .gte('started_at', thirtyDaysAgo.toISOString())
-      .order('started_at', { ascending: false })
-      .limit(1);
-
-    if (recentManual?.[0]?.started_at) {
-      freeCooldownUntil = new Date(
-        new Date(recentManual[0].started_at).getTime() + 30 * 24 * 60 * 60 * 1000
-      ).toISOString();
-    }
-  }
+  const buckets = groupFindingsIntoBuckets(enriched);
 
   return res.json({
     planTier: req.auth!.planTier,
@@ -136,8 +97,7 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: Response) =>
     securiqScore: enriched.length > 0 ? scoreBreakdown.score : null,
     breakdown: scoreBreakdown,
     lastScannedAt: targetAccount.last_scanned_at,
-    freeCooldownUntil,
-    lockedCount,
+    lockedCount: 0,
     ...buckets,
   });
 });

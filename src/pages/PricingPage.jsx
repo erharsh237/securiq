@@ -18,30 +18,15 @@ export default function PricingPage({ onOpenModal, onNavigate, embedded = false 
 
   const interval = isMonthly ? "monthly" : "annual";
 
-  const freeMonthly = getAuthoritativePlanPrice("free", currency, "monthly");
-  const freeAnnual = getAuthoritativePlanPrice("free", currency, "annual");
   const seedMonthly = getAuthoritativePlanPrice("seed", currency, "monthly");
   const seedAnnual = getAuthoritativePlanPrice("seed", currency, "annual");
   const scaleMonthly = getAuthoritativePlanPrice("scale", currency, "monthly");
   const scaleAnnual = getAuthoritativePlanPrice("scale", currency, "annual");
 
-  const freeDisplay = isMonthly ? freeMonthly : freeAnnual;
   const seedDisplay = isMonthly ? seedMonthly : seedAnnual;
   const scaleDisplay = isMonthly ? scaleMonthly : scaleAnnual;
 
   const plans = [
-    {
-      id: "free",
-      name: REGIONAL_PRICING_CONFIG.free.name.toUpperCase(),
-      price: String(freeMonthly?.displayPerMonth ?? 0),
-      yearlyPrice: String(freeAnnual?.displayPerMonth ?? 0),
-      period: "month",
-      features: REGIONAL_PRICING_CONFIG.free.features,
-      description: REGIONAL_PRICING_CONFIG.free.tagline,
-      buttonText: "Start Free",
-      href: "/pricing",
-      isPopular: false,
-    },
     {
       id: "seed",
       name: REGIONAL_PRICING_CONFIG.seed.name.toUpperCase(),
@@ -56,9 +41,9 @@ export default function PricingPage({ onOpenModal, onNavigate, embedded = false 
       period: "month",
       features: REGIONAL_PRICING_CONFIG.seed.features,
       description: REGIONAL_PRICING_CONFIG.seed.tagline,
-      buttonText: "Select Seed",
+      buttonText: "Start 7-Day Free Trial",
       href: "/pricing",
-      isPopular: true,
+      isPopular: false,
     },
     {
       id: "scale",
@@ -74,20 +59,16 @@ export default function PricingPage({ onOpenModal, onNavigate, embedded = false 
       period: "month",
       features: REGIONAL_PRICING_CONFIG.scale.features,
       description: REGIONAL_PRICING_CONFIG.scale.tagline,
-      buttonText: "Select Scale",
+      buttonText: "Start 7-Day Free Trial",
       href: "/pricing",
-      isPopular: false,
+      isPopular: true,
     },
   ];
 
   const handleSelectPlan = (plan) => {
     if (import.meta.env.DEV) {
       const appBase = (import.meta.env.VITE_APP_URL || 'http://localhost:5173').replace(/\/$/, '');
-      const target =
-        plan.id === 'free'
-          ? `${appBase}/signup`
-          : `${appBase}/login?plan=${encodeURIComponent(plan.id || 'seed')}`;
-      window.location.href = target;
+      window.location.href = `${appBase}/signup?plan=${encodeURIComponent(plan.id || 'seed')}`;
       return;
     }
     if (onOpenModal) {
@@ -204,10 +185,7 @@ export default function PricingPage({ onOpenModal, onNavigate, embedded = false 
                       borderBottom: "1px solid rgba(15, 23, 42, 0.08)",
                     }}
                   >
-                    <th style={{ padding: "14px 18px", color: "#475569" }}>Capability</th>
-                    <th style={{ padding: "14px 18px", color: "#0f172a" }}>
-                      Free ({formatCurrencyAmount(freeDisplay?.displayPerMonth || 0, currency)}/mo)
-                    </th>
+                    <th style={{ padding: "14px 18px", color: "#475569" }}>Feature</th>
                     <th style={{ padding: "14px 18px", color: "#0f172a" }}>
                       Seed ({formatCurrencyAmount(seedDisplay?.displayPerMonth || 0, currency)}/mo)
                     </th>
@@ -218,24 +196,20 @@ export default function PricingPage({ onOpenModal, onNavigate, embedded = false 
                 </thead>
                 <tbody>
                   {[
-                    ["AWS Accounts", "1 account", "Up to 3 accounts", "Unlimited"],
-                    ["Scan Cadence", "1 manual scan / month", "Daily scheduled", "Daily + on-demand"],
-                    ["Securiq Score (0-100)", "Included", "Included", "Included"],
-                    ["Seed Top 10 Findings", "Top 3 unlocked", "All unlocked", "All unlocked"],
-                    [
-                      "Terraform HCL & CLI Fixes",
-                      "Top 3 findings",
-                      "All findings",
-                      "All + GitHub PR auto-fixes",
-                    ],
-                    ["Slack CRITICAL Alerts", "—", "Included", "Included"],
-                    ["2-Page Buyer Security PDF", "—", "Unbranded PDF", "Unbranded PDF"],
-                    [
-                      "Hosted Trust Page & Audit Evidence",
-                      "—",
-                      "—",
-                      "trust.securiq.co + 12-mo export",
-                    ],
+                    ["AWS accounts", "3", "5"],
+                    ["Manual scans", "Yes", "Yes"],
+                    ["Automated scans", "No", "Yes"],
+                    ["Automatic threat detection", "No", "Yes"],
+                    ["Security findings", "Yes", "Yes"],
+                    ["Security score", "Yes", "Yes"],
+                    ["Assessment history", "Yes", "Yes"],
+                    ["Slack notifications", "No", "Yes"],
+                    ["Email security alerts", "No", "Yes"],
+                    ["In-app notifications", "Basic product notifications", "Security event notifications"],
+                    ["API key management", "No", "Yes"],
+                    ["REST API (/api/v1)", "No", "Yes"],
+                    ["Webhooks", "No", "Yes"],
+                    ["Free trial", "7 days", "7 days"],
                   ].map((row) => (
                     <tr
                       key={row[0]}
@@ -245,8 +219,7 @@ export default function PricingPage({ onOpenModal, onNavigate, embedded = false 
                         {row[0]}
                       </td>
                       <td style={{ padding: "12px 18px", color: "#475569" }}>{row[1]}</td>
-                      <td style={{ padding: "12px 18px", color: "#475569" }}>{row[2]}</td>
-                      <td style={{ padding: "12px 18px", color: "#475569" }}>{row[3]}</td>
+                      <td style={{ padding: "12px 18px", color: "#0f172a", fontWeight: 500 }}>{row[2]}</td>
                     </tr>
                   ))}
                 </tbody>

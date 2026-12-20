@@ -39,16 +39,44 @@ interface WebsiteAuditRecord {
   createdAt: string;
 }
 
+const GUEST_AUDITS_KEY = 'securiq_guest_website_audits_v1';
+
+function readGuestAudits(): WebsiteAuditRecord[] {
+  try {
+    const raw = window.localStorage.getItem(GUEST_AUDITS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeGuestAudits(items: WebsiteAuditRecord[]) {
+  try {
+    window.localStorage.setItem(GUEST_AUDITS_KEY, JSON.stringify(items.slice(0, 10)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function WebsiteAuditPage() {
-  const { accessToken, activeOrg } = useAuth();
+  const { user, accessToken, activeOrg } = useAuth();
   const [urlInput, setUrlInput] = useState('');
-  const [audits, setAudits] = useState<WebsiteAuditRecord[]>([]);
-  const [selected, setSelected] = useState<WebsiteAuditRecord | null>(null);
+  const [audits, setAudits] = useState<WebsiteAuditRecord[]>(() => readGuestAudits());
+  const [selected, setSelected] = useState<WebsiteAuditRecord | null>(() => readGuestAudits()[0] || null);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
 
   const loadHistory = async () => {
-    if (!accessToken || !activeOrg) return;
+    if (!accessToken || !activeOrg) {
+      const local = readGuestAudits();
+      setAudits(local);
+      if (local[0] && !selected) {
+        setSelected(local[0]);
+      }
+      return;
+    }
     try {
       const res = await apiRequest<{ audits: WebsiteAuditRecord[] }>('/api/website-audit/history', {
         token: accessToken,
@@ -70,18 +98,28 @@ export default function WebsiteAuditPage() {
 
   const handleScan = async (e: FormEvent) => {
     e.preventDefault();
-    if (!accessToken || !activeOrg || !urlInput.trim()) return;
+    if (!urlInput.trim()) return;
     setScanning(true);
     setError('');
     try {
-      const res = await apiRequest<{ audit: WebsiteAuditRecord }>('/api/website-audit/scan', {
-        method: 'POST',
-        token: accessToken,
-        orgId: activeOrg.id,
-        body: { url: urlInput.trim() },
-      });
+      const useAuthenticatedScan = Boolean(accessToken && activeOrg);
+      const res = await apiRequest<{ audit: WebsiteAuditRecord }>(
+        useAuthenticatedScan ? '/api/website-audit/scan' : '/api/website-audit/free-scan',
+        {
+          method: 'POST',
+          token: useAuthenticatedScan ? accessToken : null,
+          orgId: useAuthenticatedScan ? activeOrg?.id : null,
+          body: { url: urlInput.trim() },
+        }
+      );
       setSelected(res.audit);
-      setAudits((prev) => [res.audit, ...prev]);
+      setAudits((prev) => {
+        const next = [res.audit, ...prev.filter((a) => a.id !== res.audit.id)];
+        if (!useAuthenticatedScan) {
+          writeGuestAudits(next);
+        }
+        return next;
+      });
       setUrlInput('');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Website audit failed.');
@@ -95,7 +133,7 @@ export default function WebsiteAuditPage() {
       <WorkspaceNav />
       <main className="sq-main">
         <div className="sq-page-head">
-          <h1>1-Click Website Security Audit &amp; Malware Check</h1>
+          <h1>1-Click Website Security Scan &amp; Malware Check</h1>
           <p className="sq-muted">
             Works on WordPress, Shopify, Wix, Squarespace, Webflow, and custom-coded websites. Full security audit is included on Free; Malware &amp; Magecart skimmer results unlock instantly on Seed+.
           </p>

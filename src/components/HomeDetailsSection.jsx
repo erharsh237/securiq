@@ -83,12 +83,28 @@ export const HOME_FAQS = [
     answer: 'If an IAM role is deleted or STS AssumeRole fails, Securiq surfaces the connection error in your workspace so your team can inspect or re-establish the read-only role.',
   },
   {
-    question: 'What is the difference between continuous monitoring and a manual scan?',
-    answer: 'A manual scan runs on demand (Free includes 1 manual scan per month). Continuous monitoring combines periodic scheduled reconciliation (daily on Seed and Scale) with planned event-driven checks to catch configuration drift and regressions.',
+    question: 'What is included in the 7-day free trial?',
+    answer: 'Both Seed ($149/mo) and Scale ($399/mo) include a 7-day free trial so you can connect AWS read-only and evaluate Securiq on your real infrastructure before paying.',
   },
   {
-    question: 'Does Securiq scan websites built on WordPress, Shopify, Wix, or custom code?',
-    answer: 'Yes. Securiq includes a 1-click Website Security Audit for any public URL (checking SSL/TLS, security headers, DNS anti-spoofing, and exposed .env/.git files) on the Free plan, while running Malware & Magecart Skimmer Detection side-by-side—unlocking instantly when you upgrade to Seed or Scale without rescanning.',
+    question: 'How many AWS accounts can I connect?',
+    answer: 'Seed supports up to 3 AWS accounts with manual on-demand assessments. Scale supports up to 5 AWS accounts with automated monitoring, notifications, API access, and webhooks.',
+  },
+  {
+    question: 'Does Seed include automated scanning?',
+    answer: 'No. Seed is built for manual security assessments: you initiate scans on demand, review findings and scores, and track assessment history. Automated threat detection, alerts, API keys, and webhooks are exclusive to Scale.',
+  },
+  {
+    question: 'What notifications and integrations does Scale support?',
+    answer: 'Scale includes Slack notifications, email security alerts, in-app security event notifications, SHA-256 hashed API key management, the Securiq REST API (/api/v1), and signed outgoing webhook event delivery.',
+  },
+  {
+    question: 'What happens when my trial ends or I upgrade from Seed to Scale?',
+    answer: 'When your 7-day trial ends, paid scanning and API access pause until you subscribe. Upgrading from Seed to Scale preserves all existing AWS accounts, findings, and scan history and immediately unlocks automated monitoring, notifications, API keys, and webhooks.',
+  },
+  {
+    question: 'What is the difference between continuous monitoring and a manual scan?',
+    answer: 'A manual scan runs on demand (available on both Seed and Scale). Automated monitoring on Scale adds scheduled reconciliation and security event generation to detect regressions and new risks.',
   },
 ];
 
@@ -245,6 +261,37 @@ export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
                 <p className="home-faq-answer">{item.answer}</p>
               </details>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Scale API & Webhooks Integration Section */}
+      <section className="home-details-section home-details-alt" id="api-integration" aria-labelledby="api-integration-heading">
+        <div className="home-details-container">
+          <div className="home-details-header">
+            <h2 id="api-integration-heading" className="home-details-title">
+              Your Security Data. Connected to Your Workflow.
+            </h2>
+            <p className="home-details-subtitle">
+              Available on the Scale plan ($399/mo): generate API keys, query findings and AWS accounts via REST API, and subscribe to signed security event webhooks.
+            </p>
+          </div>
+          <div className="seed-checks-grid">
+            <div className="seed-check-card">
+              <div className="seed-check-top"><span className="seed-check-id">GET /api/v1/findings</span></div>
+              <h3 className="seed-check-title">Findings &amp; Score API</h3>
+              <p className="seed-check-desc">Retrieve security findings, severity classifications, and your 0–100 Securiq Score with scoped, revocable API keys.</p>
+            </div>
+            <div className="seed-check-card">
+              <div className="seed-check-top"><span className="seed-check-id">GET /api/v1/accounts</span></div>
+              <h3 className="seed-check-title">AWS Accounts &amp; Scans</h3>
+              <p className="seed-check-desc">Inspect connected AWS accounts (up to 5 on Scale), monitoring status, scan runs, and security event history.</p>
+            </div>
+            <div className="seed-check-card">
+              <div className="seed-check-top"><span className="seed-check-id">POST webhooks</span></div>
+              <h3 className="seed-check-title">Signed Event Webhooks</h3>
+              <p className="seed-check-desc">Receive HMAC-SHA256 signed HTTPS events for finding.created, finding.resolved, scan.completed, and monitoring interruptions.</p>
+            </div>
           </div>
         </div>
       </section>

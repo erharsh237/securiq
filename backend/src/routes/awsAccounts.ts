@@ -3,7 +3,7 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { assumeReadOnlyRole, extractAwsAccountId } from '../config/awsClient';
 import { getSupabaseAdmin } from '../config/supabase';
-import { requireAuth, type AuthenticatedRequest, type PlanTier } from '../middleware/auth';
+import { requireAuth, requireOrgAdmin, type AuthenticatedRequest, type PlanTier } from '../middleware/auth';
 import {
   buildCloudFormationQuickCreateUrl,
   buildCloudFormationTemplate,
@@ -14,9 +14,8 @@ import {
 const router = Router();
 
 const PLAN_ACCOUNT_LIMITS: Record<PlanTier, number> = {
-  free: 1,
   seed: 3,
-  scale: Number.POSITIVE_INFINITY,
+  scale: 5,
 };
 
 const connectSchema = z.object({
@@ -88,7 +87,7 @@ router.get('/accounts', requireAuth, async (req: AuthenticatedRequest, res: Resp
   const admin = getSupabaseAdmin();
   const { data, error } = await admin
     .from('aws_accounts')
-    .select('id, org_id, aws_account_id, alias, role_arn, external_id, status, last_scanned_at, created_at')
+    .select('id, org_id, aws_account_id, alias, role_arn, status, last_scanned_at, created_at')
     .eq('org_id', req.auth!.orgId)
     .order('created_at', { ascending: false });
 
@@ -103,7 +102,7 @@ router.get('/accounts', requireAuth, async (req: AuthenticatedRequest, res: Resp
  * POST /api/aws/connect
  * Validates subscription account limit + STS AssumeRole with ExternalId, then saves the connection.
  */
-router.post('/connect', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+router.post('/connect', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const parsed = connectSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid AWS connection payload.', details: parsed.error.flatten() });
@@ -117,7 +116,7 @@ router.post('/connect', requireAuth, async (req: AuthenticatedRequest, res: Resp
 
   const admin = getSupabaseAdmin();
   const orgId = req.auth!.orgId;
-  const maxAccounts = PLAN_ACCOUNT_LIMITS[req.auth!.planTier] ?? 1;
+  const maxAccounts = PLAN_ACCOUNT_LIMITS[req.auth!.planTier] ?? 3;
 
   const { count, error: countErr } = await admin
     .from('aws_accounts')
@@ -169,7 +168,7 @@ router.post('/connect', requireAuth, async (req: AuthenticatedRequest, res: Resp
  * DELETE /api/aws/accounts/:id
  * Disconnects an AWS account owned by the authenticated organization.
  */
-router.delete('/accounts/:id', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+router.delete('/accounts/:id', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const admin = getSupabaseAdmin();
   const { error, count } = await admin
     .from('aws_accounts')

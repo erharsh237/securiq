@@ -509,7 +509,18 @@ export default function Login({
                     onChange={(e) => setAgreedTerms(e.target.checked)}
                     disabled={isLoading}
                   />
-                  <span>I agree to the Terms and Conditions</span>
+                  <span>
+                    I agree to the{' '}
+                    <a
+                      href={`${(import.meta.env.VITE_MARKETING_URL || (import.meta.env.DEV ? 'http://localhost:6001' : 'https://securiq.co')).replace(/\/$/, '')}/terms`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="forgot-password"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Terms and Conditions
+                    </a>
+                  </span>
                 </label>
               </div>
             ) : isForgot || isReset ? (

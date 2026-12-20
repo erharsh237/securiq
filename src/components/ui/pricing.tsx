@@ -116,13 +116,20 @@ export function Pricing({
         {controlsRight}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-6 items-stretch",
+          plans.length === 2
+            ? "md:grid-cols-2 max-w-4xl mx-auto"
+            : "md:grid-cols-3"
+        )}
+      >
         {plans.map((plan, index) => (
           <motion.div
             key={plan.id || plan.name}
-            initial={{ y: 50, opacity: 1 }}
+            initial={{ y: 32, opacity: 1 }}
             whileInView={
-              isDesktop
+              isDesktop && plans.length > 2
                 ? {
                     y: plan.isPopular ? -20 : 0,
                     opacity: 1,
@@ -133,21 +140,19 @@ export function Pricing({
             }
             viewport={{ once: true }}
             transition={{
-              duration: 1.2,
+              duration: 0.7,
               type: "spring",
-              stiffness: 100,
-              damping: 30,
-              delay: 0.15 + index * 0.08,
-              opacity: { duration: 0.5 },
+              stiffness: 120,
+              damping: 26,
+              delay: 0.08 + index * 0.06,
+              opacity: { duration: 0.4 },
             }}
             className={cn(
-              "rounded-2xl border p-6 bg-white text-center lg:flex lg:flex-col lg:justify-center relative shadow-sm",
+              "rounded-2xl border p-7 bg-white text-center lg:flex lg:flex-col lg:justify-between relative shadow-sm",
               plan.isPopular ? "border-slate-900 border-2 shadow-lg" : "border-slate-200",
               "flex flex-col",
-              !plan.isPopular && "mt-5 md:mt-5",
-              index === 0 || index === 2 ? "z-0" : "z-10",
-              index === 0 && "md:origin-right",
-              index === 2 && "md:origin-left"
+              plans.length > 2 && !plan.isPopular && "mt-5 md:mt-5",
+              plans.length > 2 && (index === 0 || index === 2 ? "z-0" : "z-10")
             )}
           >
             {plan.isPopular && (

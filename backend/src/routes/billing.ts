@@ -27,10 +27,12 @@ const verifySchema = z.object({
 router.get('/plans', requireAuth, (req: AuthenticatedRequest, res: Response) => {
   return res.json({
     currentPlan: req.auth!.planTier,
+    trialStatus: req.auth!.trialStatus,
+    trialEndsAt: req.auth!.trialEndsAt,
+    subscriptionStatus: req.auth!.subscriptionStatus,
     plans: [
-      { id: 'free', name: 'Free', INR: { monthly: 0, annual: 0 }, USD: { monthly: 0, annual: 0 } },
-      { id: 'seed', name: 'Seed', INR: { monthly: 12499, annual: 119988 }, USD: { monthly: 149, annual: 1428 } },
-      { id: 'scale', name: 'Scale', INR: { monthly: 32999, annual: 316788 }, USD: { monthly: 399, annual: 3828 } },
+      { id: 'seed', name: 'Seed', trialDays: 7, maxAwsAccounts: 3, INR: { monthly: 12499, annual: 119988 }, USD: { monthly: 149, annual: 1428 } },
+      { id: 'scale', name: 'Scale', trialDays: 7, maxAwsAccounts: 5, INR: { monthly: 32999, annual: 316788 }, USD: { monthly: 399, annual: 3828 } },
     ],
   });
 });
@@ -120,11 +122,46 @@ router.post('/verify', requireAuth, async (req: AuthenticatedRequest, res: Respo
     return res.status(400).json({ verified: false, error: 'Invalid payment signature.' });
   }
 
+  // Authoritatively verify the Razorpay order's notes (orgId & planId) so a Seed order cannot unlock Scale
+  const keyId = process.env.RAZORPAY_KEY_ID || '';
+  if (keyId && !keyId.includes('xxxx')) {
+    try {
+      const auth = Buffer.from(`${keyId}:${secret}`).toString('base64');
+      const orderResp = await fetch(
+        `https://api.razorpay.com/v1/orders/${encodeURIComponent(parsed.data.razorpay_order_id)}`,
+        {
+          headers: { Authorization: `Basic ${auth}` },
+          signal: AbortSignal.timeout(8000),
+        }
+      );
+      if (!orderResp.ok) {
+        return res.status(502).json({ error: 'Unable to verify order details with Razorpay.' });
+      }
+      const orderData = (await orderResp.json()) as {
+        status?: string;
+        notes?: { orgId?: string; planId?: string };
+      };
+      if (
+        orderData.notes?.orgId !== req.auth!.orgId ||
+        orderData.notes?.planId !== parsed.data.planId
+      ) {
+        return res.status(403).json({
+          verified: false,
+          error: 'Order organization or plan does not match the verified Razorpay order.',
+        });
+      }
+    } catch {
+      return res.status(502).json({ error: 'Failed to confirm order metadata with Razorpay.' });
+    }
+  }
+
   const admin = getSupabaseAdmin();
   const { error } = await admin
     .from('organizations')
     .update({
       plan_tier: parsed.data.planId as PlanTier,
+      trial_status: 'converted',
+      subscription_status: 'active',
       updated_at: new Date().toISOString(),
     })
     .eq('id', req.auth!.orgId);
@@ -179,13 +216,23 @@ router.post('/webhook', async (req: Request, res: Response) => {
     const admin = getSupabaseAdmin();
     await admin
       .from('organizations')
-      .update({ plan_tier: planId, updated_at: new Date().toISOString() })
+      .update({
+        plan_tier: planId,
+        trial_status: 'converted',
+        subscription_status: 'active',
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', orgId);
   } else if (orgId && eventName === 'subscription.cancelled') {
     const admin = getSupabaseAdmin();
     await admin
       .from('organizations')
-      .update({ plan_tier: 'free', trust_page_enabled: false, updated_at: new Date().toISOString() })
+      .update({
+        subscription_status: 'cancelled',
+        trial_status: 'cancelled',
+        trust_page_enabled: false,
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', orgId);
   }
 

@@ -6,8 +6,11 @@ export interface OrganizationSummary {
   id: string;
   name: string;
   slug: string;
-  plan_tier: 'free' | 'seed' | 'scale';
+  plan_tier: 'seed' | 'scale';
   role: 'owner' | 'admin' | 'member';
+  trial_ends_at?: string | null;
+  trial_status?: string | null;
+  subscription_status?: string | null;
 }
 
 interface AuthContextValue {
@@ -19,7 +22,7 @@ interface AuthContextValue {
   activeOrg: OrganizationSummary | null;
   selectOrg: (orgId: string) => void;
   refreshOrganizations: () => Promise<void>;
-  createOrganization: (name: string) => Promise<OrganizationSummary>;
+  createOrganization: (name: string, planTier?: 'seed' | 'scale') => Promise<OrganizationSummary>;
   signInWithOAuth: (provider: 'google' | 'github') => Promise<void>;
   signOut: () => Promise<void>;
   supabaseConfigured: boolean;
@@ -56,7 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             id: string;
             name: string;
             slug: string;
-            plan_tier: 'free' | 'seed' | 'scale';
+            plan_tier: 'seed' | 'scale';
           };
         }>;
       }>('/api/organizations', { token });
@@ -118,18 +121,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const createOrganization = async (name: string) => {
+  const createOrganization = async (name: string, planTier: 'seed' | 'scale' = 'seed') => {
     const resp = await apiRequest<{
       organization: {
         id: string;
         name: string;
         slug: string;
-        plan_tier: 'free' | 'seed' | 'scale';
+        plan_tier: 'seed' | 'scale';
+        trial_ends_at?: string | null;
+        trial_status?: string | null;
+        subscription_status?: string | null;
       };
     }>('/api/organizations', {
       method: 'POST',
       token: session?.access_token,
-      body: { name },
+      body: { name, planTier },
     });
     const created: OrganizationSummary = { ...resp.organization, role: 'owner' };
     setOrganizations((prev) => [...prev, created]);

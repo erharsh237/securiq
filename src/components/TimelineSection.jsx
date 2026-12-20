@@ -116,17 +116,18 @@ export default function TimelineSection() {
     <section className="timeline-section" id="timeline">
       <div className="timeline-container">
         
-        {/* Header & Problem Statement */}
-        <motion.div 
+        {/* Clean Left-Aligned Engineering Header */}
+        <motion.div
           className="timeline-header"
-          initial={{ opacity: 0, y: 35 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-50px" }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          viewport={{ once: true, margin: '-50px' }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
         >
-          <h2 className="timeline-main-title">From cloud visibility to continuous security engineering.</h2>
+          <span className="timeline-eyebrow">SECURITY ENGINEERING LIFECYCLE</span>
+          <h2 className="timeline-main-title">From cloud visibility to verified remediation.</h2>
           <p className="timeline-problem-text">
-            Observe, detect, investigate, remediate, and verify fixes across your AWS infrastructure—starting with read-only IAM.
+            Observe, detect, investigate, remediate, and verify fixes across your AWS infrastructure starting with read-only IAM.
           </p>
         </motion.div>
 
@@ -140,7 +141,7 @@ export default function TimelineSection() {
           viewport={MOTION_VIEWPORT}
         >
           
-          {/* Left Column: Interactive Stepper Pipeline */}
+          {/* Left Column: Minimal Step Index */}
           <motion.div
             className="pipeline-stepper"
             variants={staggerContainerVariants}
@@ -149,7 +150,6 @@ export default function TimelineSection() {
             viewport={MOTION_VIEWPORT}
           >
             {steps.map((step, idx) => {
-              const IconComponent = step.icon;
               const isActive = activeStep === idx;
 
               return (
@@ -160,110 +160,68 @@ export default function TimelineSection() {
                   className={`pipeline-step-item text-left w-full ${isActive ? 'active' : ''}`}
                   onClick={() => setActiveStep(idx)}
                 >
-                  <div 
-                    className="step-badge-indicator"
-                    style={{ 
-                      borderColor: isActive ? step.color : 'rgba(255,255,255,0.1)',
-                      background: isActive ? `${step.color}1a` : '#0d1322'
-                    }}
-                  >
-                    <IconComponent size={20} color={isActive ? step.color : '#475569'} />
-                  </div>
-
+                  <span className="step-number-tag">{step.number}</span>
                   <div className="step-text-wrapper">
-                    <div className="step-meta">
-                      <span className="step-number-tag" style={{ color: step.color }}>{step.number}</span>
-                    </div>
                     <h3 className="step-title-name">{step.title}</h3>
+                    <span className="step-subtitle-tag">{step.subtitle}</span>
                   </div>
-
-                  {isActive && (
-                    <motion.div 
-                      layoutId="activePointer"
-                      className="active-indicator-bar" 
-                      style={{ background: step.color }}
-                    />
-                  )}
+                  <ArrowRight size={15} className="step-arrow-icon" aria-hidden="true" />
                 </motion.button>
               );
             })}
           </motion.div>
 
-          {/* Right Column: Detailed Card Showcase */}
+          {/* Right Column: Clean Technical Inspector */}
           <div className="pipeline-showcase-panel">
             <AnimatePresence mode="wait">
               {(() => {
                 const current = steps[activeStep];
-                const IconComp = current.icon;
 
                 return (
                   <motion.div
                     key={current.id}
                     className="showcase-card-box"
-                    initial={{ opacity: 0, scale: 0.96, y: 15 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.96, y: -15 }}
-                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                   >
-                    <div className="showcase-card-header">
-                      <div className="showcase-badge-icon" style={{ background: `${current.color}1a`, borderColor: `${current.color}40` }}>
-                        <IconComp size={26} color={current.color} />
-                      </div>
-                      <div>
-                        <span className="showcase-step-num" style={{ color: current.color }}>STEP {current.number} OF 06 · {current.subtitle}</span>
-                        <h3 className="showcase-title">{current.title}</h3>
+                    <div className="showcase-top-bar">
+                      <span className="showcase-step-num">
+                        {current.number} / 0{steps.length} · {current.tag}
+                      </span>
+                      <div className="showcase-top-nav">
+                        <button
+                          type="button"
+                          disabled={activeStep === 0}
+                          onClick={() => setActiveStep((prev) => Math.max(0, prev - 1))}
+                          className="btn-step-nav"
+                        >
+                          Prev
+                        </button>
+                        <button
+                          type="button"
+                          disabled={activeStep === steps.length - 1}
+                          onClick={() => setActiveStep((prev) => Math.min(steps.length - 1, prev + 1))}
+                          className="btn-step-nav"
+                        >
+                          Next
+                        </button>
                       </div>
                     </div>
 
-                    <p className="showcase-description">{current.description}</p>
+                    <div className="showcase-body">
+                      <h3 className="showcase-title">{current.title}</h3>
+                      <p className="showcase-description">{current.description}</p>
 
-                    {/* Interactive Code Terminal Snippet */}
-                    <div className="showcase-terminal-box">
-                      <div className="terminal-top">
-                        <div className="terminal-dots">
-                          <span className="dot dot-red" />
-                          <span className="dot dot-yellow" />
-                          <span className="dot dot-green" />
+                      <div className="showcase-terminal-box">
+                        <div className="terminal-top">
+                          <span className="terminal-filename">{current.snippetHeader}</span>
                         </div>
-                        <span className="terminal-filename">{current.snippetHeader}</span>
+                        <pre className="terminal-code">
+                          <code>{current.snippetCode}</code>
+                        </pre>
                       </div>
-                      <pre className="terminal-code">
-                        <code>{current.snippetCode}</code>
-                      </pre>
-                    </div>
-
-                    {/* Stepper Navigation */}
-                    <div className="showcase-footer-nav">
-                      <button
-                        type="button"
-                        disabled={activeStep === 0} 
-                        onClick={() => setActiveStep(prev => Math.max(0, prev - 1))}
-                        className="btn-step-nav"
-                      >
-                        Previous
-                      </button>
-
-                      <div className="step-dots-group">
-                        {steps.map((s, i) => (
-                          <button
-                            key={s.id}
-                            type="button"
-                            aria-label={`Go to step ${s.number}: ${s.title}`}
-                            className={`dot-indicator border-0 p-0 ${i === activeStep ? 'active' : ''}`}
-                            style={{ background: i === activeStep ? current.color : 'rgba(255,255,255,0.15)' }}
-                            onClick={() => setActiveStep(i)}
-                          />
-                        ))}
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={activeStep === steps.length - 1} 
-                        onClick={() => setActiveStep(prev => Math.min(steps.length - 1, prev + 1))}
-                        className="btn-step-nav"
-                      >
-                        Next
-                      </button>
                     </div>
                   </motion.div>
                 );
