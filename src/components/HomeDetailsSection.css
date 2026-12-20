@@ -146,13 +146,45 @@
 }
 
 .home-faq-container {
-  max-width: 920px;
+  max-width: 1120px;
 }
 
-.home-faq-list {
+.home-faq-tabs {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.home-faq-tab {
+  padding: 8px 16px;
+  border-radius: 9999px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: transparent;
+  color: #475569;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.home-faq-tab:hover {
+  border-color: rgba(15, 23, 42, 0.28);
+  color: #0f172a;
+}
+
+.home-faq-tab.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.home-faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
 }
 
 .home-faq-item {
@@ -160,6 +192,69 @@
   border-radius: 12px;
   background: #f8fafc;
   padding: 16px 20px;
+  transition: border-color 0.18s ease;
+}
+
+.home-faq-item[open] {
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+.home-faq-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+.home-faq-more-btn {
+  padding: 9px 20px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.home-faq-more-btn:hover {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+@media (max-width: 768px) {
+  .home-faq-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+html.dark .home-faq-tab {
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #94a3b8;
+}
+
+html.dark .home-faq-tab:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #f8fafc;
+}
+
+html.dark .home-faq-tab.active {
+  background: #f8fafc;
+  border-color: #f8fafc;
+  color: #090d16;
+}
+
+html.dark .home-faq-more-btn {
+  background: #111827;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}
+
+html.dark .home-faq-more-btn:hover {
+  background: #f8fafc;
+  color: #090d16;
+  border-color: #f8fafc;
 }
 
 .home-faq-question {

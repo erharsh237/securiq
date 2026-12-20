@@ -49,8 +49,54 @@ export default function EarlyAccessModal({ isOpen, onClose, initialPlan = '' }) 
 
     const form = e.target;
     const data = new FormData(form);
+    const apiBase = (
+      import.meta.env.VITE_API_URL ||
+      import.meta.env.VITE_API_BASE_URL ||
+      (import.meta.env.DEV ? 'http://localhost:6002' : 'https://api.securiq.co')
+    ).replace(/\/+$/, '');
+
+    const payload = {
+      name: String(data.get('name') || '').trim(),
+      email: String(data.get('email') || '').trim(),
+      company: String(data.get('company') || '').trim(),
+      companySize: String(data.get('companySize') || '').trim(),
+      requestedPlan: String(data.get('requestedPlan') || selectedPlan || 'seed').trim(),
+      toolsUsed: String(data.get('toolsUsed') || '').trim(),
+      headache: String(data.get('headache') || '').trim(),
+      consent: data.get('consent') === 'on',
+      marketing_opt_in: data.get('marketing_opt_in') === 'on',
+    };
 
     try {
+      let savedToBackend = false;
+      try {
+        const apiRes = await fetch(`${apiBase}/api/early-access`, {
+          method: 'POST',
+          body: JSON.stringify(payload),
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          }
+        });
+        savedToBackend = apiRes.ok;
+      } catch (_) {
+        savedToBackend = false;
+      }
+
+      if (savedToBackend) {
+        // Non-blocking mirror to Formspree for email notifications
+        fetch('https://formspree.io/f/mnpvdvda', {
+          method: 'POST',
+          body: data,
+          headers: { 'Accept': 'application/json' }
+        }).catch(() => {});
+        setIsSubmitted(true);
+        form.reset();
+        setEmail('');
+        return;
+      }
+
+      // Fallback directly to Formspree so early access forms never break on Vercel preview/prod
       const response = await fetch('https://formspree.io/f/mnpvdvda', {
         method: 'POST',
         body: data,
@@ -64,7 +110,7 @@ export default function EarlyAccessModal({ isOpen, onClose, initialPlan = '' }) 
         form.reset();
         setEmail('');
       } else {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         setErrorMessage(errorData?.errors?.[0]?.message || 'Something went wrong. Please try again.');
       }
     } catch (err) {

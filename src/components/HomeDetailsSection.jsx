@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, ShieldCheck, Lock, Users, Award, ChevronDown } from 'lucide-react';
 import { MOTION_EASE, MOTION_VIEWPORT } from '../lib/motion';
@@ -118,7 +118,38 @@ const COMPARISON_ROWS = [
   { capability: 'Regression monitoring', manual: 'Manual', rating: 'Varies', securiq: 'Scheduled alerts + continuous roadmap' },
 ];
 
+const FAQ_TABS = [
+  {
+    id: 'plans',
+    label: 'Plans & Trials',
+    match: (q) => /trial|seed|scale|account|upgrade|notification/i.test(q),
+  },
+  {
+    id: 'aws',
+    label: 'AWS & Access',
+    match: (q) => /aws|monitor|credential|administrator|connection|azure|gcp|data|stopping/i.test(q),
+  },
+  {
+    id: 'security',
+    label: 'Security & Fixes',
+    match: (q) => /securiq|cspm|detected|fix|remediation|terraform|github|soc 2|replace/i.test(q),
+  },
+  {
+    id: 'all',
+    label: 'All',
+    match: () => true,
+  },
+];
+
 export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
+  const [faqTab, setFaqTab] = useState('plans');
+  const [showAllFaqs, setShowAllFaqs] = useState(false);
+
+  const activeTabDef = FAQ_TABS.find((t) => t.id === faqTab) || FAQ_TABS[0];
+  const filteredFaqs = HOME_FAQS.filter((item) => activeTabDef.match(item.question));
+  const visibleFaqs =
+    faqTab === 'all' && !showAllFaqs ? filteredFaqs.slice(0, 6) : filteredFaqs.slice(0, faqTab === 'all' ? filteredFaqs.length : 8);
+
   return (
     <div className="home-details-wrapper">
       {/* Seed Top 10 AWS Security Checks */}
@@ -247,12 +278,33 @@ export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
               Frequently Asked Questions
             </h2>
             <p className="home-details-subtitle">
-              Clear answers about read-only AWS access, Seed Top 10 checks, remediation guidance, and plans.
+              Quick answers by topic — pick a category below instead of scrolling a long list.
             </p>
           </div>
 
-          <div className="home-faq-list">
-            {HOME_FAQS.map((item) => (
+          <div className="home-faq-tabs" role="tablist" aria-label="FAQ categories">
+            {FAQ_TABS.map((tab) => {
+              const active = tab.id === faqTab;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setFaqTab(tab.id);
+                    setShowAllFaqs(false);
+                  }}
+                  className={`home-faq-tab ${active ? 'active' : ''}`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="home-faq-grid">
+            {visibleFaqs.map((item) => (
               <details key={item.question} className="home-faq-item">
                 <summary className="home-faq-question">
                   <span>{item.question}</span>
@@ -262,6 +314,18 @@ export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
               </details>
             ))}
           </div>
+
+          {faqTab === 'all' && filteredFaqs.length > 6 && (
+            <div className="home-faq-more">
+              <button
+                type="button"
+                className="home-faq-more-btn"
+                onClick={() => setShowAllFaqs((prev) => !prev)}
+              >
+                {showAllFaqs ? 'Show fewer questions' : `Show all ${filteredFaqs.length} questions`}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 

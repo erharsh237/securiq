@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { motion, MotionConfig, useScroll, useSpring } from 'framer-motion';
 import { initLenisSmoothScroll, smoothScrollToSelector, smoothScrollToTop } from './lib/smoothScroll';
 import { HelmetProvider, Helmet } from 'react-helmet-async';
@@ -134,47 +135,69 @@ function App() {
     window.localStorage.setItem('securiq-theme', theme);
   }, [theme]);
 
-  const handleToggleTheme = (event) => {
+  const handleToggleTheme = () => {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
     const root = document.documentElement;
+    const overlay = document.getElementById('ink-bleed-overlay');
+    const bgRect = document.getElementById('ink-bleed-bg-rect');
+    const maskRect = document.getElementById('ink-mask-rect');
+    const holeOuter = document.getElementById('ink-hole-outer');
+    const holeInner = document.getElementById('ink-hole-inner');
 
-    const x = event?.clientX ?? window.innerWidth - 160;
-    const y = event?.clientY ?? 36;
-    const maxRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
+    const applyTheme = () => {
+      root.classList.toggle('dark', nextTheme === 'dark');
+      root.setAttribute('data-theme', nextTheme);
+      window.localStorage.setItem('securiq-theme', nextTheme);
+      setTheme(nextTheme);
+    };
 
-    if (typeof document.startViewTransition === 'function') {
-      const transition = document.startViewTransition(() => {
-        root.classList.toggle('dark', nextTheme === 'dark');
-        root.setAttribute('data-theme', nextTheme);
-        setTheme(nextTheme);
-      });
-
-      transition.ready.then(() => {
-        root.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${maxRadius}px at ${x}px ${y}px)`,
-            ],
-          },
-          {
-            duration: 550,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            pseudoElement: '::view-transition-new(root)',
-          }
-        );
-      }).catch(() => {});
+    if (!overlay || !bgRect || !maskRect || !holeOuter || !holeInner) {
+      applyTheme();
       return;
     }
 
-    root.classList.add('theme-transitioning');
-    setTheme(nextTheme);
-    window.setTimeout(() => {
-      root.classList.remove('theme-transitioning');
-    }, 520);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const endR = Math.ceil(Math.hypot(w / 2, h / 2) * 1.45);
+    const oldBgColor = nextTheme === 'dark' ? '#f4f4f4' : '#090d16';
+
+    overlay.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    bgRect.setAttribute('width', String(w));
+    bgRect.setAttribute('height', String(h));
+    bgRect.setAttribute('fill', oldBgColor);
+    maskRect.setAttribute('width', String(w));
+    maskRect.setAttribute('height', String(h));
+
+    holeOuter.setAttribute('cx', String(w / 2));
+    holeOuter.setAttribute('cy', String(h / 2));
+    holeOuter.setAttribute('r', '0');
+    holeInner.setAttribute('cx', String(w / 2));
+    holeInner.setAttribute('cy', String(h / 2));
+    holeInner.setAttribute('r', '0');
+
+    // Show old-color mask first, then switch live theme underneath so content is NEVER hidden
+    overlay.style.display = 'block';
+    overlay.style.opacity = '1';
+    applyTheme();
+
+    const duration = 1500;
+    const startTime = performance.now();
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+    const tick = (now) => {
+      const p = Math.max(0, Math.min(1, (now - startTime) / duration));
+      const eased = easeOutCubic(p);
+      holeOuter.setAttribute('r', String(Math.round(eased * endR)));
+      holeInner.setAttribute('r', String(Math.round(Math.max(0, (eased - 0.1) / 0.9) * endR)));
+      if (p < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        overlay.style.display = 'none';
+        overlay.style.opacity = '0';
+      }
+    };
+
+    requestAnimationFrame(tick);
   };
 
   const { scrollYProgress } = useScroll();
@@ -379,6 +402,56 @@ function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      {/* Full-viewport SVG ink-bleed cutout reveal (live new theme + text always visible inside the expanding blob) */}
+      <svg
+        id="ink-bleed-overlay"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          width: '100vw',
+          height: '100vh',
+          pointerEvents: 'none',
+          zIndex: 999999,
+          display: 'none',
+          opacity: 0,
+        }}
+        aria-hidden="true"
+      >
+        <defs>
+          <filter id="ink-bleed-filter" x="-40%" y="-40%" width="180%" height="180%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.011"
+              numOctaves="4"
+              seed="7"
+              result="noise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="noise"
+              scale="190"
+              xChannelSelector="R"
+              yChannelSelector="G"
+              result="displaced"
+            />
+            <feGaussianBlur in="displaced" stdDeviation="8" />
+          </filter>
+          <mask id="ink-reveal-mask" maskUnits="userSpaceOnUse">
+            <rect id="ink-mask-rect" width="100%" height="100%" fill="white" />
+            <g filter="url(#ink-bleed-filter)">
+              <circle id="ink-hole-outer" cx="50%" cy="50%" r="0" fill="black" fillOpacity="0.65" />
+              <circle id="ink-hole-inner" cx="50%" cy="50%" r="0" fill="black" />
+            </g>
+          </mask>
+        </defs>
+        <rect
+          id="ink-bleed-bg-rect"
+          width="100%"
+          height="100%"
+          fill="#f4f4f4"
+          mask="url(#ink-reveal-mask)"
+        />
+      </svg>
       <HelmetProvider>
         <ErrorBoundary>
           <Helmet>

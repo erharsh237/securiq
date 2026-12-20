@@ -7,10 +7,15 @@ export default defineConfig({
       '@': path.resolve(__dirname, 'src'),
     },
   },
+  optimizeDeps: {
+    entries: ['index.html'],
+  },
   server: {
     port: 6001,
+    allowedHosts: ['testing-98349829348.securiq.co', '.securiq.co'],
   },
   build: {
+    sourcemap: false,
     rollupOptions: {
       output: {
         manualChunks(id) {
