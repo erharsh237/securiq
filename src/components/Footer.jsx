@@ -44,11 +44,6 @@ export default function Footer({
               0-100 AWS Securiq Score and 2-page buyer PDF in 3 minutes.
             </p>
           </div>
-
-          <button type="button" className="btn-footer-cta" onClick={onOpenModal}>
-            <span>Get Early Access</span>
-            <ArrowRight size={18} />
-          </button>
         </div>
       </div>
 

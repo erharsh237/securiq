@@ -311,7 +311,7 @@ export default function Login({
                 filter: theme === 'dark' ? 'invert(1) hue-rotate(180deg) brightness(1.08)' : 'none' 
               }} 
             />
-            {!isForgot && !isReset && (
+            {false && !isForgot && !isReset && (
               <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
                 <button
                   type="button"

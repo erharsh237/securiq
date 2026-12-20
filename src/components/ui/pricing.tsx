@@ -34,6 +34,7 @@ export interface PricingProps {
   isMonthly?: boolean;
   onIntervalChange?: (isMonthly: boolean) => void;
   onSelectPlan?: (plan: PricingPlan) => void;
+  renderPlanAction?: (plan: PricingPlan) => React.ReactNode;
   controlsRight?: React.ReactNode;
   savingsPct?: number;
 }
@@ -46,6 +47,7 @@ export function Pricing({
   isMonthly: controlledIsMonthly,
   onIntervalChange,
   onSelectPlan,
+  renderPlanAction,
   controlsRight,
   savingsPct = 20,
 }: PricingProps) {
@@ -91,10 +93,10 @@ export function Pricing({
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="text-center space-y-4 mb-10">
-        <h2 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+        <h2 className="text-4xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
           {title}
         </h2>
-        <p className="text-slate-600 text-lg whitespace-pre-line max-w-2xl mx-auto">
+        <p className="text-slate-600 dark:text-slate-400 text-lg whitespace-pre-line max-w-2xl mx-auto">
           {description}
         </p>
       </div>
@@ -107,9 +109,9 @@ export function Pricing({
             onCheckedChange={handleToggle}
             aria-label="Toggle annual billing"
           />
-          <span className="font-semibold text-slate-900 text-sm sm:text-base">
+          <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm sm:text-base">
             Annual billing{" "}
-            <span className="text-sky-600">(Save {savingsPct}%)</span>
+            <span className="text-sky-600 dark:text-sky-400">(Save {savingsPct}%)</span>
           </span>
         </div>
 
@@ -148,29 +150,31 @@ export function Pricing({
               opacity: { duration: 0.4 },
             }}
             className={cn(
-              "rounded-2xl border p-7 bg-white text-center lg:flex lg:flex-col lg:justify-between relative shadow-sm",
-              plan.isPopular ? "border-slate-900 border-2 shadow-lg" : "border-slate-200",
+              "rounded-2xl border p-7 bg-white dark:bg-slate-900/90 text-center lg:flex lg:flex-col lg:justify-between relative shadow-sm",
+              plan.isPopular
+                ? "border-slate-900 dark:border-slate-300 border-2 shadow-lg"
+                : "border-slate-200 dark:border-slate-800",
               "flex flex-col",
               plans.length > 2 && !plan.isPopular && "mt-5 md:mt-5",
               plans.length > 2 && (index === 0 || index === 2 ? "z-0" : "z-10")
             )}
           >
             {plan.isPopular && (
-              <div className="absolute top-0 right-0 bg-slate-900 py-1 px-3 rounded-bl-xl rounded-tr-xl flex items-center">
-                <Star className="text-white h-3.5 w-3.5 fill-current" />
-                <span className="text-white ml-1.5 text-xs font-semibold">
+              <div className="absolute top-0 right-0 bg-slate-900 dark:bg-white py-1 px-3 rounded-bl-xl rounded-tr-xl flex items-center">
+                <Star className="text-white dark:text-slate-950 h-3.5 w-3.5 fill-current" />
+                <span className="text-white dark:text-slate-950 ml-1.5 text-xs font-semibold">
                   Popular
                 </span>
               </div>
             )}
 
             <div className="flex-1 flex flex-col">
-              <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+              <p className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {plan.name}
               </p>
 
               <div className="mt-5 flex items-baseline justify-center gap-x-1.5">
-                <span className="text-5xl font-bold tracking-tight text-slate-900 tabular-nums">
+                <span className="text-5xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">
                   <NumberFlow
                     value={
                       isMonthly ? Number(plan.price) : Number(plan.yearlyPrice)
@@ -190,13 +194,13 @@ export function Pricing({
                   />
                 </span>
                 {plan.period !== "Next 3 months" && (
-                  <span className="text-sm font-semibold leading-6 tracking-wide text-slate-500">
+                  <span className="text-sm font-semibold leading-6 tracking-wide text-slate-500 dark:text-slate-400">
                     / {plan.period}
                   </span>
                 )}
               </div>
 
-              <p className="text-xs leading-5 text-slate-500 mt-1">
+              <p className="text-xs leading-5 text-slate-500 dark:text-slate-400 mt-1">
                 {isMonthly
                   ? "billed monthly"
                   : plan.annualTotal
@@ -204,35 +208,39 @@ export function Pricing({
                     : "billed annually"}
               </p>
 
-              <ul className="mt-6 gap-2.5 flex flex-col text-sm text-slate-700">
+              <ul className="mt-6 gap-2.5 flex flex-col text-sm text-slate-700 dark:text-slate-300">
                 {plan.features.map((feature, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
-                    <Check className="h-4 w-4 text-slate-900 mt-0.5 flex-shrink-0" />
+                    <Check className="h-4 w-4 text-slate-900 dark:text-emerald-400 mt-0.5 flex-shrink-0" />
                     <span className="text-left">{feature}</span>
                   </li>
                 ))}
               </ul>
 
-              <hr className="w-full my-5 border-slate-200" />
+              <hr className="w-full my-5 border-slate-200 dark:border-slate-800" />
 
-              <button
-                type="button"
-                onClick={() => onSelectPlan?.(plan)}
-                className={cn(
-                  buttonVariants({
-                    variant: "outline",
-                  }),
-                  "group relative w-full gap-2 overflow-hidden text-base font-semibold tracking-tight py-2.5 rounded-lg",
-                  "transform-gpu transition-all duration-300 ease-out hover:ring-2 hover:ring-slate-900 hover:ring-offset-1 hover:bg-slate-900 hover:text-white cursor-pointer",
-                  plan.isPopular
-                    ? "bg-slate-900 text-white border-slate-900"
-                    : "bg-white text-slate-900 border-slate-300"
-                )}
-              >
-                {plan.buttonText}
-              </button>
+              {renderPlanAction ? (
+                renderPlanAction(plan)
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSelectPlan?.(plan)}
+                  className={cn(
+                    buttonVariants({
+                      variant: "outline",
+                    }),
+                    "group relative w-full gap-2 overflow-hidden text-base font-semibold tracking-tight py-2.5 rounded-lg",
+                    "transform-gpu transition-all duration-300 ease-out hover:ring-2 hover:ring-slate-900 hover:ring-offset-1 hover:bg-slate-900 hover:text-white cursor-pointer",
+                    plan.isPopular
+                      ? "bg-slate-900 text-white border-slate-900"
+                      : "bg-white text-slate-900 border-slate-300"
+                  )}
+                >
+                  {plan.buttonText}
+                </button>
+              )}
 
-              <p className="mt-4 text-xs leading-5 text-slate-500">
+              <p className="mt-4 text-xs leading-5 text-slate-500 dark:text-slate-400">
                 {plan.description}
               </p>
             </div>

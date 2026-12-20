@@ -1,16 +1,20 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Activity,
   Award,
+  ChevronDown,
   Code2,
   Database,
   FileText,
   HardDrive,
   KeyRound,
+  Loader2,
   MessageSquare,
   Server,
   ShieldCheck,
 } from "lucide-react";
+import TrialActivatedModal from "./TrialActivatedModal";
+import { getAuthoritativePlanPrice, formatCurrencyAmount } from "../config/regionalPricing";
 import {
   RevopsPipelineHero,
   type PartnerLogo,
@@ -307,13 +311,119 @@ export default function SecuriqPipelineHero({
 }: {
   onOpenModal: () => void;
 }) {
+  const isDev = import.meta.env.DEV;
+  const [email, setEmail] = useState("");
+  const [plan, setPlan] = useState("seed");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [modalState, setModalState] = useState<{ open: boolean; planName: string; message?: string }>({
+    open: false,
+    planName: "Seed",
+  });
+
+  const seedUsd = getAuthoritativePlanPrice("seed", "USD", "monthly");
+  const scaleUsd = getAuthoritativePlanPrice("scale", "USD", "monthly");
+  const apiBase = (import.meta.env.VITE_API_URL || "http://localhost:6002").replace(/\/$/, "");
+
+  const handleActivate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setErrorMsg("Please enter a valid work email address.");
+      return;
+    }
+    if (plan !== "seed" && plan !== "scale") {
+      setErrorMsg("Please select either Seed or Scale.");
+      return;
+    }
+    if (submitting) return;
+    setSubmitting(true);
+    setErrorMsg("");
+    try {
+      const resp = await fetch(`${apiBase}/api/trials/activate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: normalizedEmail, plan, source: "hero" }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        setErrorMsg(data.error || "Could not activate your trial. Please try again.");
+        return;
+      }
+      setModalState({
+        open: true,
+        planName: data.planName || (plan === "scale" ? "Scale" : "Seed"),
+        message: data.message,
+      });
+      setEmail("");
+      setPlan("seed");
+    } catch {
+      setErrorMsg("Network error: could not reach the Securiq backend.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const devCtaSlot = isDev ? (
+    <div className="mx-auto w-full max-w-2xl px-2">
+      <form
+        onSubmit={handleActivate}
+        className="mx-auto flex w-full flex-col items-stretch gap-2 rounded-2xl border border-slate-200/90 bg-white p-2 shadow-sm transition-colors dark:border-slate-700/80 dark:bg-slate-900/90 sm:flex-row sm:items-center"
+      >
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Enter your work email"
+          required
+          className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400"
+        />
+        <div className="relative shrink-0">
+          <select
+            value={plan}
+            onChange={(e) => setPlan(e.target.value)}
+            required
+            aria-label="Select plan"
+            className="h-11 w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/70 pl-3.5 pr-9 text-sm font-medium text-slate-900 transition focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:focus:border-slate-400 sm:w-auto"
+          >
+            <option value="seed">
+              Seed ({formatCurrencyAmount(seedUsd?.displayPerMonth ?? 149, "USD")}/mo)
+            </option>
+            <option value="scale">
+              Scale ({formatCurrencyAmount(scaleUsd?.displayPerMonth ?? 399, "USD")}/mo)
+            </option>
+          </select>
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
+        >
+          {submitting ? <Loader2 size={15} className="animate-spin" /> : null}
+          <span>{submitting ? "Activating..." : "Start 7-Day Free Trial"}</span>
+        </button>
+      </form>
+      {errorMsg && (
+        <p className="mt-2 text-center text-xs font-medium text-rose-600 dark:text-rose-400">
+          {errorMsg}
+        </p>
+      )}
+    </div>
+  ) : undefined;
+
   return (
     <div className="pt-16">
       <RevopsPipelineHero
         brandName="Securiq"
         headline="Know What's Wrong With Your AWS. Before Attackers Do."
         subtitle="Discover cloud misconfigurations, detect emerging security risks, and protect your AWS infrastructure with actionable security intelligence."
-        ctaLabel={import.meta.env.PROD ? "Get early access" : "Start 7-Day Free Trial"}
+        ctaLabel={import.meta.env.PROD ? "Get early access" : "Click Here"}
+        ctaSlot={devCtaSlot}
         connectLabel="CloudFormation"
         syncLabel="Export"
         sources={SECURIQ_SOURCES}
@@ -325,6 +435,12 @@ export default function SecuriqPipelineHero({
         showPartnerStrip={true}
         animatePulses={true}
         onBookDemo={onOpenModal}
+      />
+      <TrialActivatedModal
+        isOpen={modalState.open}
+        onClose={() => setModalState((s) => ({ ...s, open: false }))}
+        planName={modalState.planName}
+        message={modalState.message}
       />
     </div>
   );

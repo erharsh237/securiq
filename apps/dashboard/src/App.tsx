@@ -55,7 +55,7 @@ function App() {
             <Routes>
               <Route path="/" element={<Navigate to="/login" replace />} />
               <Route path="/login" element={<Login mode="login" />} />
-              <Route path="/signup" element={<Login mode="signup" />} />
+              <Route path="/signup" element={<Navigate to="/login" replace />} />
               <Route path="/forgot-password" element={<Login mode="forgot" />} />
               <Route path="/reset-password" element={<Login mode="reset" />} />
               <Route path="/onboarding" element={<OnboardingPage />} />

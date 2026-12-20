@@ -343,3 +343,30 @@
     padding: 0 20px;
   }
 }
+
+
+/* Dark Theme Overrides */
+html.dark .pricing-page-wrapper {
+  background: #090d16;
+}
+
+html.dark .currency-label,
+html.dark .currency-globe-icon,
+html.dark .currency-detected-note {
+  color: #94a3b8;
+}
+
+html.dark .currency-select {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html.dark .pricing-announcement-box {
+  background: #111827;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+html.dark .announcement-text {
+  color: #cbd5e1;
+}

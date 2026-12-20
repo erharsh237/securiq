@@ -15,6 +15,7 @@ import monitoringRouter from './routes/monitoring';
 import organizationsRouter from './routes/organizations';
 import reportRouter from './routes/report';
 import scanRouter from './routes/scan';
+import trialsRouter from './routes/trials';
 import v1ApiRouter from './routes/v1Api';
 import webhooksRouter from './routes/webhooks';
 import websiteAuditRouter from './routes/websiteAudit';
@@ -75,6 +76,7 @@ export function createApp() {
   app.use('/api/scan', expensiveOpLimiter);
   app.use('/api/website-audit/scan', expensiveOpLimiter);
   app.use('/api/website-audit/free-scan', expensiveOpLimiter);
+  app.use('/api/trials/activate', expensiveOpLimiter);
 
   app.use('/api/account', accountRouter);
   app.use('/api/organizations', organizationsRouter);
@@ -91,6 +93,7 @@ export function createApp() {
   app.use('/api/website-audit', websiteAuditRouter);
   app.use('/api/api-keys', apiKeysRouter);
   app.use('/api/webhooks', webhooksRouter);
+  app.use('/api/trials', trialsRouter);
   app.use('/api/v1', v1ApiRouter);
 
   // Structured request duration & sanitized global error handler (never leaks stack traces)

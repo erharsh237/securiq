@@ -9,6 +9,15 @@ const router = Router();
 const createOrgSchema = z.object({
   name: z.string().trim().min(2).max(80),
   planTier: z.enum(['seed', 'scale']).default('seed'),
+  companyName: z.string().trim().max(120).optional(),
+  companyWebsite: z.string().trim().max(200).optional(),
+  industry: z.string().trim().max(80).optional(),
+  companySize: z.string().trim().max(40).optional(),
+});
+
+const onboardingUpdateSchema = z.object({
+  onboardingStep: z.number().int().min(1).max(4).optional(),
+  completed: z.boolean().optional(),
 });
 
 const startTrialSchema = z.object({
@@ -99,12 +108,17 @@ router.post('/', async (req: Request, res: Response) => {
       name: parsed.data.name,
       slug,
       plan_tier: parsed.data.planTier,
+      company_name: parsed.data.companyName || parsed.data.name,
+      company_website: parsed.data.companyWebsite || null,
+      industry: parsed.data.industry || null,
+      company_size: parsed.data.companySize || null,
+      onboarding_step: 3,
       trial_started_at: now.toISOString(),
       trial_ends_at: trialEndsAt.toISOString(),
       trial_status: 'active',
       subscription_status: 'trialing',
     })
-    .select('id, name, slug, plan_tier, trial_started_at, trial_ends_at, trial_status, subscription_status, created_at')
+    .select('id, name, slug, plan_tier, onboarding_step, onboarding_completed_at, trial_started_at, trial_ends_at, trial_status, subscription_status, created_at')
     .single();
 
   if (orgError || !org) {
@@ -374,6 +388,37 @@ router.put('/notification-preferences', requireAuth, requireOrgAdmin, async (req
     return res.status(500).json({ error: 'Failed to save notification preferences.' });
   }
   return res.json({ preferences: data });
+});
+
+/**
+ * PATCH /api/organizations/onboarding
+ * Persists onboarding progress and marks onboarding complete once finished.
+ */
+router.patch('/onboarding', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const parsed = onboardingUpdateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Invalid onboarding update payload.' });
+  }
+  const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (typeof parsed.data.onboardingStep === 'number') {
+    updates.onboarding_step = parsed.data.onboardingStep;
+  }
+  if (parsed.data.completed) {
+    updates.onboarding_step = 4;
+    updates.onboarding_completed_at = new Date().toISOString();
+  }
+  const admin = getSupabaseAdmin();
+  const { data, error } = await admin
+    .from('organizations')
+    .update(updates)
+    .eq('id', req.auth!.orgId)
+    .select('id, onboarding_step, onboarding_completed_at')
+    .single();
+
+  if (error || !data) {
+    return res.status(500).json({ error: 'Failed to save onboarding progress.' });
+  }
+  return res.json({ onboarding: data });
 });
 
 export default router;

@@ -427,9 +427,15 @@ export default function Header({
           <button
             type="button"
             className="btn-solid-dark"
-            onClick={() => handleAction(onOpenModal)}
+            onClick={(e) => {
+              if (import.meta.env.DEV) {
+                handleNavClick(e, 'home', '#pricing');
+              } else {
+                handleAction(onOpenModal);
+              }
+            }}
           >
-            Get Early Access
+            {import.meta.env.DEV ? 'Get Started' : 'Get early access'}
           </button>
         </div>
 

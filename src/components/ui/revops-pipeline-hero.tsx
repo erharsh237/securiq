@@ -110,6 +110,7 @@ export interface RevopsPipelineHeroProps {
   subtitle?: string;
   /** Primary hero action button label. */
   ctaLabel?: string;
+  ctaSlot?: React.ReactNode;
   /** Primary hero action button destination URL. */
   ctaHref?: string;
   /** Text inside the left pipeline connector pill. */
@@ -993,6 +994,7 @@ export function RevopsPipelineHero({
   headline = "Data pipelines built for RevOps",
   subtitle = "Connect sources, query live accounts, and sync updates to every tool.",
   ctaLabel = "Book a demo",
+  ctaSlot,
   ctaHref = TWENTY_FIRST_REFERRAL_URL,
   connectLabel = "Connect",
   syncLabel = "Sync",
@@ -1273,15 +1275,19 @@ export function RevopsPipelineHero({
             transition={{ duration: 0.45, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className="mt-6 flex items-center justify-center"
           >
-            <a
-              href={ctaHref}
-              target={isExternalHref(ctaHref) ? "_blank" : undefined}
-              rel={isExternalHref(ctaHref) ? "noopener noreferrer" : undefined}
-              onClick={handleDemoAction}
-              className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-xs font-medium text-primary-foreground shadow-sm transition-all duration-200 hover:bg-primary/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-sm"
-            >
-              {ctaLabel}
-            </a>
+            {ctaSlot ? (
+              ctaSlot
+            ) : (
+              <a
+                href={ctaHref}
+                target={isExternalHref(ctaHref) ? "_blank" : undefined}
+                rel={isExternalHref(ctaHref) ? "noopener noreferrer" : undefined}
+                onClick={handleDemoAction}
+                className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-xs font-medium text-primary-foreground shadow-sm transition-all duration-200 hover:bg-primary/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-sm"
+              >
+                {ctaLabel}
+              </a>
+            )}
           </motion.div>
         </div>
 

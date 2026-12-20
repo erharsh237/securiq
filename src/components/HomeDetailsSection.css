@@ -275,3 +275,75 @@
     padding: 52px 20px 64px;
   }
 }
+
+
+/* Dark Theme Overrides */
+html.dark .home-details-wrapper,
+html.dark .home-details-section {
+  background: #090d16;
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+html.dark .home-details-section.home-details-alt,
+html.dark .home-final-cta-section {
+  background: #0c1220;
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+html.dark .home-details-title,
+html.dark .seed-check-id,
+html.dark .seed-check-title,
+html.dark .home-pillar-card h3,
+html.dark .home-faq-question,
+html.dark .home-final-cta-title,
+html.dark .home-final-cta-link {
+  color: #f8fafc;
+}
+
+html.dark .home-details-subtitle,
+html.dark .seed-check-desc,
+html.dark .home-pillar-card p,
+html.dark .home-faq-answer,
+html.dark .home-final-cta-sub,
+html.dark .seed-check-sev {
+  color: #94a3b8;
+}
+
+html.dark .seed-check-card,
+html.dark .home-pillar-card,
+html.dark .home-faq-item {
+  background: #111827;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+html.dark .home-pillar-icon {
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+}
+
+html.dark .home-final-cta-btn {
+  background: #f8fafc;
+  color: #090d16;
+}
+
+html.dark .home-final-cta-btn:hover {
+  background: #e2e8f0;
+}
+
+html.dark .home-details-section table {
+  color: #cbd5e1;
+}
+
+html.dark .home-details-section table thead tr {
+  background: #111827 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html.dark .home-details-section table th {
+  color: #f8fafc !important;
+}
+
+html.dark .home-details-section table td {
+  color: #cbd5e1 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.07) !important;
+}

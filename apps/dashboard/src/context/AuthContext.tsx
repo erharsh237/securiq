@@ -22,7 +22,11 @@ interface AuthContextValue {
   activeOrg: OrganizationSummary | null;
   selectOrg: (orgId: string) => void;
   refreshOrganizations: () => Promise<void>;
-  createOrganization: (name: string, planTier?: 'seed' | 'scale') => Promise<OrganizationSummary>;
+  createOrganization: (
+    name: string,
+    planTier?: 'seed' | 'scale',
+    meta?: { companyName?: string; companyWebsite?: string; industry?: string; companySize?: string }
+  ) => Promise<OrganizationSummary>;
   signInWithOAuth: (provider: 'google' | 'github') => Promise<void>;
   signOut: () => Promise<void>;
   supabaseConfigured: boolean;
@@ -121,7 +125,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const createOrganization = async (name: string, planTier: 'seed' | 'scale' = 'seed') => {
+  const createOrganization = async (
+    name: string,
+    planTier: 'seed' | 'scale' = 'seed',
+    meta?: { companyName?: string; companyWebsite?: string; industry?: string; companySize?: string }
+  ) => {
     const resp = await apiRequest<{
       organization: {
         id: string;
@@ -135,7 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }>('/api/organizations', {
       method: 'POST',
       token: session?.access_token,
-      body: { name, planTier },
+      body: { name, planTier, ...(meta || {}) },
     });
     const created: OrganizationSummary = { ...resp.organization, role: 'owner' };
     setOrganizations((prev) => [...prev, created]);
