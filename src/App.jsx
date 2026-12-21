@@ -46,6 +46,7 @@ import ContactModal from './components/ContactModal';
 import SecurityTeamModal from './components/SecurityTeamModal';
 import FeatureDetailModal from './components/FeatureDetailModal';
 import SignInNoticeModal from './components/SignInNoticeModal';
+import { CookieConsent } from './components/CookieConsent';
 
 import { ErrorBoundary } from './components/ui-states/ErrorBoundary';
 import NoInternetBanner from './components/ui-states/NoInternetBanner';
@@ -616,6 +617,7 @@ function App() {
               onClose={() => setIsSignInModalOpen(false)}
               onOpenEarlyAccess={() => setIsModalOpen(true)}
             />
+            <CookieConsent onNavigate={handleNavigate} />
           </div>
         </ErrorBoundary>
       </HelmetProvider>

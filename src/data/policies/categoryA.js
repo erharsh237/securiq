@@ -28,7 +28,7 @@ export const CATEGORY_A_POLICIES = [
     sections: [
       {
         heading: '1. Information We Collect',
-        body: 'On the current public website (securiq.co), we collect only information you voluntarily submit through our Early Access, Contact Us, and Security Team forms (full name, business email, company name, subject, and message), plus local browser preferences (theme selection and cookie consent state) stored in localStorage. In production builds on securiq.co, consent-gated Google Analytics 4 (G-7WK5E5YY8B, with IP anonymization enabled) collects aggregate usage metrics only after you click Accept. For the Securiq platform (v1.0), authorized customer workspaces process account metadata, AWS RoleArn, server-generated ExternalId, JSONB cloud configuration snapshots, and Seed Top 10 scan findings. Securiq never collects static AWS IAM access keys.',
+        body: 'On the current public website (securiq.co), we collect only information you voluntarily submit through our Early Access, Contact Us, and Security Team forms (full name, business email, company name, subject, and message), plus local browser preferences (theme selection and cookie consent state) stored in localStorage. In production builds on securiq.co, consent-gated Google Analytics 4 (G-1ELY8PMZ3M, with IP anonymization enabled) collects aggregate usage metrics only after you click Accept. For the Securiq platform (v1.0), authorized customer workspaces process account metadata, AWS RoleArn, server-generated ExternalId, JSONB cloud configuration snapshots, and Seed Top 10 scan findings. Securiq never collects static AWS IAM access keys.',
       },
       {
         heading: '2. Purposes & Legal Grounds',
@@ -113,7 +113,7 @@ export const CATEGORY_A_POLICIES = [
       },
       {
         heading: '2. Analytics Cookies (Consent-Gated Only)',
-        body: 'Google Analytics 4 (Measurement ID: G-7WK5E5YY8B) is configured in src/lib/analytics.ts with IP anonymization enabled. It loads ONLY in Vercel production environments AND ONLY after explicit user consent. On local development, preview builds, or when declined, GA4 does not load and sets no _ga cookies.',
+        body: 'Google Analytics 4 (Measurement ID: G-1ELY8PMZ3M) is configured in src/lib/analytics.ts with IP anonymization enabled. It loads ONLY in Vercel production environments AND ONLY after explicit user consent. On local development, preview builds, or when declined, GA4 does not load and sets no _ga cookies.',
       },
       {
         heading: '3. Advertising & Third-Party Cookies',
@@ -121,7 +121,7 @@ export const CATEGORY_A_POLICIES = [
       },
       {
         heading: '4. Managing & Withdrawing Consent',
-        body: 'You may decline analytics cookies via the consent banner, clear site data in your browser settings, or block cookies globally. Withdrawing consent clears _ga cookies and sets window["ga-disable-G-7WK5E5YY8B"] = true.',
+        body: 'You may decline analytics cookies via the consent banner, clear site data in your browser settings, or block cookies globally. Withdrawing consent clears _ga cookies and sets window["ga-disable-G-1ELY8PMZ3M"] = true.',
       },
     ],
     responsibilities: 'Engineering verifies before every release that no non-essential script loads prior to consent.',
