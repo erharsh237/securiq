@@ -4,14 +4,11 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Building2,
   Check,
   CheckCircle2,
   Cloud,
   Copy,
   ExternalLink,
-  KeyRound,
-  LayoutDashboard,
 } from 'lucide-react';
 import { z } from 'zod';
 import { apiRequest, ApiError, getSupabaseClient } from '../api/client';
@@ -277,114 +274,288 @@ export default function OnboardingPage() {
 
   if (loading) {
     return (
-      <div className="sq-page-shell">
-        <p className="sq-muted" style={{ padding: '2rem' }}>Loading onboarding...</p>
+      <div style={{ minHeight: '100vh', background: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: '0.875rem', fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
+        Loading…
       </div>
     );
   }
 
   const effectivePlan = activeOrg?.plan_tier === 'scale' ? 'scale' : selectedPlan;
 
-  return (
-    <div className="sq-page-shell" style={{ display: 'block', padding: '2rem 1.25rem' }}>
-      <div style={{ maxWidth: '820px', margin: '0 auto' }}>
-        <div className="sq-page-head-row" style={{ marginBottom: '1.5rem' }}>
-          <img
-            src="/logo.png"
-            alt="SECURIQ"
-            height={28}
-            style={{ display: 'block', filter: 'invert(1) hue-rotate(180deg) brightness(1.08)' }}
-          />
-          <button type="button" className="sq-btn-ghost" onClick={signOut}>
-            Sign Out
-          </button>
-        </div>
+  const s = {
+    page: {
+      minHeight: '100vh',
+      background: '#ffffff',
+      color: '#111827',
+      fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      WebkitFontSmoothing: 'antialiased' as const,
+      display: 'flex',
+      flexDirection: 'column' as const,
+    },
+    topbar: {
+      width: '100%',
+      maxWidth: '960px',
+      margin: '0 auto',
+      padding: '1.5rem 1.5rem',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    wordmark: {
+      fontSize: '15px',
+      fontWeight: 800,
+      letterSpacing: '0.06em',
+      color: '#0a0a0a',
+    },
+    signOutBtn: {
+      background: 'transparent',
+      border: 'none',
+      color: '#6b7280',
+      fontSize: '0.8125rem',
+      fontWeight: 500,
+      cursor: 'pointer',
+      padding: '0.35rem 0.5rem',
+      borderRadius: '6px',
+    },
+    main: {
+      width: '100%',
+      maxWidth: '460px',
+      margin: '0 auto',
+      padding: '2.5rem 1.5rem 4rem',
+      flex: 1,
+    },
+    progressMeta: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      fontSize: '0.75rem',
+      color: '#6b7280',
+      marginBottom: '0.55rem',
+      fontWeight: 500,
+    },
+    progressTrack: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(4, 1fr)',
+      gap: '6px',
+      marginBottom: '2.25rem',
+    },
+    h1: {
+      margin: '0 0 0.5rem',
+      fontSize: '1.5rem',
+      fontWeight: 600,
+      letterSpacing: '-0.025em',
+      lineHeight: 1.25,
+      color: '#111827',
+    },
+    subtitle: {
+      margin: '0 0 1.75rem',
+      fontSize: '0.9rem',
+      lineHeight: 1.55,
+      color: '#4b5563',
+    },
+    form: {
+      display: 'flex',
+      flexDirection: 'column' as const,
+      gap: '1.1rem',
+    },
+    label: {
+      display: 'block',
+      fontSize: '0.8125rem',
+      fontWeight: 500,
+      color: '#374151',
+      marginBottom: '0.375rem',
+    },
+    input: {
+      width: '100%',
+      boxSizing: 'border-box' as const,
+      padding: '0.625rem 0.75rem',
+      fontSize: '0.875rem',
+      color: '#111827',
+      background: '#ffffff',
+      border: '1px solid #d1d5db',
+      borderRadius: '8px',
+      outline: 'none',
+    },
+    inputDisabled: {
+      width: '100%',
+      boxSizing: 'border-box' as const,
+      padding: '0.625rem 0.75rem',
+      fontSize: '0.875rem',
+      color: '#6b7280',
+      background: '#f9fafb',
+      border: '1px solid #e5e7eb',
+      borderRadius: '8px',
+      cursor: 'not-allowed',
+    },
+    btnPrimary: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '0.45rem',
+      padding: '0.7rem 1.25rem',
+      fontSize: '0.875rem',
+      fontWeight: 500,
+      color: '#ffffff',
+      background: '#111827',
+      border: '1px solid #111827',
+      borderRadius: '8px',
+      cursor: 'pointer',
+      textDecoration: 'none',
+    },
+    btnSecondary: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '0.4rem',
+      padding: '0.65rem 1rem',
+      fontSize: '0.875rem',
+      fontWeight: 500,
+      color: '#374151',
+      background: '#ffffff',
+      border: '1px solid #d1d5db',
+      borderRadius: '8px',
+      cursor: 'pointer',
+      textDecoration: 'none',
+    },
+    alertErr: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '0.5rem',
+      padding: '0.7rem 0.875rem',
+      borderRadius: '8px',
+      background: '#fef2f2',
+      border: '1px solid #fecaca',
+      color: '#b91c1c',
+      fontSize: '0.8125rem',
+      marginBottom: '1.25rem',
+    },
+    alertOk: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '0.5rem',
+      padding: '0.7rem 0.875rem',
+      borderRadius: '8px',
+      background: '#f9fafb',
+      border: '1px solid #e5e7eb',
+      color: '#111827',
+      fontSize: '0.8125rem',
+      marginBottom: '1.25rem',
+    },
+    row2: {
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      gap: '0.75rem',
+    },
+    extBox: {
+      padding: '0.9rem 1rem',
+      background: '#f9fafb',
+      border: '1px solid #e5e7eb',
+      borderRadius: '10px',
+      marginBottom: '1.25rem',
+    },
+    mono: {
+      fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+      fontSize: '0.8125rem',
+    },
+  };
 
-        {/* 4-Step Progress Bar */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem', marginBottom: '1.75rem' }}>
+  return (
+    <div style={s.page}>
+      <header style={s.topbar}>
+        <span style={s.wordmark}>SECURIQ.</span>
+        <button type="button" style={s.signOutBtn} onClick={signOut}>
+          Sign out
+        </button>
+      </header>
+
+      <main style={s.main}>
+        {/* Minimal 4-segment progress bar */}
+        <div style={s.progressMeta}>
+          <span>{STEP_LABELS[step - 1]}</span>
+          <span>Step {step} of 4</span>
+        </div>
+        <div style={s.progressTrack} aria-label="Onboarding progress">
           {STEP_LABELS.map((label, idx) => {
             const num = idx + 1;
-            const isActive = num === step;
-            const isDone = num < step;
+            const filled = num <= step;
             return (
               <div
                 key={label}
                 style={{
-                  padding: '0.65rem 0.75rem',
-                  borderRadius: '10px',
-                  border: `1px solid ${isActive ? '#f97316' : isDone ? 'rgba(16,185,129,0.45)' : 'rgba(255,255,255,0.08)'}`,
-                  background: isActive ? 'rgba(249,115,22,0.1)' : '#111114',
+                  height: '3px',
+                  borderRadius: '999px',
+                  background: filled ? '#111827' : '#e5e7eb',
+                  transition: 'background 200ms ease',
                 }}
-              >
-                <div style={{ fontSize: '0.72rem', color: isDone ? '#34d399' : isActive ? '#fb923c' : '#71717a', fontWeight: 700 }}>
-                  STEP {num} OF 4
-                </div>
-                <div style={{ fontSize: '0.82rem', color: isActive || isDone ? '#fafafa' : '#a1a1aa', fontWeight: 600, marginTop: '0.15rem' }}>
-                  {label}
-                </div>
-              </div>
+              />
             );
           })}
         </div>
 
         {error && (
-          <div className="sq-alert sq-alert-error" style={{ marginBottom: '1rem' }}>
-            <AlertCircle size={16} />
+          <div style={s.alertErr} role="alert">
+            <AlertCircle size={15} />
             <span>{error}</span>
           </div>
         )}
         {success && (
-          <div className="sq-alert sq-alert-success" style={{ marginBottom: '1rem' }}>
-            <CheckCircle2 size={16} />
+          <div style={s.alertOk} role="status">
+            <CheckCircle2 size={15} />
             <span>{success}</span>
           </div>
         )}
 
         {/* STEP 1: Profile & Password */}
         {step === 1 && (
-          <section className="sq-card">
-            <h2><KeyRound size={18} /> Step 1: User Profile &amp; Password</h2>
-            <p className="sq-muted" style={{ marginBottom: '1rem' }}>
-              Confirm your name and replace your one-time temporary password with a permanent password.
+          <section>
+            <h1 style={s.h1}>Set up your account</h1>
+            <p style={s.subtitle}>
+              Confirm your name and replace your temporary password with a permanent one.
             </p>
-            <form onSubmit={handleStep1Submit} className="sq-form-stack">
+            <form onSubmit={handleStep1Submit} style={s.form}>
               <div>
-                <label className="sq-label">Registered Email (read-only)</label>
-                <input type="email" className="sq-input" value={user?.email || ''} disabled />
+                <label style={s.label}>Email</label>
+                <input type="email" style={s.inputDisabled} value={user?.email || ''} disabled />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div style={s.row2}>
                 <div>
-                  <label className="sq-label">First Name</label>
-                  <input type="text" className="sq-input" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+                  <label style={s.label}>First name</label>
+                  <input type="text" style={s.input} value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
                 </div>
                 <div>
-                  <label className="sq-label">Last Name</label>
-                  <input type="text" className="sq-input" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
+                  <label style={s.label}>Last name</label>
+                  <input type="text" style={s.input} value={lastName} onChange={(e) => setLastName(e.target.value)} required />
                 </div>
               </div>
               <div>
-                <label className="sq-label">New Password {mustChangePassword ? '(required)' : '(optional)'}</label>
+                <label style={s.label}>
+                  New password{!mustChangePassword ? ' (optional)' : ''}
+                </label>
                 <input
                   type="password"
-                  className="sq-input"
-                  placeholder="Min 8 chars, 1 uppercase, 1 number, 1 symbol"
+                  style={s.input}
+                  placeholder="Min 8 chars, uppercase, number, symbol"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required={mustChangePassword}
                 />
               </div>
               <div>
-                <label className="sq-label">Confirm Password</label>
+                <label style={s.label}>Confirm password</label>
                 <input
                   type="password"
-                  className="sq-input"
+                  style={s.input}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required={mustChangePassword || newPassword.length > 0}
                 />
               </div>
-              <button type="submit" className="sq-btn-primary" disabled={savingProfile}>
-                <span>{savingProfile ? 'Saving...' : 'Continue to Workspace'}</span>
+              <button
+                type="submit"
+                style={{ ...s.btnPrimary, width: '100%', marginTop: '0.5rem', opacity: savingProfile ? 0.7 : 1 }}
+                disabled={savingProfile}
+              >
+                <span>{savingProfile ? 'Saving…' : 'Continue'}</span>
                 <ArrowRight size={15} />
               </button>
             </form>
@@ -393,34 +564,34 @@ export default function OnboardingPage() {
 
         {/* STEP 2: Workspace Creation */}
         {step === 2 && (
-          <section className="sq-card">
-            <h2><Building2 size={18} /> Step 2: Workspace Creation</h2>
-            <p className="sq-muted" style={{ marginBottom: '1rem' }}>
-              Create your isolated Securiq workspace linked to your 7-day free trial.
+          <section>
+            <h1 style={s.h1}>Create your workspace</h1>
+            <p style={s.subtitle}>
+              Set up your isolated Securiq workspace for your 7-day free trial.
             </p>
-            <form onSubmit={handleStep2Submit} className="sq-form-stack">
+            <form onSubmit={handleStep2Submit} style={s.form}>
               <div>
-                <label className="sq-label">Workspace Name</label>
-                <input type="text" className="sq-input" placeholder="e.g. Acme Production" value={workspaceName} onChange={(e) => setWorkspaceName(e.target.value)} required />
+                <label style={s.label}>Workspace name</label>
+                <input type="text" style={s.input} placeholder="e.g. Acme Production" value={workspaceName} onChange={(e) => setWorkspaceName(e.target.value)} required />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div style={s.row2}>
                 <div>
-                  <label className="sq-label">Company Name</label>
-                  <input type="text" className="sq-input" placeholder="e.g. Acme Inc." value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                  <label style={s.label}>Company name</label>
+                  <input type="text" style={s.input} placeholder="e.g. Acme Inc." value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
                 </div>
                 <div>
-                  <label className="sq-label">Company Website (optional)</label>
-                  <input type="url" className="sq-input" placeholder="https://acme.com" value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} />
+                  <label style={s.label}>Website (optional)</label>
+                  <input type="url" style={s.input} placeholder="https://acme.com" value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} />
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div style={s.row2}>
                 <div>
-                  <label className="sq-label">Industry (optional)</label>
-                  <input type="text" className="sq-input" placeholder="e.g. SaaS, Fintech" value={industry} onChange={(e) => setIndustry(e.target.value)} />
+                  <label style={s.label}>Industry (optional)</label>
+                  <input type="text" style={s.input} placeholder="e.g. SaaS, Fintech" value={industry} onChange={(e) => setIndustry(e.target.value)} />
                 </div>
                 <div>
-                  <label className="sq-label">Company Size (optional)</label>
-                  <select className="sq-input" value={companySize} onChange={(e) => setCompanySize(e.target.value)}>
+                  <label style={s.label}>Company size</label>
+                  <select style={s.input} value={companySize} onChange={(e) => setCompanySize(e.target.value)}>
                     <option value="2-10">2–10 employees</option>
                     <option value="11-50">11–50 employees</option>
                     <option value="51-200">51–200 employees</option>
@@ -430,23 +601,35 @@ export default function OnboardingPage() {
               </div>
               {!activeOrg && (
                 <div>
-                  <label className="sq-label">Selected 7-Day Trial Plan</label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginTop: '0.35rem' }}>
-                    <button type="button" className={selectedPlan === 'seed' ? 'sq-btn-primary' : 'sq-btn-ghost'} onClick={() => setSelectedPlan('seed')}>
-                      Seed ($149/mo · 3 AWS)
+                  <label style={s.label}>Trial plan</label>
+                  <div style={s.row2}>
+                    <button
+                      type="button"
+                      style={selectedPlan === 'seed' ? s.btnPrimary : s.btnSecondary}
+                      onClick={() => setSelectedPlan('seed')}
+                    >
+                      Seed · $149/mo
                     </button>
-                    <button type="button" className={selectedPlan === 'scale' ? 'sq-btn-primary' : 'sq-btn-ghost'} onClick={() => setSelectedPlan('scale')}>
-                      Scale ($399/mo · 5 AWS)
+                    <button
+                      type="button"
+                      style={selectedPlan === 'scale' ? s.btnPrimary : s.btnSecondary}
+                      onClick={() => setSelectedPlan('scale')}
+                    >
+                      Scale · $399/mo
                     </button>
                   </div>
                 </div>
               )}
-              <div className="sq-row" style={{ gap: '0.75rem' }}>
-                <button type="button" className="sq-btn-ghost" onClick={() => persistStep(1)}>
-                  <ArrowLeft size={15} /> Back
+              <div style={{ display: 'flex', gap: '0.625rem', marginTop: '0.5rem' }}>
+                <button type="button" style={s.btnSecondary} onClick={() => persistStep(1)}>
+                  <ArrowLeft size={14} /> Back
                 </button>
-                <button type="submit" className="sq-btn-primary" disabled={creatingWorkspace}>
-                  <span>{creatingWorkspace ? 'Creating...' : 'Continue to AWS Setup'}</span>
+                <button
+                  type="submit"
+                  style={{ ...s.btnPrimary, flex: 1, opacity: creatingWorkspace ? 0.7 : 1 }}
+                  disabled={creatingWorkspace}
+                >
+                  <span>{creatingWorkspace ? 'Creating…' : 'Continue'}</span>
                   <ArrowRight size={15} />
                 </button>
               </div>
@@ -456,106 +639,116 @@ export default function OnboardingPage() {
 
         {/* STEP 3: AWS Account Setup */}
         {step === 3 && (
-          <section className="sq-card">
-            <h2><Cloud size={18} /> Step 3: AWS Account Setup (Read-Only)</h2>
-            <p className="sq-muted" style={{ marginBottom: '1rem' }}>
-              Securiq uses read-only AWS IAM roles via CloudFormation (SecurityAudit + ViewOnlyAccess) with a server-locked ExternalId. No static access keys are ever requested.
-              Your <strong>{effectivePlan.toUpperCase()}</strong> plan supports up to <strong>{effectivePlan === 'scale' ? 5 : 3}</strong> AWS accounts.
+          <section>
+            <h1 style={s.h1}>Connect AWS (read-only)</h1>
+            <p style={s.subtitle}>
+              Use CloudFormation to grant read-only IAM access with a locked ExternalId. No static keys are requested. Your <strong>{effectivePlan === 'scale' ? 'Scale' : 'Seed'}</strong> plan supports up to {effectivePlan === 'scale' ? 5 : 3} accounts.
             </p>
             {onboarding && (
-              <div className="sq-ext-box" style={{ marginBottom: '1rem' }}>
-                <span className="sq-label">Server-Generated ExternalId</span>
-                <div className="sq-ext-row">
-                  <code className="sq-mono">{onboarding.externalId}</code>
-                  <button type="button" className="sq-copy-btn" onClick={handleCopyExternalId}>
-                    {copiedId ? <Check size={14} /> : <Copy size={14} />}
+              <div style={s.extBox}>
+                <span style={{ ...s.label, fontSize: '0.75rem', color: '#6b7280' }}>ExternalId</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                  <code style={{ ...s.mono, color: '#111827', overflowWrap: 'anywhere' }}>{onboarding.externalId}</code>
+                  <button type="button" style={{ ...s.btnSecondary, padding: '0.35rem 0.65rem', fontSize: '0.75rem' }} onClick={handleCopyExternalId}>
+                    {copiedId ? <Check size={13} /> : <Copy size={13} />}
                     <span>{copiedId ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
-                <a href={onboarding.quickCreateUrl} target="_blank" rel="noopener noreferrer" className="sq-btn-ghost" style={{ marginTop: '0.75rem' }}>
-                  <Cloud size={15} />
-                  <span>Launch CloudFormation Stack in AWS</span>
-                  <ExternalLink size={14} />
+                <a
+                  href={onboarding.quickCreateUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ ...s.btnSecondary, width: '100%', marginTop: '0.75rem', boxSizing: 'border-box' }}
+                >
+                  <Cloud size={14} />
+                  <span>Launch CloudFormation stack</span>
+                  <ExternalLink size={13} />
                 </a>
               </div>
             )}
-            <form onSubmit={handleConnectAws} className="sq-form-stack">
+            <form onSubmit={handleConnectAws} style={s.form}>
               <div>
-                <label className="sq-label">Account Alias</label>
-                <input type="text" className="sq-input" value={alias} onChange={(e) => setAlias(e.target.value)} required />
+                <label style={s.label}>Account alias</label>
+                <input type="text" style={s.input} value={alias} onChange={(e) => setAlias(e.target.value)} required />
               </div>
               <div>
-                <label className="sq-label">IAM Role ARN</label>
+                <label style={s.label}>IAM Role ARN</label>
                 <input
                   type="text"
-                  className="sq-input sq-mono"
+                  style={{ ...s.input, ...s.mono }}
                   placeholder="arn:aws:iam::123456789012:role/SecuriqReadOnlyRole"
                   value={roleArn}
                   onChange={(e) => setRoleArn(e.target.value)}
                   required
                 />
               </div>
-              <div className="sq-row" style={{ gap: '0.75rem', flexWrap: 'wrap' }}>
-                <button type="button" className="sq-btn-ghost" onClick={() => persistStep(2)}>
-                  <ArrowLeft size={15} /> Back
+              <div style={{ display: 'flex', gap: '0.625rem', marginTop: '0.5rem' }}>
+                <button type="button" style={s.btnSecondary} onClick={() => persistStep(2)}>
+                  <ArrowLeft size={14} /> Back
                 </button>
-                <button type="submit" className="sq-btn-primary" disabled={submittingAws}>
-                  <span>{submittingAws ? 'Validating Role...' : 'Validate & Connect AWS'}</span>
+                <button
+                  type="submit"
+                  style={{ ...s.btnPrimary, flex: 1, opacity: submittingAws ? 0.7 : 1 }}
+                  disabled={submittingAws}
+                >
+                  <span>{submittingAws ? 'Validating…' : 'Validate & connect'}</span>
                   <ArrowRight size={15} />
                 </button>
-                <button type="button" className="sq-btn-ghost" onClick={() => persistStep(4)}>
-                  Skip (pending connection)
-                </button>
               </div>
+              <button
+                type="button"
+                onClick={() => persistStep(4)}
+                style={{ background: 'transparent', border: 'none', color: '#6b7280', fontSize: '0.8125rem', cursor: 'pointer', padding: '0.25rem', alignSelf: 'center' }}
+              >
+                Skip for now
+              </button>
             </form>
           </section>
         )}
 
         {/* STEP 4: Final Dashboard Summary */}
         {step === 4 && (
-          <section className="sq-card">
-            <h2><LayoutDashboard size={18} /> Step 4: You&apos;re Ready</h2>
-            <p className="sq-muted" style={{ marginBottom: '1rem' }}>
-              Workspace: <strong>{activeOrg?.name || workspaceName || 'Securiq Workspace'}</strong> · Plan:{' '}
-              <strong>{effectivePlan.toUpperCase()} (7-Day Free Trial)</strong>
+          <section>
+            <h1 style={s.h1}>You&rsquo;re ready</h1>
+            <p style={s.subtitle}>
+              Workspace <strong>{activeOrg?.name || workspaceName || 'Securiq Workspace'}</strong> is set up on the <strong>{effectivePlan === 'scale' ? 'Scale' : 'Seed'}</strong> 7-day free trial.
             </p>
-            <div className="sq-alert sq-alert-success" style={{ marginBottom: '1rem' }}>
-              <CheckCircle2 size={16} />
-              <span>
+            <div style={s.extBox}>
+              <div style={{ fontSize: '0.8125rem', color: '#374151', marginBottom: '0.75rem', fontWeight: 500 }}>
                 {awsConnected
-                  ? 'AWS account connected and initial assessment initiated.'
-                  : 'AWS connection is pending — you can connect your AWS account anytime from the dashboard.'}
-              </span>
+                  ? 'AWS account connected and initial scan started.'
+                  : 'AWS connection is pending — you can connect anytime from the dashboard.'}
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8125rem', color: '#4b5563', lineHeight: 1.85 }}>
+                {effectivePlan === 'scale' ? (
+                  <>
+                    <li>Up to 5 connected AWS accounts</li>
+                    <li>Automated threat detection &amp; security events</li>
+                    <li>Slack, email, and in-app notifications</li>
+                    <li>API keys (<code>/api/v1/*</code>) &amp; signed webhooks</li>
+                  </>
+                ) : (
+                  <>
+                    <li>Up to 3 connected AWS accounts</li>
+                    <li>On-demand security scans &amp; 0–100 score</li>
+                    <li>Findings, severity details &amp; Terraform/CLI fixes</li>
+                    <li>Upgrade to Scale anytime for automation &amp; APIs</li>
+                  </>
+                )}
+              </ul>
             </div>
-            <ul className="sq-muted" style={{ paddingLeft: '1.2rem', lineHeight: 1.8, marginBottom: '1.25rem' }}>
-              {effectivePlan === 'scale' ? (
-                <>
-                  <li>Up to 5 connected AWS accounts</li>
-                  <li>Automated scheduled threat detection &amp; security events</li>
-                  <li>Slack, email, and in-app notifications</li>
-                  <li>Developer API keys (<code>/api/v1/*</code>) &amp; signed webhooks</li>
-                </>
-              ) : (
-                <>
-                  <li>Up to 3 connected AWS accounts</li>
-                  <li>Manual on-demand security scans &amp; 0–100 Securiq Score</li>
-                  <li>Findings, severity details &amp; remediation guidance</li>
-                  <li>Upgrade to Scale anytime for automation, alerts, API keys &amp; webhooks</li>
-                </>
-              )}
-            </ul>
-            <div className="sq-row" style={{ gap: '0.75rem' }}>
-              <button type="button" className="sq-btn-ghost" onClick={() => persistStep(3)}>
-                <ArrowLeft size={15} /> Back
+            <div style={{ display: 'flex', gap: '0.625rem', marginTop: '0.5rem' }}>
+              <button type="button" style={s.btnSecondary} onClick={() => persistStep(3)}>
+                <ArrowLeft size={14} /> Back
               </button>
-              <button type="button" className="sq-btn-primary" onClick={handleFinish}>
-                <span>Enter Dashboard</span>
+              <button type="button" style={{ ...s.btnPrimary, flex: 1 }} onClick={handleFinish}>
+                <span>Enter dashboard</span>
                 <ArrowRight size={15} />
               </button>
             </div>
           </section>
         )}
-      </div>
+      </main>
     </div>
   );
 }
