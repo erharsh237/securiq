@@ -101,6 +101,10 @@ export default function OnboardingPage() {
   };
 
   useEffect(() => {
+    setSelectedPlan(metaPlan);
+  }, [metaPlan]);
+
+  useEffect(() => {
     if (!loading && !user) {
       navigate('/login');
     }
@@ -663,22 +667,17 @@ export default function OnboardingPage() {
               {!activeOrg && (
                 <div>
                   <label style={s.label}>Trial plan</label>
-                  <div style={s.row2}>
-                    <button
-                      type="button"
-                      style={selectedPlan === 'seed' ? s.btnPrimary : s.btnSecondary}
-                      onClick={() => setSelectedPlan('seed')}
-                    >
-                      Seed · $149/mo
-                    </button>
-                    <button
-                      type="button"
-                      style={selectedPlan === 'scale' ? s.btnPrimary : s.btnSecondary}
-                      onClick={() => setSelectedPlan('scale')}
-                    >
-                      Scale · $399/mo
-                    </button>
-                  </div>
+                  <input
+                    type="text"
+                    style={s.inputDisabled}
+                    value={
+                      selectedPlan === 'scale'
+                        ? 'Scale · $399/mo (7-day free trial)'
+                        : 'Seed · $149/mo (7-day free trial)'
+                    }
+                    disabled
+                    readOnly
+                  />
                 </div>
               )}
               <div style={{ display: 'flex', gap: '0.625rem', marginTop: '0.5rem' }}>
