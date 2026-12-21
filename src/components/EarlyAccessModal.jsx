@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { isTestingMode } from '../lib/testingMode';
 import { X, CheckCircle2 } from 'lucide-react';
 import './EarlyAccessModal.css';
 
@@ -16,7 +17,7 @@ export default function EarlyAccessModal({ isOpen, onClose, initialPlan = '' }) 
     }
   }, [isOpen, initialPlan]);
 
-  if (!isOpen) return null;
+  if (!isOpen || isTestingMode()) return null;
 
   const validateEmail = (value) => {
     setEmail(value);

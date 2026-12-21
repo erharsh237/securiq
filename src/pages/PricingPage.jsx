@@ -156,14 +156,14 @@ export default function PricingPage({ onOpenModal, onNavigate, embedded = false 
               placeholder="Enter your work email"
               required
               autoFocus
-              className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-400"
             />
-            {cardError && <p className="text-xs font-medium text-rose-600">{cardError}</p>}
+            {cardError && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{cardError}</p>}
             <div className="flex gap-2">
               <button
                 type="submit"
                 disabled={cardSubmitting}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
               >
                 {cardSubmitting ? <Loader2 size={14} className="animate-spin" /> : null}
                 <span>{cardSubmitting ? "Activating..." : "Activate Trial"}</span>
@@ -174,7 +174,7 @@ export default function PricingPage({ onOpenModal, onNavigate, embedded = false 
                   setActiveCardPlan(null);
                   setCardError("");
                 }}
-                className="h-10 rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
               >
                 Cancel
               </button>

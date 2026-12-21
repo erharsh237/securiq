@@ -1,4 +1,5 @@
 import React from 'react';
+import { isTestingMode } from '../../lib/testingMode';
 import {
   Cloud,
   ScanSearch,
@@ -35,7 +36,7 @@ function BottomCta({ onOpenModal }) {
         <p>Connect read-only via 1-click CloudFormation with zero static IAM keys.</p>
       </div>
       <button type="button" className="ps-cta-band-btn" onClick={onOpenModal}>
-        <span>Get Early Access</span>
+        <span>{isTestingMode() ? 'Start 7 Days Free Trial' : 'Get Early Access'}</span>
         <ArrowRight size={16} />
       </button>
     </div>

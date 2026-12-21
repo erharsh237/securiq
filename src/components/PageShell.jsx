@@ -2,12 +2,13 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { MOTION_EASE, MOTION_VIEWPORT } from '../lib/motion';
+import { isTestingMode } from '../lib/testingMode';
 import './PageShell.css';
 
 export default function PageShell({
   title,
   subtitle,
-  primaryCtaLabel = 'Get Early Access',
+  primaryCtaLabel = isTestingMode() ? 'Get Started' : 'Get Early Access',
   onPrimaryCta,
   secondaryCtaLabel,
   onSecondaryCta,
