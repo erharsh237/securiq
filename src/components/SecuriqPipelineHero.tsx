@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { isTestingMode } from "../lib/testingMode";
 import {
   Activity,
   Award,
@@ -311,7 +312,7 @@ export default function SecuriqPipelineHero({
 }: {
   onOpenModal: () => void;
 }) {
-  const isDev = import.meta.env.DEV;
+  const isDev = isTestingMode();
   const [email, setEmail] = useState("");
   const [plan, setPlan] = useState("seed");
   const [submitting, setSubmitting] = useState(false);
@@ -323,7 +324,13 @@ export default function SecuriqPipelineHero({
 
   const seedUsd = getAuthoritativePlanPrice("seed", "USD", "monthly");
   const scaleUsd = getAuthoritativePlanPrice("scale", "USD", "monthly");
-  const apiBase = (import.meta.env.VITE_API_URL || "http://localhost:6002").replace(/\/$/, "");
+  const apiBase = (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    (typeof window !== "undefined" && window.location.hostname === "testing-98349829348.securiq.co"
+      ? "https://api-testing-98349829348.securiq.co"
+      : "http://localhost:6002")
+  ).replace(/\/$/, "");
 
   const handleActivate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -422,13 +429,7 @@ export default function SecuriqPipelineHero({
         brandName="Securiq"
         headline="Know What's Wrong With Your AWS. Before Attackers Do."
         subtitle="Discover cloud misconfigurations, detect emerging security risks, and protect your AWS infrastructure with actionable security intelligence."
-        ctaLabel={
-        (import.meta.env.DEV ||
-          import.meta.env.VITE_TESTING_MODE === "true" ||
-          (typeof window !== "undefined" && window.location.hostname === "testing-98349829348.securiq.co"))
-          ? "Get Started"
-          : "Get early access"
-      }
+        ctaLabel={isDev ? "Get Started" : "Get early access"}
         ctaSlot={devCtaSlot}
         connectLabel="CloudFormation"
         syncLabel="Export"
