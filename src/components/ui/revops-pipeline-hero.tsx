@@ -1125,7 +1125,7 @@ export function RevopsPipelineHero({
         ref={heroSectionRef}
         aria-label="Securiq cloud security pipeline hero"
         className={cn(
-          "relative flex min-h-[calc(100svh-4.5rem)] w-full flex-col justify-center overflow-x-clip bg-white text-foreground dark:bg-[#060b16]",
+          "relative flex w-full flex-col justify-center overflow-x-clip bg-white text-foreground dark:bg-[#060b16]",
           className
         )}
       >
@@ -1250,7 +1250,7 @@ export function RevopsPipelineHero({
         )}
 
         {/* Centered Minimal Hero Copy and Primary CTA */}
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 py-24 text-center sm:py-28 lg:py-32">
+        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center justify-center px-6 pt-20 pb-12 text-center sm:pt-24 sm:pb-14 lg:pt-28 lg:pb-14">
           <motion.h1
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -1291,7 +1291,7 @@ export function RevopsPipelineHero({
 
         {/* Bottom Monochrome Partner and Trust Strip */}
         {showPartnerStrip && (
-          <div className="relative z-10 mx-auto w-full max-w-5xl px-6 pb-12 text-center sm:px-8">
+          <div className="relative z-10 mx-auto w-full max-w-5xl px-6 pb-16 text-center sm:px-8 sm:pb-20">
             <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground/80">
               {backedByLabel}
             </p>
