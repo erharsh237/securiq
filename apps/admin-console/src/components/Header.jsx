@@ -155,7 +155,7 @@ export function Header({
 
   return (
     <header className="h-16 px-4 sm:px-6 lg:px-8 border-b border-black/[0.06] bg-white sticky top-0 z-30">
-      <div className="max-w-[1720px] mx-auto w-full h-full flex items-center justify-between gap-2 lg:gap-4 overflow-hidden">
+      <div className="max-w-[1720px] mx-auto w-full h-full flex items-center justify-between gap-2 lg:gap-4">
         {/* Brand Logo */}
         <div className="flex items-center gap-3 shrink-0">
           <button
