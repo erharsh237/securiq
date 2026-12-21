@@ -274,7 +274,7 @@ export default function OnboardingPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: '0.875rem', fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
+      <div style={{ minHeight: '100vh', background: '#09090b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a1a1aa', fontSize: '0.875rem', fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}>
         Loading…
       </div>
     );
@@ -285,9 +285,9 @@ export default function OnboardingPage() {
   const s = {
     page: {
       minHeight: '100vh',
-      background: '#ffffff',
-      color: '#111827',
-      fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      background: '#09090b',
+      color: '#e4e4e7',
+      fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
       WebkitFontSmoothing: 'antialiased' as const,
       display: 'flex',
       flexDirection: 'column' as const,
@@ -305,12 +305,12 @@ export default function OnboardingPage() {
       fontSize: '15px',
       fontWeight: 800,
       letterSpacing: '0.06em',
-      color: '#0a0a0a',
+      color: '#fafafa',
     },
     signOutBtn: {
       background: 'transparent',
       border: 'none',
-      color: '#6b7280',
+      color: '#a1a1aa',
       fontSize: '0.8125rem',
       fontWeight: 500,
       cursor: 'pointer',
@@ -329,7 +329,7 @@ export default function OnboardingPage() {
       alignItems: 'center',
       justifyContent: 'space-between',
       fontSize: '0.75rem',
-      color: '#6b7280',
+      color: '#a1a1aa',
       marginBottom: '0.55rem',
       fontWeight: 500,
     },
@@ -345,13 +345,13 @@ export default function OnboardingPage() {
       fontWeight: 600,
       letterSpacing: '-0.025em',
       lineHeight: 1.25,
-      color: '#111827',
+      color: '#fafafa',
     },
     subtitle: {
       margin: '0 0 1.75rem',
       fontSize: '0.9rem',
       lineHeight: 1.55,
-      color: '#4b5563',
+      color: '#a1a1aa',
     },
     form: {
       display: 'flex',
@@ -362,7 +362,7 @@ export default function OnboardingPage() {
       display: 'block',
       fontSize: '0.8125rem',
       fontWeight: 500,
-      color: '#374151',
+      color: '#d4d4d8',
       marginBottom: '0.375rem',
     },
     input: {
@@ -370,9 +370,9 @@ export default function OnboardingPage() {
       boxSizing: 'border-box' as const,
       padding: '0.625rem 0.75rem',
       fontSize: '0.875rem',
-      color: '#111827',
-      background: '#ffffff',
-      border: '1px solid #d1d5db',
+      color: '#fafafa',
+      background: '#111114',
+      border: '1px solid rgba(255, 255, 255, 0.12)',
       borderRadius: '8px',
       outline: 'none',
     },
@@ -381,9 +381,9 @@ export default function OnboardingPage() {
       boxSizing: 'border-box' as const,
       padding: '0.625rem 0.75rem',
       fontSize: '0.875rem',
-      color: '#6b7280',
-      background: '#f9fafb',
-      border: '1px solid #e5e7eb',
+      color: '#71717a',
+      background: 'rgba(255, 255, 255, 0.03)',
+      border: '1px solid rgba(255, 255, 255, 0.07)',
       borderRadius: '8px',
       cursor: 'not-allowed',
     },
@@ -394,10 +394,10 @@ export default function OnboardingPage() {
       gap: '0.45rem',
       padding: '0.7rem 1.25rem',
       fontSize: '0.875rem',
-      fontWeight: 500,
-      color: '#ffffff',
-      background: '#111827',
-      border: '1px solid #111827',
+      fontWeight: 600,
+      color: '#09090b',
+      background: '#fafafa',
+      border: '1px solid #fafafa',
       borderRadius: '8px',
       cursor: 'pointer',
       textDecoration: 'none',
@@ -410,9 +410,9 @@ export default function OnboardingPage() {
       padding: '0.65rem 1rem',
       fontSize: '0.875rem',
       fontWeight: 500,
-      color: '#374151',
-      background: '#ffffff',
-      border: '1px solid #d1d5db',
+      color: '#e4e4e7',
+      background: '#111114',
+      border: '1px solid rgba(255, 255, 255, 0.12)',
       borderRadius: '8px',
       cursor: 'pointer',
       textDecoration: 'none',
@@ -423,9 +423,9 @@ export default function OnboardingPage() {
       gap: '0.5rem',
       padding: '0.7rem 0.875rem',
       borderRadius: '8px',
-      background: '#fef2f2',
-      border: '1px solid #fecaca',
-      color: '#b91c1c',
+      background: 'rgba(239, 68, 68, 0.1)',
+      border: '1px solid rgba(239, 68, 68, 0.25)',
+      color: '#fca5a5',
       fontSize: '0.8125rem',
       marginBottom: '1.25rem',
     },
@@ -435,9 +435,9 @@ export default function OnboardingPage() {
       gap: '0.5rem',
       padding: '0.7rem 0.875rem',
       borderRadius: '8px',
-      background: '#f9fafb',
-      border: '1px solid #e5e7eb',
-      color: '#111827',
+      background: 'rgba(255, 255, 255, 0.05)',
+      border: '1px solid rgba(255, 255, 255, 0.12)',
+      color: '#fafafa',
       fontSize: '0.8125rem',
       marginBottom: '1.25rem',
     },
@@ -448,8 +448,8 @@ export default function OnboardingPage() {
     },
     extBox: {
       padding: '0.9rem 1rem',
-      background: '#f9fafb',
-      border: '1px solid #e5e7eb',
+      background: '#111114',
+      border: '1px solid rgba(255, 255, 255, 0.09)',
       borderRadius: '10px',
       marginBottom: '1.25rem',
     },
@@ -484,7 +484,7 @@ export default function OnboardingPage() {
                 style={{
                   height: '3px',
                   borderRadius: '999px',
-                  background: filled ? '#111827' : '#e5e7eb',
+                  background: filled ? '#fafafa' : 'rgba(255, 255, 255, 0.12)',
                   transition: 'background 200ms ease',
                 }}
               />
@@ -646,9 +646,9 @@ export default function OnboardingPage() {
             </p>
             {onboarding && (
               <div style={s.extBox}>
-                <span style={{ ...s.label, fontSize: '0.75rem', color: '#6b7280' }}>ExternalId</span>
+                <span style={{ ...s.label, fontSize: '0.75rem', color: '#a1a1aa' }}>ExternalId</span>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                  <code style={{ ...s.mono, color: '#111827', overflowWrap: 'anywhere' }}>{onboarding.externalId}</code>
+                  <code style={{ ...s.mono, color: '#fafafa', overflowWrap: 'anywhere' }}>{onboarding.externalId}</code>
                   <button type="button" style={{ ...s.btnSecondary, padding: '0.35rem 0.65rem', fontSize: '0.75rem' }} onClick={handleCopyExternalId}>
                     {copiedId ? <Check size={13} /> : <Copy size={13} />}
                     <span>{copiedId ? 'Copied' : 'Copy'}</span>
@@ -698,7 +698,7 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 onClick={() => persistStep(4)}
-                style={{ background: 'transparent', border: 'none', color: '#6b7280', fontSize: '0.8125rem', cursor: 'pointer', padding: '0.25rem', alignSelf: 'center' }}
+                style={{ background: 'transparent', border: 'none', color: '#a1a1aa', fontSize: '0.8125rem', cursor: 'pointer', padding: '0.25rem', alignSelf: 'center' }}
               >
                 Skip for now
               </button>
@@ -714,12 +714,12 @@ export default function OnboardingPage() {
               Workspace <strong>{activeOrg?.name || workspaceName || 'Securiq Workspace'}</strong> is set up on the <strong>{effectivePlan === 'scale' ? 'Scale' : 'Seed'}</strong> 7-day free trial.
             </p>
             <div style={s.extBox}>
-              <div style={{ fontSize: '0.8125rem', color: '#374151', marginBottom: '0.75rem', fontWeight: 500 }}>
+              <div style={{ fontSize: '0.8125rem', color: '#fafafa', marginBottom: '0.75rem', fontWeight: 500 }}>
                 {awsConnected
                   ? 'AWS account connected and initial scan started.'
                   : 'AWS connection is pending — you can connect anytime from the dashboard.'}
               </div>
-              <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8125rem', color: '#4b5563', lineHeight: 1.85 }}>
+              <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8125rem', color: '#a1a1aa', lineHeight: 1.85 }}>
                 {effectivePlan === 'scale' ? (
                   <>
                     <li>Up to 5 connected AWS accounts</li>
