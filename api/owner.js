@@ -1203,12 +1203,12 @@ export default async function handler(req, res) {
       if (orgIds.length > 0) {
         try {
           const { data: mRows } = await supabaseAdmin
-            .from('org_members')
-            .select('org_id')
-            .in('org_id', orgIds)
+            .from('organization_members')
+            .select('organization_id')
+            .in('organization_id', orgIds)
           if (mRows) {
             mRows.forEach((m) => {
-              memberCounts[m.org_id] = (memberCounts[m.org_id] || 0) + 1
+              memberCounts[m.organization_id] = (memberCounts[m.organization_id] || 0) + 1
             })
           }
         } catch (_) {}
