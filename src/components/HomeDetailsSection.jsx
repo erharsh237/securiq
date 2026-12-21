@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, ShieldCheck, Lock, Users, Award, ChevronDown } from 'lucide-react';
 import { MOTION_EASE, MOTION_VIEWPORT } from '../lib/motion';
+import { isTestingMode } from '../lib/testingMode';
 import './HomeDetailsSection.css';
 
 export const SEED_TOP_10_CHECKS = [
@@ -371,7 +372,7 @@ export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
           </p>
           <div className="home-final-cta-actions">
             <button type="button" className="home-final-cta-btn" onClick={onOpenModal}>
-              <span>{import.meta.env.PROD ? 'Get early access' : 'Start Securing Your Cloud'}</span>
+              <span>{isTestingMode() ? 'Start Securing Your Cloud' : 'Get early access'}</span>
               <ArrowRight size={16} />
             </button>
             {onNavigate && (

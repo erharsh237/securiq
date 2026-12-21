@@ -611,7 +611,13 @@ export default function Header({
                   className="mobile-btn-signin"
                   onClick={() => handleAction(onOpenModal)}
                 >
-                  <span>Get Early Access</span>
+                  <span>
+                    {(import.meta.env.DEV ||
+                      import.meta.env.VITE_TESTING_MODE === 'true' ||
+                      (typeof window !== 'undefined' && window.location.hostname === 'testing-98349829348.securiq.co'))
+                      ? 'Get Started'
+                      : 'Get Early Access'}
+                  </span>
                   <ArrowRight size={16} />
                 </button>
               </div>

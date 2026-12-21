@@ -422,7 +422,13 @@ export default function SecuriqPipelineHero({
         brandName="Securiq"
         headline="Know What's Wrong With Your AWS. Before Attackers Do."
         subtitle="Discover cloud misconfigurations, detect emerging security risks, and protect your AWS infrastructure with actionable security intelligence."
-        ctaLabel={import.meta.env.PROD ? "Get early access" : "Click Here"}
+        ctaLabel={
+        (import.meta.env.DEV ||
+          import.meta.env.VITE_TESTING_MODE === "true" ||
+          (typeof window !== "undefined" && window.location.hostname === "testing-98349829348.securiq.co"))
+          ? "Get Started"
+          : "Get early access"
+      }
         ctaSlot={devCtaSlot}
         connectLabel="CloudFormation"
         syncLabel="Export"
