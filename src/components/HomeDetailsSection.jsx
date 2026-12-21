@@ -361,6 +361,47 @@ export default function HomeDetailsSection({ onOpenModal, onNavigate }) {
         </div>
       </section>
 
+      {/* MVP Differentiators Showcase */}
+      <section className="home-details-section" aria-labelledby="mvp-edge-heading">
+        <div className="home-details-container">
+          <div className="home-details-header">
+            <h2 id="mvp-edge-heading" className="home-details-title">
+              Built to Close Security Reviews Faster.
+            </h2>
+            <p className="home-details-subtitle">
+              Skip the 500 noisy alerts. Securiq gives small engineering teams a direct path from AWS risk to buyer-ready proof.
+            </p>
+          </div>
+          <div className="seed-checks-grid">
+            <div className="seed-check-card">
+              <div className="seed-check-top"><span className="seed-check-id">01 · ANTI-NOISE</span></div>
+              <h3 className="seed-check-title">Top 3 &ldquo;Fix These First&rdquo; Queue</h3>
+              <p className="seed-check-desc">Ranked by real breach and enterprise buyer impact with plain-English explanations instead of overwhelming alert dumps.</p>
+            </div>
+            <div className="seed-check-card">
+              <div className="seed-check-top"><span className="seed-check-id">02 · PROOF LOOP</span></div>
+              <h3 className="seed-check-title">Fix &rarr; Verify &rarr; Proof</h3>
+              <p className="seed-check-desc">Copy deterministic Terraform HCL or AWS CLI fixes, trigger a targeted re-scan, and copy timestamped verification proof.</p>
+            </div>
+            <div className="seed-check-card">
+              <div className="seed-check-top"><span className="seed-check-id">03 · BUYER READY</span></div>
+              <h3 className="seed-check-title">Shareable Trust Snapshot &amp; Email Blurb</h3>
+              <p className="seed-check-desc">Share a live read-only control posture link (zero ARNs or raw findings leaked) with a one-click email summary for buyers.</p>
+            </div>
+            <div className="seed-check-card">
+              <div className="seed-check-top"><span className="seed-check-id">04 · EVIDENCE-BACKED</span></div>
+              <h3 className="seed-check-title">Questionnaire Auto-Answer</h3>
+              <p className="seed-check-desc">Paste buyer security questions to draft honest, evidence-backed answers directly from live AWS scans and copy them in one click.</p>
+            </div>
+            <div className="seed-check-card">
+              <div className="seed-check-top"><span className="seed-check-id">05 · ZERO FRICTION</span></div>
+              <h3 className="seed-check-title">Instant Website Audit</h3>
+              <p className="seed-check-desc">Preview your security posture with a fast public website audit before deploying the read-only CloudFormation role.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Final CTA */}
       <section className="home-final-cta-section" aria-labelledby="final-cta-heading">
         <div className="home-final-cta-box">
