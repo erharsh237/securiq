@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Clock } from 'lucide-react';
+import { AlertCircle, Clock, ShieldAlert, ArrowRight } from 'lucide-react';
 import { apiRequest, ApiError } from '../api/client';
 import FindingsTable, { type FindingItem } from '../components/FindingsTable';
 import FixDrawer from '../components/FixDrawer';
@@ -53,6 +53,26 @@ interface LatestWebsiteAudit {
   malwareLocked: boolean;
   createdAt: string;
 }
+
+const BUYER_IMPACT_MAP: Record<string, string> = {
+  'IAM-01': 'Enterprise buyers reject accounts without root MFA or with active root access keys.',
+  'IAM-02': 'Unprotected admin accounts are a top account-takeover blocker in SOC 2 reviews.',
+  'IAM-03': 'Stale IAM keys (>90 days) fail basic credential hygiene checks in questionnaires.',
+  'S3-01': 'Public S3 buckets are an automatic critical blocker during vendor security audits.',
+  'S3-02': 'Unencrypted S3 storage violates standard data-protection clauses.',
+  'EC2-01': 'Open SSH/RDP/DB ports (0.0.0.0/0) are the #1 fast-fail finding in pen tests.',
+  'EC2-02': 'Unencrypted EBS volumes trigger SOC 2 CC6.7 encryption exceptions.',
+  'RDS-01': 'Publicly accessible databases are an immediate red flag for customer data reviews.',
+  'RDS-02': 'Missing RDS backups/encryption fails business continuity & recovery checks.',
+  'LOG-01': 'Without multi-region CloudTrail, buyers cannot verify incident forensics.',
+};
+
+const SEVERITY_RANK: Record<string, number> = {
+  CRITICAL: 0,
+  HIGH: 1,
+  MEDIUM: 2,
+  LOW: 3,
+};
 
 function readGuestLatestAudit(): LatestWebsiteAudit | null {
   try {
@@ -246,6 +266,69 @@ export default function Dashboard() {
             <div className="sq-metric sq-metric-green">{data?.passingControls.length ?? 0}</div>
           </div>
         </section>
+
+        {(() => {
+          const allOpen = [
+            ...(data?.criticalBlockers || []),
+            ...(data?.complianceGaps || []),
+          ];
+          const topThree = [...allOpen]
+            .sort((a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9))
+            .slice(0, 3);
+          if (topThree.length === 0) return null;
+          return (
+            <section className="sq-card" aria-label="Fix these first priority queue">
+              <div className="sq-page-head-row" style={{ marginBottom: '0.75rem' }}>
+                <div>
+                  <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
+                    <ShieldAlert size={18} />
+                    <span>Top 3 — Fix These First</span>
+                  </h2>
+                  <p className="sq-muted sq-small" style={{ marginTop: '0.25rem' }}>
+                    Showing top {topThree.length} of {allOpen.length} open finding{allOpen.length === 1 ? '' : 's'} ranked by buyer &amp; breach impact.
+                  </p>
+                </div>
+                <Link to="/findings" className="sq-btn-ghost">View all findings</Link>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
+                {topThree.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    style={{
+                      border: '1px solid rgba(148, 163, 184, 0.25)',
+                      borderRadius: '0.75rem',
+                      padding: '0.9rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      gap: '0.6rem',
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                        <span className="sq-mono sq-small">#{idx + 1} · {item.ruleId}</span>
+                        <span className="sq-badge sq-small">{item.severity}</span>
+                      </div>
+                      <div style={{ fontWeight: 600, marginTop: '0.35rem', fontSize: '0.92rem' }}>{item.title}</div>
+                      <p className="sq-muted sq-small" style={{ marginTop: '0.35rem', lineHeight: 1.45 }}>
+                        {BUYER_IMPACT_MAP[item.ruleId] || 'Resolve and verify this finding to improve your Securiq Score.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="sq-btn-primary"
+                      style={{ width: '100%', justifyContent: 'center' }}
+                      onClick={() => setSelectedFinding(item)}
+                    >
+                      <span>Fix &amp; Verify</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        })()}
 
         {data?.planTier === 'seed' && (
           <section className="sq-connect-grid">

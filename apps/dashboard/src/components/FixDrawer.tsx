@@ -39,8 +39,14 @@ export default function FixDrawer({
   const [loading, setLoading] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState('');
-  const [copiedField, setCopiedField] = useState<'hcl' | 'cli' | null>(null);
+  const [copiedField, setCopiedField] = useState<'hcl' | 'cli' | 'proof' | null>(null);
   const [verifyMsg, setVerifyMsg] = useState('');
+  const [verifiedProof, setVerifiedProof] = useState<{
+    timestamp: string;
+    score: number;
+    ruleId: string;
+    resourceArn: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!finding || !accessToken || !orgId) return;
@@ -48,6 +54,7 @@ export default function FixDrawer({
     setLoading(true);
     setError('');
     setVerifyMsg('');
+    setVerifiedProof(null);
     setData(null);
 
     apiRequest<FixResponse>(`/api/fix/${finding.id}`, {
@@ -73,7 +80,7 @@ export default function FixDrawer({
 
   if (!finding) return null;
 
-  const handleCopy = async (text: string, which: 'hcl' | 'cli') => {
+  const handleCopy = async (text: string, which: 'hcl' | 'cli' | 'proof') => {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedField(which);
@@ -94,6 +101,12 @@ export default function FixDrawer({
         orgId,
       });
       setVerifyMsg(`Targeted re-scan complete. Updated Securiq Score: ${res.score}/100.`);
+      setVerifiedProof({
+        timestamp: new Date().toISOString(),
+        score: res.score,
+        ruleId: finding.ruleId,
+        resourceArn: data?.resourceArn || finding.resourceArn || 'aws-resource',
+      });
       onVerified();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Verify Fix re-scan failed.');
@@ -206,6 +219,41 @@ export default function FixDrawer({
                 <span>{verifying ? 'Verifying Resource...' : 'Verify Fix'}</span>
               </button>
             </div>
+
+            {verifiedProof && (
+              <div
+                style={{
+                  marginTop: '0.85rem',
+                  padding: '0.85rem',
+                  borderRadius: '0.75rem',
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  background: 'rgba(16, 185, 129, 0.08)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '0.85rem', color: '#10b981' }}>
+                    <ShieldCheck size={15} />
+                    <span>Verification Proof Recorded</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="sq-copy-btn"
+                    onClick={() =>
+                      handleCopy(
+                        `Securiq Verified Re-Scan Proof\nRule: ${verifiedProof.ruleId}\nResource: ${verifiedProof.resourceArn}\nUpdated Securiq Score: ${verifiedProof.score}/100\nVerified At (UTC): ${verifiedProof.timestamp}`,
+                        'proof'
+                      )
+                    }
+                  >
+                    {copiedField === 'proof' ? <Check size={13} /> : <Copy size={13} />}
+                    <span>{copiedField === 'proof' ? 'Copied' : 'Copy Proof'}</span>
+                  </button>
+                </div>
+                <p className="sq-muted sq-small" style={{ marginTop: '0.35rem', marginBottom: 0 }}>
+                  {verifiedProof.ruleId} re-checked at {new Date(verifiedProof.timestamp).toLocaleString()} · Score {verifiedProof.score}/100
+                </p>
+              </div>
+            )}
           </>
         )}
       </aside>
