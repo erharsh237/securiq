@@ -22,8 +22,23 @@ import TrustDirectoryPage from './pages/TrustDirectoryPage';
 import ReportPage from './pages/ReportPage';
 import NotFoundPage from './pages/NotFoundPage';
 import OfflineBanner from './components/OfflineBanner';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import './App.css';
+
+function RequireAuth({ children }: { children: React.ReactElement }) {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#09090b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#71717a', fontSize: '0.875rem', fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}>
+        Loading…
+      </div>
+    );
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
 
 interface ThemeContextValue {
   theme: string;
@@ -58,25 +73,25 @@ function App() {
               <Route path="/signup" element={<Navigate to="/login" replace />} />
               <Route path="/forgot-password" element={<Login mode="forgot" />} />
               <Route path="/reset-password" element={<Login mode="reset" />} />
-              <Route path="/onboarding" element={<OnboardingPage />} />
-              <Route path="/connect" element={<ConnectPage />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/accounts" element={<AccountsPage />} />
-              <Route path="/findings" element={<FindingsPage />} />
-              <Route path="/scans" element={<ScansPage />} />
-              <Route path="/assets" element={<AssetsPage />} />
-              <Route path="/monitoring" element={<MonitoringPage />} />
-              <Route path="/activity" element={<ActivityPage />} />
-              <Route path="/reports" element={<ReportPage />} />
-              <Route path="/report" element={<ReportPage />} />
-              <Route path="/integrations/slack" element={<SlackIntegrationPage />} />
-              <Route path="/integrations/api" element={<ApiWebhooksPage />} />
-              <Route path="/notifications" element={<NotificationsPage />} />
-              <Route path="/integrations/github" element={<GithubAutomationPage />} />
-              <Route path="/trust-center" element={<TrustCenterPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/billing" element={<BillingPage />} />
-              <Route path="/scan" element={<WebsiteAuditPage />} />
+              <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
+              <Route path="/connect" element={<RequireAuth><ConnectPage /></RequireAuth>} />
+              <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+              <Route path="/accounts" element={<RequireAuth><AccountsPage /></RequireAuth>} />
+              <Route path="/findings" element={<RequireAuth><FindingsPage /></RequireAuth>} />
+              <Route path="/scans" element={<RequireAuth><ScansPage /></RequireAuth>} />
+              <Route path="/assets" element={<RequireAuth><AssetsPage /></RequireAuth>} />
+              <Route path="/monitoring" element={<RequireAuth><MonitoringPage /></RequireAuth>} />
+              <Route path="/activity" element={<RequireAuth><ActivityPage /></RequireAuth>} />
+              <Route path="/reports" element={<RequireAuth><ReportPage /></RequireAuth>} />
+              <Route path="/report" element={<RequireAuth><ReportPage /></RequireAuth>} />
+              <Route path="/integrations/slack" element={<RequireAuth><SlackIntegrationPage /></RequireAuth>} />
+              <Route path="/integrations/api" element={<RequireAuth><ApiWebhooksPage /></RequireAuth>} />
+              <Route path="/notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
+              <Route path="/integrations/github" element={<RequireAuth><GithubAutomationPage /></RequireAuth>} />
+              <Route path="/trust-center" element={<RequireAuth><TrustCenterPage /></RequireAuth>} />
+              <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
+              <Route path="/billing" element={<RequireAuth><BillingPage /></RequireAuth>} />
+              <Route path="/scan" element={<RequireAuth><WebsiteAuditPage /></RequireAuth>} />
               <Route path="/website-audit" element={<Navigate to="/scan" replace />} />
               <Route path="/trust" element={<TrustDirectoryPage />} />
               <Route path="/trust/:slug" element={<ReportPage publicMode />} />
