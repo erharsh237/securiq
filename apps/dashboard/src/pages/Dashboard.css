@@ -53,10 +53,10 @@
   max-width: 1120px;
   width: 100%;
   margin: 0 auto;
-  padding: 28px 24px 64px;
+  padding: 36px 32px 72px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   box-sizing: border-box;
 }
 
@@ -180,7 +180,7 @@
 .sq-input:focus,
 .sq-select:focus {
   outline: none;
-  border-color: #f97316;
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 .sq-form-stack,
@@ -217,12 +217,12 @@
 }
 
 .sq-btn-primary {
-  background: #f97316;
-  color: #ffffff;
+  background: #fafafa;
+  color: #09090b;
 }
 
 .sq-btn-primary:hover:not(:disabled) {
-  background: #ea580c;
+  background: #e4e4e7;
 }
 
 .sq-btn-secondary {
@@ -374,9 +374,11 @@
 }
 
 .sq-drawer-rule {
-  font-size: 0.76rem;
-  color: #f97316;
-  font-weight: 700;
+  font-size: 0.75rem;
+  color: #a1a1aa;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .sq-icon-btn {
@@ -450,8 +452,8 @@
 
 .sq-sidebar {
   background: #09090b;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 16px 12px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 18px 12px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -460,7 +462,26 @@
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
   box-sizing: border-box;
+}
+
+.sq-sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sq-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sq-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+.sq-sidebar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .sq-sidebar-top {
@@ -478,13 +499,13 @@
 
 .sq-plan-badge {
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(249, 115, 22, 0.14);
-  color: #fb923c;
-  border: 1px solid rgba(249, 115, 22, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  color: #d4d4d8;
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .sq-sidebar-group-label {
