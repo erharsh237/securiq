@@ -1,0 +1,98 @@
+import { createClient } from '@supabase/supabase-js'
+import { setCorsHeaders } from './_cors.js'
+
+function getSupabaseAdmin() {
+  const rawUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim()
+  const url = rawUrl.replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '')
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
+  if (!url || !key) return null
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
+}
+
+export default async function handler(req, res) {
+  setCorsHeaders(req, res)
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end()
+  }
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed.' })
+  }
+
+  let body = req.body
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body)
+    } catch {
+      return res.status(400).json({ error: 'Invalid JSON request body.' })
+    }
+  }
+
+  const subject = String(body?.subject || '').trim().slice(0, 200)
+  const message = String(body?.message || '').trim().slice(0, 4000)
+  const category = String(body?.category || 'feedback').trim().slice(0, 40)
+  const priority = ['low', 'normal', 'high', 'urgent'].includes(body?.priority) ? body.priority : 'normal'
+  const userEmail = String(body?.userEmail || '').trim().toLowerCase().slice(0, 180)
+  const workspaceName = String(body?.workspaceName || '').trim().slice(0, 120)
+  const userId = typeof body?.userId === 'string' && body.userId.length <= 64 ? body.userId : null
+
+  if (!message || message.length < 5) {
+    return res.status(400).json({ error: 'Please write a short feedback message (at least 5 characters).' })
+  }
+
+  const supabaseAdmin = getSupabaseAdmin()
+  if (!supabaseAdmin) {
+    return res.status(503).json({ error: 'Feedback storage is not configured on the server.' })
+  }
+
+  const finalSubject = subject || `[${category.toUpperCase()}] Workspace Feedback${workspaceName ? ` · ${workspaceName}` : ''}`
+
+  try {
+    const row = {
+      subject: finalSubject,
+      message,
+      email: userEmail || null,
+      user_id: userId,
+      status: 'open',
+      priority,
+      source: 'workspace',
+      category,
+      metadata: {
+        workspace_name: workspaceName || null,
+        submitted_from: 'app.securiq.co'
+      }
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('support_tickets')
+      .insert(row)
+      .select('id, status, created_at')
+      .single()
+
+    if (error) {
+      // Fallback for minimal support_tickets schema without category/metadata columns
+      const { data: fallbackData, error: fallbackErr } = await supabaseAdmin
+        .from('support_tickets')
+        .insert({
+          subject: finalSubject,
+          message,
+          email: userEmail || null,
+          user_id: userId,
+          status: 'open',
+          priority,
+          source: 'workspace'
+        })
+        .select('id, status, created_at')
+        .single()
+
+      if (fallbackErr) {
+        return res.status(500).json({ error: fallbackErr.message || 'Could not save feedback.' })
+      }
+      return res.status(201).json({ ok: true, ticket: fallbackData })
+    }
+
+    return res.status(201).json({ ok: true, ticket: data })
+  } catch (err) {
+    return res.status(500).json({ error: err?.message || 'Unexpected error saving feedback.' })
+  }
+}

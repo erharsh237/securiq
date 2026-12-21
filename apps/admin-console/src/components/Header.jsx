@@ -155,7 +155,7 @@ export function Header({
 
   return (
     <header className="h-16 px-4 sm:px-6 lg:px-8 border-b border-black/[0.06] bg-white sticky top-0 z-30">
-      <div className="max-w-[1720px] mx-auto w-full h-full flex items-center justify-between gap-4">
+      <div className="max-w-[1720px] mx-auto w-full h-full flex items-center justify-between gap-2 lg:gap-4 overflow-hidden">
         {/* Brand Logo */}
         <div className="flex items-center gap-3 shrink-0">
           <button
@@ -177,8 +177,8 @@ export function Header({
         </div>
 
         {/* Center Floating Pill Navigation with Submenus */}
-        <nav ref={navRef} className="hidden md:flex items-center justify-center min-w-0">
-          <div className="pill-navbar">
+        <nav ref={navRef} className="hidden md:flex items-center justify-center flex-1 min-w-0 px-2">
+          <div className="pill-navbar whitespace-nowrap">
             {NAV_GROUPS.map((group) => {
               const hasSubmenu = Array.isArray(group.items) && group.items.length > 0
               const isDirectActive = !hasSubmenu && currentModule === group.id
@@ -215,7 +215,7 @@ export function Header({
                   >
                     <span>{group.name}</span>
                     {activeChild && (
-                      <span className={`text-[10px] font-semibold px-1.5 py-0.2 rounded-full ${isActive ? 'bg-slate-900/10 text-slate-700' : 'bg-white/10 text-slate-300'}`}>
+                      <span className={`hidden xl:inline text-[10px] font-semibold px-1.5 py-0.2 rounded-full ${isActive ? 'bg-slate-900/10 text-slate-700' : 'bg-white/10 text-slate-300'}`}>
                         {activeChild.name.replace(' Emails', '')}
                       </span>
                     )}

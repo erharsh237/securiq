@@ -530,49 +530,61 @@ export default async function handler(req, res) {
     // 2. MODULE: USER DIRECTORY & MANAGEMENT
     // ==========================================================================
     if (action === 'users.list') {
-      const search = sanitizeText(req.query?.search || body.search || '', 100)
+      const search = sanitizeText(req.query?.search || body.search || '', 100).toLowerCase()
       const tierFilter = sanitizeText(req.query?.tier || body.tier || '', 20).toLowerCase()
       const { limit, offset } = sanitizePagination(req.query?.limit || body.limit, req.query?.offset || body.offset)
-      const excludedFilter = await getExcludedEmailsFilter(supabaseAdmin)
 
-      let query = supabaseAdmin
-        .from('users')
-        .select('id, email, full_name, avatar_url, billing_plan_id, billing_status, created_at')
-        .not('email', 'in', excludedFilter)
-        .order('created_at', { ascending: false })
+      const { data: authData, error: authErr } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 })
+      if (authErr) return res.status(400).json({ error: authErr.message })
 
-      if (search) {
-        query = query.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`)
-      }
+      let trialRows = []
+      try {
+        const trialsRes = await supabaseAdmin
+          .from('trial_activations')
+          .select('user_id, email, username, plan_tier, source, trial_status, trial_ends_at')
+        if (!trialsRes.error && Array.isArray(trialsRes.data)) {
+          trialRows = trialsRes.data
+        }
+      } catch (_) {}
 
-      const { data: allMatchingUsers, error } = await query
-      if (error) return res.status(400).json({ error: error.message })
+      const trialByUserId = {}
+      const trialByEmail = {}
+      trialRows.forEach((t) => {
+        if (t.user_id) trialByUserId[t.user_id] = t
+        if (t.email) trialByEmail[String(t.email).toLowerCase()] = t
+      })
 
-      const allUserIds = (allMatchingUsers || []).map(u => u.id)
-      const [overridesMap, authUsersRes] = await Promise.all([
-        fetchActiveOverridesMap(supabaseAdmin, allUserIds),
-        allUserIds.length > 0
-          ? supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }).catch(() => ({ data: null }))
-          : Promise.resolve({ data: null })
-      ])
+      const authUsers = (authData?.users || []).filter((au) => {
+        // Hide standalone admin-only accounts from customer user directory
+        return !au.app_metadata?.platform_admin_only
+      })
 
-      const authMetaMap = {}
-      if (authUsersRes?.data?.users) {
-        authUsersRes.data.users.forEach(au => { authMetaMap[au.id] = au.user_metadata || {} })
-      }
+      const allUserIds = authUsers.map((u) => u.id)
+      const overridesMap = allUserIds.length > 0
+        ? await fetchActiveOverridesMap(supabaseAdmin, allUserIds).catch(() => ({}))
+        : {}
 
-      const enrichedAll = (allMatchingUsers || []).map(u => {
-        const override = overridesMap[u.id] || null
-        const rawPlan = override?.override_plan || u.billing_plan_id || 'starter'
+      const enrichedAll = authUsers.map((au) => {
+        const meta = au.user_metadata || {}
+        const emailLower = String(au.email || '').toLowerCase()
+        const trial = trialByUserId[au.id] || trialByEmail[emailLower] || null
+        const override = overridesMap[au.id] || null
+        const fullName = [meta.first_name, meta.last_name].filter(Boolean).join(' ').trim() || meta.full_name || meta.username || ''
+        const rawPlan = override?.override_plan || trial?.plan_tier || meta.selected_plan || 'seed'
         const effectivePlan = normalizeTier(rawPlan)
-        const isLifetimeFree = Boolean(override && !override.expires_at && effectivePlan !== 'starter')
-        const meta = authMetaMap[u.id] || {}
-        const source = meta.signup_source || null
+        const source = trial?.source || meta.activation_source || meta.signup_source || null
         return {
-          ...u,
+          id: au.id,
+          email: au.email,
+          full_name: fullName,
+          avatar_url: meta.avatar_url || null,
+          billing_plan_id: rawPlan,
+          billing_status: trial?.trial_status || (au.banned_until ? 'suspended' : 'active'),
+          created_at: au.created_at,
+          last_sign_in_at: au.last_sign_in_at || null,
           effectivePlan,
           hasOverride: Boolean(override),
-          isLifetimeFree,
+          isLifetimeFree: Boolean(override && !override.expires_at && effectivePlan !== 'starter'),
           overrideDetails: override,
           source,
           sourceDetails: source ? {
@@ -582,11 +594,18 @@ export default async function handler(req, res) {
             referrer: meta.signup_referrer || ''
           } : null
         }
-      })
+      }).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+
+      const searched = search
+        ? enrichedAll.filter((u) =>
+            String(u.email || '').toLowerCase().includes(search) ||
+            String(u.full_name || '').toLowerCase().includes(search)
+          )
+        : enrichedAll
 
       const filtered = (tierFilter && tierFilter !== 'all')
-        ? enrichedAll.filter(u => u.effectivePlan === normalizeTier(tierFilter))
-        : enrichedAll
+        ? searched.filter((u) => u.effectivePlan === normalizeTier(tierFilter))
+        : searched
 
       const paginated = filtered.slice(offset, offset + limit)
 
@@ -1167,45 +1186,49 @@ export default async function handler(req, res) {
       const { limit, offset } = sanitizePagination(req.query?.limit || body.limit, req.query?.offset || body.offset)
 
       let query = supabaseAdmin
-        .from('workspaces')
-        .select('id, name, created_by, is_active, billing_plan_id, billing_status, settings, created_at', { count: 'exact' })
+        .from('organizations')
+        .select('*', { count: 'exact' })
         .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1)
 
       if (search) {
         query = query.ilike('name', `%${search}%`)
       }
-      if (activeFilter !== undefined && activeFilter !== 'all') {
-        query = query.eq('is_active', String(activeFilter) === 'true')
-      }
 
       const { data, count, error } = await query
       if (error) return res.status(400).json({ error: error.message })
 
-      // Attach member counts
-      const wsIds = (data || []).map(w => w.id)
-      let memberCounts = {}
-      if (wsIds.length > 0) {
-        const { data: mRows } = await supabaseAdmin
-          .from('workspace_members')
-          .select('workspace_id')
-          .in('workspace_id', wsIds)
-
-        if (mRows) {
-          mRows.forEach(m => {
-            memberCounts[m.workspace_id] = (memberCounts[m.workspace_id] || 0) + 1
-          })
-        }
+      const orgIds = (data || []).map((w) => w.id)
+      const memberCounts = {}
+      if (orgIds.length > 0) {
+        try {
+          const { data: mRows } = await supabaseAdmin
+            .from('org_members')
+            .select('org_id')
+            .in('org_id', orgIds)
+          if (mRows) {
+            mRows.forEach((m) => {
+              memberCounts[m.org_id] = (memberCounts[m.org_id] || 0) + 1
+            })
+          }
+        } catch (_) {}
       }
 
-      const enriched = (data || []).map(w => ({
+      let enriched = (data || []).map((w) => ({
         ...w,
-        billing_plan_id: w.billing_plan_id || w.settings?.billing_plan_id || 'free',
-        subscription_tier: w.billing_plan_id || w.settings?.subscription_tier || 'free',
+        is_active: w.is_active !== false && w.status !== 'suspended',
+        billing_plan_id: w.plan_tier || w.billing_plan_id || 'seed',
+        subscription_tier: w.plan_tier || w.billing_plan_id || 'seed',
+        billing_status: w.billing_status || w.trial_status || 'active',
         memberCount: memberCounts[w.id] || 1
       }))
 
-      return res.status(200).json({ workspaces: enriched, total: count || 0, offset, limit })
+      if (activeFilter !== undefined && activeFilter !== 'all') {
+        const wantActive = String(activeFilter) === 'true'
+        enriched = enriched.filter((w) => w.is_active === wantActive)
+      }
+
+      return res.status(200).json({ workspaces: enriched, total: count ?? enriched.length, offset, limit })
     }
 
     if (action === 'workspaces.get') {
@@ -1457,14 +1480,18 @@ export default async function handler(req, res) {
     // 5. MODULE: SECURITY OPERATIONS CENTER (SOC) & RATE LIMITS
     // ==========================================================================
     if (action === 'security.rate_limits') {
-      const { data, error } = await supabaseAdmin
-        .from('rate_limit_log')
-        .select('*')
-        .order('window_start', { ascending: false })
-        .limit(100)
-
-      if (error) return res.status(400).json({ error: error.message })
-      return res.status(200).json({ rateLimits: data || [] })
+      try {
+        const { data, error } = await supabaseAdmin
+          .from('rate_limit_log')
+          .select('*')
+          .limit(100)
+        if (error) {
+          return res.status(200).json({ rateLimits: [], warning: error.message })
+        }
+        return res.status(200).json({ rateLimits: data || [] })
+      } catch (_) {
+        return res.status(200).json({ rateLimits: [] })
+      }
     }
 
     if (action === 'security.unblock_ip') {
@@ -1930,7 +1957,9 @@ export default async function handler(req, res) {
       }
 
       const { data, count, error } = await query
-      if (error) return res.status(400).json({ error: error.message })
+      if (error) {
+        return res.status(200).json({ tickets: [], total: 0, offset, limit, warning: error.message })
+      }
 
       return res.status(200).json({ tickets: data || [], total: count || 0, offset, limit })
     }
@@ -1990,7 +2019,9 @@ export default async function handler(req, res) {
       }
 
       const { data, count, error } = await query
-      if (error) return res.status(400).json({ error: error.message })
+      if (error) {
+        return res.status(200).json({ requests: [], total: 0, offset, limit, warning: error.message })
+      }
 
       return res.status(200).json({ requests: data || [], total: count || 0, offset, limit })
     }
