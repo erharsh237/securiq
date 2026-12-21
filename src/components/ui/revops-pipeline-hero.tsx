@@ -4,7 +4,7 @@ import * as React from "react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { motion, MotionConfig, AnimatePresence } from "framer-motion";
-import { HeroParticlesBg } from "./HeroParticlesBg";
+import { HeroInteractiveDots } from "./HeroInteractiveDots";
 import {
   ChevronDown,
   Database,
@@ -1129,25 +1129,14 @@ export function RevopsPipelineHero({
           className
         )}
       >
-        {/* Ultra-subtle architectural grid (no gradient, no dots) */}
+        {/* Pointed sharp mouse-interactive dots background */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-0 overflow-hidden"
         >
-          <div
-            className="absolute inset-0 opacity-[0.26] dark:opacity-[0.16]"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, rgba(148,163,184,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.18) 1px, transparent 1px)",
-              backgroundSize: "64px 64px",
-              WebkitMaskImage:
-                "radial-gradient(ellipse 68% 60% at 50% 48%, #000 18%, transparent 100%)",
-              maskImage:
-                "radial-gradient(ellipse 68% 60% at 50% 48%, #000 18%, transparent 100%)",
-            }}
-          />
+          <HeroInteractiveDots />
           {/* Smooth bottom fade into next section */}
-          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white to-transparent dark:from-[#060b16]" />
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white to-transparent dark:from-[#060b16]" />
         </div>
 
         {/* Top Navigation Bar */}
