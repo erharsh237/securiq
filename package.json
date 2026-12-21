@@ -8,12 +8,14 @@
     "start:all": "node scripts/dev-all.mjs",
     "dev:marketing": "vite",
     "dev:dashboard": "npm --prefix apps/dashboard run dev",
+    "dev:admin": "npm --prefix apps/admin-console run dev",
     "dev:backend": "npm --prefix backend run dev",
     "build": "vite build",
     "build:marketing": "vite build",
     "build:dashboard": "npm --prefix apps/dashboard run build",
+    "build:admin": "npm --prefix apps/admin-console run build",
     "build:backend": "npm --prefix backend run build",
-    "build:all": "npm run build:marketing && npm run build:dashboard && npm run build:backend",
+    "build:all": "npm run build:marketing && npm run build:dashboard && npm run build:admin && npm run build:backend",
     "lint:dashboard": "npm --prefix apps/dashboard run lint",
     "preview": "vite preview"
   },
@@ -27,6 +29,7 @@
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",
+    "@simplewebauthn/server": "^14.2.1",
     "@supabase/supabase-js": "^2.120.0",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
