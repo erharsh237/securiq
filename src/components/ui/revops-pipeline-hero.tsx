@@ -1129,16 +1129,11 @@ export function RevopsPipelineHero({
           className
         )}
       >
-        {/* Layered ambient cybersecurity SaaS backdrop (light & dark mode) */}
+        {/* Subtle architectural blueprint grid (no gradient, no dots) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-0 overflow-hidden"
         >
-          {/* Soft top radial glow */}
-          <div className="absolute -top-32 left-1/2 h-[560px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.16),rgba(99,102,241,0.08)_45%,transparent_72%)] blur-2xl dark:bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.18),rgba(59,130,246,0.10)_42%,transparent_72%)]" />
-          {/* Secondary subtle cyan accent */}
-          <div className="absolute top-1/3 right-[-10%] h-[380px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(14,165,233,0.08),transparent_70%)] blur-3xl dark:bg-[radial-gradient(circle,rgba(14,165,233,0.10),transparent_70%)]" />
-          {/* Crisp architectural blueprint grid fading softly at the edges */}
           <div
             className="absolute inset-0 opacity-[0.45] dark:opacity-[0.28]"
             style={{
