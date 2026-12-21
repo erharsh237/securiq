@@ -82,86 +82,73 @@ async function sendWelcomeTrialEmail({ to, planName, username, tempPassword, tri
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Welcome to Securiq</title>
   </head>
-  <body style="margin:0;padding:0;background:#060b16;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e2e8f0;-webkit-font-smoothing:antialiased;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#060b16;padding:40px 16px;">
+  <body style="margin:0;padding:0;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;-webkit-font-smoothing:antialiased;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;padding:48px 20px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#0c1425;border:1px solid #1e293b;border-radius:16px;overflow:hidden;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;">
             <tr>
-              <td style="height:3px;background:linear-gradient(90deg,#2563eb,#60a5fa);font-size:0;line-height:0;">&nbsp;</td>
-            </tr>
-            <tr>
-              <td style="padding:32px 32px 20px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                  <tr>
-                    <td style="font-size:18px;font-weight:800;letter-spacing:0.08em;color:#ffffff;">
-                      SECURIQ<span style="color:#3b82f6;">.</span>
-                    </td>
-                    <td align="right">
-                      <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#172554;border:1px solid #1d4ed8;font-size:11px;font-weight:600;color:#93c5fd;letter-spacing:0.03em;">
-                        ${safePlan} &middot; 7-Day Trial
-                      </span>
-                    </td>
-                  </tr>
-                </table>
-                <h1 style="margin:26px 0 10px;font-size:24px;font-weight:700;letter-spacing:-0.02em;line-height:1.25;color:#f8fafc;">
-                  Your Securiq workspace is ready
-                </h1>
-                <p style="margin:0;font-size:14px;line-height:1.6;color:#94a3b8;">
-                  Your 7-day <strong style="color:#e2e8f0;">${safePlan}</strong> trial is active. Use the credentials below to sign in and connect your AWS account with read-only access.
-                </p>
+              <td style="padding:0 0 28px;border-bottom:1px solid #e5e7eb;">
+                <span style="font-size:16px;font-weight:800;letter-spacing:0.06em;color:#0a0a0a;">SECURIQ.</span>
               </td>
             </tr>
             <tr>
-              <td style="padding:4px 32px 28px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#070d1a;border:1px solid #1e293b;border-radius:12px;">
+              <td style="padding:32px 0 0;">
+                <h1 style="margin:0 0 12px;font-size:24px;font-weight:600;letter-spacing:-0.025em;line-height:1.25;color:#111827;">
+                  Your Securiq workspace is ready
+                </h1>
+                <p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#4b5563;">
+                  Your 7-day <strong style="color:#111827;font-weight:600;">${safePlan}</strong> trial is active. Use the temporary credentials below to sign in and connect your AWS account with read-only access.
+                </p>
+
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;">
                   <tr>
-                    <td style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;color:#94a3b8;">App URL</td>
-                    <td align="right" style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;">
-                      <a href="${safeLoginUrl}" style="color:#60a5fa;text-decoration:none;font-weight:500;">${safeLoginUrl}</a>
+                    <td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#6b7280;">App URL</td>
+                    <td align="right" style="padding:12px 16px;border-bottom:1px solid #e5e7eb;font-size:13px;">
+                      <a href="${safeLoginUrl}" style="color:#111827;text-decoration:underline;">${safeLoginUrl}</a>
                     </td>
                   </tr>
                   <tr>
-                    <td style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;color:#94a3b8;">Email</td>
-                    <td align="right" style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;color:#f1f5f9;">${safeTo}</td>
+                    <td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#6b7280;">Email</td>
+                    <td align="right" style="padding:12px 16px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#111827;">${safeTo}</td>
                   </tr>
                   <tr>
-                    <td style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;color:#94a3b8;">Username</td>
-                    <td align="right" style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#f1f5f9;">${safeUsername}</td>
+                    <td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#6b7280;">Username</td>
+                    <td align="right" style="padding:12px 16px;border-bottom:1px solid #e5e7eb;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#111827;">${safeUsername}</td>
                   </tr>
                   <tr>
-                    <td style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;color:#94a3b8;">One-Time Password</td>
-                    <td align="right" style="padding:12px 18px;border-bottom:1px solid #162033;">
-                      <code style="display:inline-block;padding:3px 8px;border-radius:6px;background:#0f172a;border:1px solid #334155;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:700;color:#60a5fa;letter-spacing:0.02em;">${safeTempPw}</code>
+                    <td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#6b7280;">One-Time Password</td>
+                    <td align="right" style="padding:12px 16px;border-bottom:1px solid #e5e7eb;">
+                      <code style="display:inline-block;padding:2px 8px;border-radius:5px;background:#ffffff;border:1px solid #d1d5db;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:600;color:#111827;">${safeTempPw}</code>
                     </td>
                   </tr>
                   <tr>
-                    <td style="padding:12px 18px;font-size:13px;color:#94a3b8;">Trial Ends</td>
-                    <td align="right" style="padding:12px 18px;font-size:13px;color:#f1f5f9;">${trialDate}</td>
+                    <td style="padding:12px 16px;font-size:13px;color:#6b7280;">Trial Ends</td>
+                    <td align="right" style="padding:12px 16px;font-size:13px;color:#111827;">${trialDate}</td>
                   </tr>
                 </table>
 
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:28px;">
                   <tr>
-                    <td align="left">
-                      <a href="${safeLoginUrl}" style="display:inline-block;padding:13px 26px;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;border-radius:999px;">
-                        Sign in to Securiq &rarr;
+                    <td>
+                      <a href="${safeLoginUrl}" style="display:inline-block;padding:12px 24px;background:#111827;color:#ffffff;text-decoration:none;font-size:14px;font-weight:500;border-radius:8px;">
+                        Sign in to Securiq
                       </a>
                     </td>
                   </tr>
                 </table>
 
-                <p style="margin:20px 0 0;font-size:12px;line-height:1.55;color:#64748b;">
-                  For your security, this one-time password expires in <strong style="color:#94a3b8;">24 hours</strong> and you will be prompted to set your own password on first sign-in. If you did not request this trial, you can safely ignore this email.
+                <p style="margin:24px 0 0;font-size:13px;line-height:1.55;color:#6b7280;">
+                  This one-time password expires in 24 hours. You will be asked to set your own password on first sign-in. If you didn&rsquo;t request this trial, you can ignore this email.
                 </p>
               </td>
             </tr>
             <tr>
-              <td style="padding:18px 32px;background:#070d1a;border-top:1px solid #1e293b;font-size:12px;color:#64748b;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <td style="padding:28px 0 0;margin-top:32px;border-top:1px solid #e5e7eb;font-size:12px;color:#9ca3af;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding-top:20px;">
                   <tr>
-                    <td>Need help? <a href="mailto:${supportEmail}" style="color:#94a3b8;text-decoration:none;">${supportEmail}</a></td>
-                    <td align="right"><a href="https://securiq.co" style="color:#64748b;text-decoration:none;">securiq.co</a></td>
+                    <td>Questions? Reply to <a href="mailto:${supportEmail}" style="color:#6b7280;text-decoration:underline;">${supportEmail}</a></td>
+                    <td align="right"><a href="https://securiq.co" style="color:#9ca3af;text-decoration:none;">securiq.co</a></td>
                   </tr>
                 </table>
               </td>
