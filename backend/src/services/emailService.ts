@@ -17,9 +17,29 @@ export interface EmailDeliveryResult {
   error?: string;
 }
 
+export function escapeHtml(raw: string): string {
+  return String(raw)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function buildWelcomeEmailHtml(payload: WelcomeEmailPayload): string {
-  const expiryLabel = new Date(payload.trialEndsAtIso).toUTCString();
-  const supportEmail = process.env.SUPPORT_EMAIL || 'support@securiq.co';
+  const expiryLabel = escapeHtml(
+    new Date(payload.trialEndsAtIso).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
+  );
+  const supportEmail = escapeHtml(process.env.SUPPORT_EMAIL || 'hello@securiq.co');
+  const safePlan = escapeHtml(payload.planName);
+  const safeTo = escapeHtml(payload.to);
+  const safeUsername = escapeHtml(payload.username);
+  const safeTempPw = escapeHtml(payload.tempPassword);
+  const safeLoginUrl = escapeHtml(`${payload.dashboardUrl.replace(/\/$/, '')}/login`);
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -27,38 +47,88 @@ export function buildWelcomeEmailHtml(payload: WelcomeEmailPayload): string {
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Welcome to Securiq</title>
   </head>
-  <body style="margin:0;padding:0;background:#090d16;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#e2e8f0;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="padding:36px 16px;">
+  <body style="margin:0;padding:0;background:#060b16;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e2e8f0;-webkit-font-smoothing:antialiased;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#060b16;padding:40px 16px;">
       <tr>
         <td align="center">
-          <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#111827;border:1px solid #1f2937;border-radius:14px;overflow:hidden;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#0c1425;border:1px solid #1e293b;border-radius:16px;overflow:hidden;">
             <tr>
-              <td style="padding:28px 32px 16px;">
-                <div style="font-size:18px;font-weight:800;letter-spacing:0.06em;color:#ffffff;">SECURIQ<span style="color:#f97316;">.</span></div>
-                <h1 style="margin:18px 0 8px;font-size:22px;line-height:1.3;color:#ffffff;">Welcome to Securiq &mdash; Your 7-Day Free Trial Is Activated</h1>
+              <td style="height:3px;background:linear-gradient(90deg,#2563eb,#60a5fa);font-size:0;line-height:0;">&nbsp;</td>
+            </tr>
+            <tr>
+              <td style="padding:32px 32px 20px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="font-size:18px;font-weight:800;letter-spacing:0.08em;color:#ffffff;">
+                      SECURIQ<span style="color:#3b82f6;">.</span>
+                    </td>
+                    <td align="right">
+                      <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#172554;border:1px solid #1d4ed8;font-size:11px;font-weight:600;color:#93c5fd;letter-spacing:0.03em;">
+                        ${safePlan} &middot; 7-Day Trial
+                      </span>
+                    </td>
+                  </tr>
+                </table>
+                <h1 style="margin:26px 0 10px;font-size:24px;font-weight:700;letter-spacing:-0.02em;line-height:1.25;color:#f8fafc;">
+                  Your Securiq workspace is ready
+                </h1>
                 <p style="margin:0;font-size:14px;line-height:1.6;color:#94a3b8;">
-                  Your Securiq trial has been successfully activated. Your account is ready. Use the credentials below to access your dashboard and complete your initial setup.
+                  Your 7-day <strong style="color:#e2e8f0;">${safePlan}</strong> trial is active. Use the credentials below to sign in and connect your AWS account with read-only access.
                 </p>
               </td>
             </tr>
             <tr>
-              <td style="padding:8px 32px 24px;">
-                <table width="100%" cellpadding="0" cellspacing="0" style="background:#0b1120;border:1px solid #1e293b;border-radius:10px;padding:16px 18px;">
-                  <tr><td style="padding:5px 0;font-size:13px;color:#94a3b8;">Selected Plan</td><td align="right" style="padding:5px 0;font-size:13px;font-weight:700;color:#ffffff;">${payload.planName} (7-Day Free Trial)</td></tr>
-                  <tr><td style="padding:5px 0;font-size:13px;color:#94a3b8;">Trial Expires</td><td align="right" style="padding:5px 0;font-size:13px;color:#e2e8f0;">${expiryLabel}</td></tr>
-                  <tr><td style="padding:5px 0;font-size:13px;color:#94a3b8;">Registered Email</td><td align="right" style="padding:5px 0;font-size:13px;color:#e2e8f0;">${payload.to}</td></tr>
-                  <tr><td style="padding:5px 0;font-size:13px;color:#94a3b8;">Username</td><td align="right" style="padding:5px 0;font-size:13px;font-family:monospace;color:#f8fafc;">${payload.username}</td></tr>
-                  <tr><td style="padding:5px 0;font-size:13px;color:#94a3b8;">One-Time Password</td><td align="right" style="padding:5px 0;font-size:13px;font-family:monospace;font-weight:700;color:#fb923c;">${payload.tempPassword}</td></tr>
+              <td style="padding:4px 32px 28px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#070d1a;border:1px solid #1e293b;border-radius:12px;">
+                  <tr>
+                    <td style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;color:#94a3b8;">App URL</td>
+                    <td align="right" style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;">
+                      <a href="${safeLoginUrl}" style="color:#60a5fa;text-decoration:none;font-weight:500;">${safeLoginUrl}</a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;color:#94a3b8;">Email</td>
+                    <td align="right" style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;color:#f1f5f9;">${safeTo}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;color:#94a3b8;">Username</td>
+                    <td align="right" style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#f1f5f9;">${safeUsername}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:12px 18px;border-bottom:1px solid #162033;font-size:13px;color:#94a3b8;">One-Time Password</td>
+                    <td align="right" style="padding:12px 18px;border-bottom:1px solid #162033;">
+                      <code style="display:inline-block;padding:3px 8px;border-radius:6px;background:#0f172a;border:1px solid #334155;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:700;color:#60a5fa;letter-spacing:0.02em;">${safeTempPw}</code>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:12px 18px;font-size:13px;color:#94a3b8;">Trial Ends</td>
+                    <td align="right" style="padding:12px 18px;font-size:13px;color:#f1f5f9;">${expiryLabel}</td>
+                  </tr>
                 </table>
-                <p style="margin:14px 0 18px;font-size:12px;line-height:1.5;color:#94a3b8;">
-                  For your security, this one-time password expires in 24 hours and must be changed immediately on your first sign-in.
+
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;">
+                  <tr>
+                    <td align="left">
+                      <a href="${safeLoginUrl}" style="display:inline-block;padding:13px 26px;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;border-radius:999px;">
+                        Sign in to Securiq &rarr;
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <p style="margin:20px 0 0;font-size:12px;line-height:1.55;color:#64748b;">
+                  For your security, this one-time password expires in <strong style="color:#94a3b8;">24 hours</strong> and you will be prompted to set your own password on first sign-in. If you did not request this trial, you can safely ignore this email.
                 </p>
-                <a href="${payload.dashboardUrl}/login" style="display:inline-block;padding:12px 24px;background:#f97316;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;border-radius:8px;">
-                  Sign In to Dashboard
-                </a>
-                <p style="margin:22px 0 0;font-size:12px;color:#64748b;">
-                  Need help? Contact <a href="mailto:${supportEmail}" style="color:#94a3b8;">${supportEmail}</a>.
-                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 32px;background:#070d1a;border-top:1px solid #1e293b;font-size:12px;color:#64748b;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td>Need help? <a href="mailto:${supportEmail}" style="color:#94a3b8;text-decoration:none;">${supportEmail}</a></td>
+                    <td align="right"><a href="https://securiq.co" style="color:#64748b;text-decoration:none;">securiq.co</a></td>
+                  </tr>
+                </table>
               </td>
             </tr>
           </table>
@@ -74,6 +144,7 @@ export async function sendWelcomeTrialEmail(
 ): Promise<EmailDeliveryResult> {
   const apiKey = process.env.RESEND_API_KEY || '';
   const fromEmail = process.env.RESEND_FROM_EMAIL || 'Securiq <onboarding@securiq.co>';
+  const replyTo = process.env.REPLY_TO_EMAIL || process.env.ONBOARDING_REPLY_TO || 'hello@securiq.co';
 
   if (!apiKey || apiKey.includes('your_resend')) {
     return {
@@ -93,7 +164,8 @@ export async function sendWelcomeTrialEmail(
       body: JSON.stringify({
         from: fromEmail,
         to: [payload.to],
-        subject: 'Welcome to Securiq — Your 7-Day Free Trial Is Activated',
+        reply_to: replyTo,
+        subject: `Welcome to Securiq — Your ${payload.planName} 7-Day Free Trial Is Ready`,
         html: buildWelcomeEmailHtml(payload),
       }),
     });
