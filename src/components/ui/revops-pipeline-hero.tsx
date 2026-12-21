@@ -1132,7 +1132,7 @@ export function RevopsPipelineHero({
         {/* Pointed sharp mouse-interactive dots background */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-0 overflow-hidden"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
         >
           <HeroInteractiveDots />
           {/* Smooth bottom fade into next section */}

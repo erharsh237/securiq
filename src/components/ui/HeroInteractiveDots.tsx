@@ -10,10 +10,10 @@ interface Dot {
   baseRadius: number;
 }
 
-const SPACING = 34;
-const INFLUENCE_RADIUS = 135;
-const PUSH_STRENGTH = 18;
-const SPRING = 0.085;
+const SPACING = 28;
+const INFLUENCE_RADIUS = 165;
+const PUSH_STRENGTH = 26;
+const SPRING = 0.09;
 const DAMPING = 0.78;
 
 export function HeroInteractiveDots() {
@@ -64,7 +64,7 @@ export function HeroInteractiveDots() {
             y,
             vx: 0,
             vy: 0,
-            baseRadius: 1.05,
+            baseRadius: 2.0,
           });
         }
       }
@@ -73,13 +73,13 @@ export function HeroInteractiveDots() {
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
       const dark = isDark();
-      const baseRgb = dark ? "148, 163, 184" : "100, 116, 139";
+      const baseRgb = dark ? "148, 163, 184" : "71, 85, 105";
       const accentRgb = dark ? "96, 165, 250" : "37, 99, 235";
 
       const cx = width * 0.5;
       const cy = height * 0.48;
-      const rx = width * 0.54;
-      const ry = height * 0.62;
+      const rx = width * 0.58;
+      const ry = height * 0.68;
 
       for (let i = 0; i < dots.length; i++) {
         const d = dots[i];
@@ -115,28 +115,24 @@ export function HeroInteractiveDots() {
           d.y += d.vy;
         }
 
-        const radius = d.baseRadius + proximity * 1.15;
-        const baseAlpha = (dark ? 0.24 : 0.22) * edgeAlpha;
-        const alpha = Math.min(0.95, baseAlpha + proximity * (dark ? 0.65 : 0.55));
+        const radius = d.baseRadius + proximity * 2.2;
+        const baseAlpha = (dark ? 0.36 : 0.3) * edgeAlpha;
+        const alpha = Math.min(0.96, baseAlpha + proximity * (dark ? 0.6 : 0.65));
 
-        if (proximity > 0.08) {
+        if (proximity > 0.06) {
           ctx.fillStyle = `rgba(${accentRgb}, ${alpha.toFixed(3)})`;
         } else {
           ctx.fillStyle = `rgba(${baseRgb}, ${alpha.toFixed(3)})`;
         }
 
         ctx.beginPath();
-        // Sharp diamond/square point close to cursor, crisp dot at rest
-        if (proximity > 0.22) {
-          const s = radius * 1.25;
-          ctx.moveTo(d.x, d.y - s);
-          ctx.lineTo(d.x + s, d.y);
-          ctx.lineTo(d.x, d.y + s);
-          ctx.lineTo(d.x - s, d.y);
-          ctx.closePath();
-        } else {
-          ctx.rect(d.x - radius * 0.5, d.y - radius * 0.5, radius, radius);
-        }
+        // Crisp pointed diamond everywhere, sharper and larger near cursor
+        const s = radius * (proximity > 0.12 ? 1.15 : 0.85);
+        ctx.moveTo(d.x, d.y - s);
+        ctx.lineTo(d.x + s, d.y);
+        ctx.lineTo(d.x, d.y + s);
+        ctx.lineTo(d.x - s, d.y);
+        ctx.closePath();
         ctx.fill();
       }
 
