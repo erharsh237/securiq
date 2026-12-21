@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://testing-98349829348.securiq.co/api/$1"
+    },
+    {
+      "source": "/((?!assets/|favicon.png|favicon.svg|robots.txt).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
