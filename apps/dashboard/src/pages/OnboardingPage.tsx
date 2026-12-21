@@ -9,6 +9,7 @@ import {
   Cloud,
   Copy,
   ExternalLink,
+  Info,
 } from 'lucide-react';
 import { z } from 'zod';
 import { apiRequest, ApiError, getSupabaseClient } from '../api/client';
@@ -59,6 +60,7 @@ export default function OnboardingPage() {
   const [lastName, setLastName] = useState(String(user?.user_metadata?.last_name || ''));
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPwPolicy, setShowPwPolicy] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
 
   // Step 2 state
@@ -528,15 +530,74 @@ export default function OnboardingPage() {
                 </div>
               </div>
               <div>
-                <label style={s.label}>
-                  New password{!mustChangePassword ? ' (optional)' : ''}
-                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.375rem', position: 'relative' }}>
+                  <label style={{ ...s.label, marginBottom: 0 }}>
+                    New password{!mustChangePassword ? ' (optional)' : ''}
+                  </label>
+                  <button
+                    type="button"
+                    aria-label="Password requirements"
+                    onMouseEnter={() => setShowPwPolicy(true)}
+                    onMouseLeave={() => setShowPwPolicy(false)}
+                    onFocus={() => setShowPwPolicy(true)}
+                    onBlur={() => setShowPwPolicy(false)}
+                    onClick={() => setShowPwPolicy((v) => !v)}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      color: '#71717a',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Info size={14} />
+                  </button>
+                  {showPwPolicy && (
+                    <div
+                      role="tooltip"
+                      style={{
+                        position: 'absolute',
+                        bottom: 'calc(100% + 8px)',
+                        left: 0,
+                        zIndex: 30,
+                        width: '240px',
+                        padding: '0.65rem 0.75rem',
+                        borderRadius: '8px',
+                        background: '#18181b',
+                        border: '1px solid rgba(255, 255, 255, 0.14)',
+                        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
+                        fontSize: '0.75rem',
+                        color: '#d4d4d8',
+                        lineHeight: 1.55,
+                      }}
+                    >
+                      <div style={{ fontWeight: 600, color: '#fafafa', marginBottom: '0.3rem' }}>
+                        Password policy
+                      </div>
+                      {[
+                        { label: 'At least 8 characters', ok: newPassword.length >= 8 },
+                        { label: 'One uppercase letter', ok: /[A-Z]/.test(newPassword) },
+                        { label: 'One number', ok: /[0-9]/.test(newPassword) },
+                        { label: 'One special character', ok: /[^A-Za-z0-9]/.test(newPassword) },
+                      ].map((rule) => (
+                        <div key={rule.label} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: rule.ok ? '#34d399' : '#a1a1aa' }}>
+                          <span style={{ fontSize: '0.7rem' }}>{rule.ok ? '✓' : '•'}</span>
+                          <span>{rule.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <input
                   type="password"
                   style={s.input}
                   placeholder="Min 8 chars, uppercase, number, symbol"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
+                  onFocus={() => setShowPwPolicy(true)}
+                  onBlur={() => setShowPwPolicy(false)}
                   required={mustChangePassword}
                 />
               </div>
