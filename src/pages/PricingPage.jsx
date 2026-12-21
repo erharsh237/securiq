@@ -22,8 +22,17 @@ export default function PricingPage({ onOpenModal, onNavigate, embedded = false 
   const [cardError, setCardError] = useState("");
   const [activatedModal, setActivatedModal] = useState({ open: false, planName: "Seed", message: "" });
 
-  const isDev = import.meta.env.DEV;
-  const apiBase = (import.meta.env.VITE_API_URL || "http://localhost:6002").replace(/\/$/, "");
+  const isDev =
+    import.meta.env.DEV ||
+    import.meta.env.VITE_TESTING_MODE === "true" ||
+    (typeof window !== "undefined" && window.location.hostname === "testing-98349829348.securiq.co");
+  const apiBase = (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    (typeof window !== "undefined" && window.location.hostname === "testing-98349829348.securiq.co"
+      ? "https://api-testing-98349829348.securiq.co"
+      : "http://localhost:6002")
+  ).replace(/\/$/, "");
 
   const interval = isMonthly ? "monthly" : "annual";
 

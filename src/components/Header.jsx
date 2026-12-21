@@ -424,19 +424,27 @@ export default function Header({
               </AnimatePresence>
             </button>
           )}
-          <button
-            type="button"
-            className="btn-solid-dark"
-            onClick={(e) => {
-              if (import.meta.env.DEV) {
-                handleNavClick(e, 'home', '#pricing');
-              } else {
-                handleAction(onOpenModal);
-              }
-            }}
-          >
-            {import.meta.env.DEV ? 'Get Started' : 'Get early access'}
-          </button>
+          {(() => {
+            const isTestingOrDev =
+              import.meta.env.DEV ||
+              import.meta.env.VITE_TESTING_MODE === 'true' ||
+              (typeof window !== 'undefined' && window.location.hostname === 'testing-98349829348.securiq.co');
+            return (
+              <button
+                type="button"
+                className="btn-solid-dark"
+                onClick={(e) => {
+                  if (isTestingOrDev) {
+                    handleNavClick(e, 'home', '#pricing');
+                  } else {
+                    handleAction(onOpenModal);
+                  }
+                }}
+              >
+                {isTestingOrDev ? 'Get Started' : 'Get early access'}
+              </button>
+            );
+          })()}
         </div>
 
         {/* Mobile Hamburger */}
