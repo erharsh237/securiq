@@ -1154,7 +1154,6 @@ export function RevopsPipelineHero({
           {/* Smooth bottom fade into next section */}
           <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-50 to-transparent dark:from-[#060b16]" />
         </div>
-        <HeroParticlesBg containerRef={heroSectionRef} />
         {/* Subtle decorative corner architectural hairlines matching the top frame */}
         <svg
           viewBox="0 0 1440 280"
