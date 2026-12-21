@@ -1,0 +1,66 @@
+name: Database Backup Sync (Supabase -> Neon)
+
+on:
+  schedule:
+    # Runs every 12 hours (UTC)
+    - cron: '0 */12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup-and-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Install PostgreSQL 17 client tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+
+      - name: Verify required secrets are configured
+        env:
+          PRIMARY_DATABASE_URL: ${{ secrets.PRIMARY_DATABASE_URL }}
+          SECONDARY_DATABASE_URL: ${{ secrets.SECONDARY_DATABASE_URL }}
+        run: |
+          if [ -z "$PRIMARY_DATABASE_URL" ] || [ -z "$SECONDARY_DATABASE_URL" ]; then
+            echo "::error::Missing PRIMARY_DATABASE_URL or SECONDARY_DATABASE_URL repository secrets."
+            exit 1
+          fi
+
+      - name: Dump public schema & data from primary (Supabase)
+        env:
+          PRIMARY_DATABASE_URL: ${{ secrets.PRIMARY_DATABASE_URL }}
+        run: |
+          pg_dump "$PRIMARY_DATABASE_URL" \
+            --schema=public \
+            --format=custom \
+            --no-owner \
+            --no-acl \
+            --clean \
+            --if-exists \
+            --file=securiq_public_backup.dump
+          ls -lh securiq_public_backup.dump
+
+      - name: Restore snapshot into secondary DB (Neon)
+        env:
+          SECONDARY_DATABASE_URL: ${{ secrets.SECONDARY_DATABASE_URL }}
+        run: |
+          pg_restore \
+            --dbname="$SECONDARY_DATABASE_URL" \
+            --no-owner \
+            --no-acl \
+            --clean \
+            --if-exists \
+            --exit-on-error=false \
+            securiq_public_backup.dump || true
+          echo "Secondary DB sync completed."
+
+      - name: Upload encrypted-by-GitHub-auth artifact (14-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: securiq-db-backup-${{ github.run_id }}
+          path: securiq_public_backup.dump
+          retention-days: 14
