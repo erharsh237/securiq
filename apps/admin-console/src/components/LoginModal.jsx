@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Mail, Lock, AlertCircle, KeyRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { checkHasPasskey, loginWithPasskey } from '../lib/passkeys'
+import { loginWithPasskey, registerPasskey } from '../lib/passkeys'
 import securiqLogo from '../../../../public/logo.png'
 
 export function LoginModal({ onLoginSuccess }) {
@@ -10,21 +10,45 @@ export function LoginModal({ onLoginSuccess }) {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const [passkeyStep, setPasskeyStep] = useState(false)
+  const [passkeyStep, setPasskeyStep] = useState(null) // null | 'verify' | 'setup'
   const [pendingEmail, setPendingEmail] = useState('')
+  const [pendingUser, setPendingUser] = useState(null)
 
   async function handlePasskeyVerify(targetEmail = pendingEmail) {
     setLoading(true)
     setError(null)
     try {
-      try { sessionStorage.removeItem('owner_passkey_verifying') } catch (_) {}
       const authedUser = await loginWithPasskey(targetEmail)
+      try { sessionStorage.removeItem('owner_passkey_verifying') } catch (_) {}
       onLoginSuccess(authedUser)
     } catch (err) {
       setError(err?.message || 'Passkey verification failed.')
     } finally {
       setLoading(false)
     }
+  }
+
+  async function handlePasskeySetup() {
+    setLoading(true)
+    setError(null)
+    try {
+      await registerPasskey()
+      try { sessionStorage.removeItem('owner_passkey_verifying') } catch (_) {}
+      onLoginSuccess(pendingUser)
+    } catch (err) {
+      setError(err?.message || 'Passkey setup failed. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleCancelPasskeyStep() {
+    try { sessionStorage.removeItem('owner_passkey_verifying') } catch (_) {}
+    await supabase.auth.signOut().catch(() => {})
+    setPasskeyStep(null)
+    setPendingEmail('')
+    setPendingUser(null)
+    setError(null)
   }
 
   async function handleLogin(e) {
@@ -58,7 +82,7 @@ export function LoginModal({ onLoginSuccess }) {
 
       if (authJson.hasPasskey) {
         setPendingEmail(cleanEmail)
-        setPasskeyStep(true)
+        setPasskeyStep('verify')
         setLoading(false)
         await handlePasskeyVerify(cleanEmail)
         return
@@ -74,8 +98,12 @@ export function LoginModal({ onLoginSuccess }) {
       })
       if (sessError) throw sessError
 
-      try { sessionStorage.removeItem('owner_passkey_verifying') } catch (_) {}
-      onLoginSuccess(sessData?.session?.user || authJson.user)
+      // Force mandatory passkey setup before entering the admin console
+      setPendingEmail(cleanEmail)
+      setPendingUser(sessData?.session?.user || authJson.user)
+      setPasskeyStep('setup')
+      setLoading(false)
+      return
     } catch (err) {
       try { sessionStorage.removeItem('owner_passkey_verifying') } catch (_) {}
       console.error('Login error:', err)
@@ -109,7 +137,7 @@ export function LoginModal({ onLoginSuccess }) {
           </div>
         )}
 
-        {passkeyStep ? (
+        {passkeyStep === 'verify' ? (
           <div className="space-y-4 text-xs">
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 leading-relaxed">
               Passkey verification is required for <strong className="text-slate-900">{pendingEmail}</strong> before accessing the admin console.
@@ -125,14 +153,32 @@ export function LoginModal({ onLoginSuccess }) {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setPasskeyStep(false)
-                setPendingEmail('')
-                setError(null)
-              }}
+              onClick={handleCancelPasskeyStep}
               className="w-full py-2 text-slate-500 hover:text-slate-800 text-xs font-medium"
             >
               Back to sign in
+            </button>
+          </div>
+        ) : passkeyStep === 'setup' ? (
+          <div className="space-y-4 text-xs">
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 leading-relaxed">
+              For security, you must set up a passkey for <strong className="text-slate-900">{pendingEmail}</strong> before accessing the admin console.
+            </div>
+            <button
+              type="button"
+              onClick={handlePasskeySetup}
+              disabled={loading}
+              className="btn-primary w-full justify-center !py-2.5 text-xs font-semibold !rounded-xl flex items-center gap-2"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>{loading ? 'Setting up Passkey...' : 'Set Up Passkey & Continue'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCancelPasskeyStep}
+              className="w-full py-2 text-slate-500 hover:text-slate-800 text-xs font-medium"
+            >
+              Cancel &amp; sign out
             </button>
           </div>
         ) : (

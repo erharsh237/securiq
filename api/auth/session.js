@@ -21,20 +21,25 @@ import { checkRateLimit, checkDistributedRateLimit } from '../_rateLimit.js'
 import { setCorsHeaders } from '../_cors.js'
 import { checkPlatformBan } from '../_auth.js'
 import { createClient } from '@supabase/supabase-js'
-import {
-  generateRegistrationOptions,
-  verifyRegistrationResponse,
-  generateAuthenticationOptions,
-  verifyAuthenticationResponse
-} from '@simplewebauthn/server'
+
+async function loadWebAuthn() {
+  return await import('@simplewebauthn/server')
+}
 
 function getWebAuthnConfig(req) {
   const rawHost = (req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000').toLowerCase()
-  const hostname = rawHost.split(':')[0]
-  const isLocal = hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.localhost')
-  const proto = isLocal ? 'http' : (req.headers['x-forwarded-proto'] || 'https')
+  const hostOnly = rawHost.split(':')[0]
+  const isLocalHost = hostOnly === 'localhost' || hostOnly === '127.0.0.1' || hostOnly.endsWith('.localhost')
+  const proto = isLocalHost ? 'http' : (req.headers['x-forwarded-proto'] || 'https')
   const origin = req.headers.origin || `${proto}://${rawHost}`
-  const rpID = hostname.endsWith('securiq.co') ? hostname : hostname
+  let rpID = hostOnly
+  try {
+    const originHost = new URL(origin).hostname.toLowerCase()
+    if (originHost === 'localhost' || originHost === '127.0.0.1' || originHost.endsWith('securiq.co')) {
+      rpID = originHost
+    }
+  } catch (_) {}
+  const isLocal = rpID === 'localhost' || rpID === '127.0.0.1' || rpID.endsWith('.localhost')
   return { rpID, origin, isLocal }
 }
 
@@ -287,6 +292,13 @@ export default async function handler(req, res) {
       const cookies = parseCookies(req.headers.cookie)
 
       try {
+        const {
+          generateRegistrationOptions,
+          verifyRegistrationResponse,
+          generateAuthenticationOptions,
+          verifyAuthenticationResponse
+        } = await loadWebAuthn()
+
         // 1. Register Options (Authenticated)
         if (passkeyAction === 'register-options') {
           const authHeader = req.headers.authorization || ''
