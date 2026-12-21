@@ -1125,51 +1125,30 @@ export function RevopsPipelineHero({
         ref={heroSectionRef}
         aria-label="Securiq cloud security pipeline hero"
         className={cn(
-          "relative w-full overflow-x-clip bg-slate-50 text-foreground dark:bg-[#060b16]",
+          "relative flex min-h-[calc(100svh-4.5rem)] w-full flex-col justify-center overflow-x-clip bg-white text-foreground dark:bg-[#060b16]",
           className
         )}
       >
-        {/* Subtle architectural blueprint grid (no gradient, no dots) */}
+        {/* Ultra-subtle architectural grid (no gradient, no dots) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-0 overflow-hidden"
         >
           <div
-            className="absolute inset-0 opacity-[0.45] dark:opacity-[0.28]"
+            className="absolute inset-0 opacity-[0.26] dark:opacity-[0.16]"
             style={{
               backgroundImage:
                 "linear-gradient(to right, rgba(148,163,184,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.18) 1px, transparent 1px)",
-              backgroundSize: "56px 56px",
+              backgroundSize: "64px 64px",
               WebkitMaskImage:
-                "radial-gradient(ellipse 80% 65% at 50% 28%, #000 35%, transparent 100%)",
+                "radial-gradient(ellipse 68% 60% at 50% 48%, #000 18%, transparent 100%)",
               maskImage:
-                "radial-gradient(ellipse 80% 65% at 50% 28%, #000 35%, transparent 100%)",
+                "radial-gradient(ellipse 68% 60% at 50% 48%, #000 18%, transparent 100%)",
             }}
           />
           {/* Smooth bottom fade into next section */}
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-50 to-transparent dark:from-[#060b16]" />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white to-transparent dark:from-[#060b16]" />
         </div>
-        {/* Subtle decorative corner architectural hairlines matching the top frame */}
-        <svg
-          viewBox="0 0 1440 280"
-          fill="none"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-x-0 top-0 h-56 w-full text-border/55"
-          aria-hidden="true"
-        >
-          <path
-            d="M 0 198 L 368 198 Q 392 198 392 174 L 392 0"
-            stroke="currentColor"
-            strokeWidth="1"
-            vectorEffect="non-scaling-stroke"
-          />
-          <path
-            d="M 852 0 L 852 54 Q 852 78 876 78 L 1168 78 Q 1192 78 1192 102 L 1192 132 Q 1192 156 1216 156 L 1440 156"
-            stroke="currentColor"
-            strokeWidth="1"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
 
         {/* Top Navigation Bar */}
         {showNavbar && (
@@ -1270,29 +1249,29 @@ export function RevopsPipelineHero({
           </div>
         )}
 
-        {/* Hero Copy and Primary CTA */}
-        <div className="relative z-10 mx-auto max-w-7xl px-4 pt-8 text-center sm:px-6 lg:pt-10">
+        {/* Centered Minimal Hero Copy and Primary CTA */}
+        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 py-24 text-center sm:py-28 lg:py-32">
           <motion.h1
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto max-w-none text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:whitespace-nowrap lg:text-[38px] lg:leading-[1.12] xl:text-[44px]"
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto max-w-3xl text-balance text-4xl font-semibold leading-[1.06] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[62px]"
           >
             {headline}
           </motion.h1>
           <motion.p
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-[15px]"
+            transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto mt-6 max-w-xl text-balance text-base leading-[1.6] text-muted-foreground sm:text-[18px]"
           >
             {subtitle}
           </motion.p>
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-6 flex items-center justify-center"
+            transition={{ duration: 0.5, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-9 flex w-full items-center justify-center"
           >
             {ctaSlot ? (
               ctaSlot
@@ -1302,7 +1281,7 @@ export function RevopsPipelineHero({
                 target={isExternalHref(ctaHref) ? "_blank" : undefined}
                 rel={isExternalHref(ctaHref) ? "noopener noreferrer" : undefined}
                 onClick={handleDemoAction}
-                className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-xs font-medium text-primary-foreground shadow-sm transition-all duration-200 hover:bg-primary/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-sm"
+                className="inline-flex items-center justify-center rounded-full bg-foreground px-7 py-3 text-sm font-medium text-background shadow-sm transition-all duration-200 hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 {ctaLabel}
               </a>
@@ -1310,383 +1289,17 @@ export function RevopsPipelineHero({
           </motion.div>
         </div>
 
-        {/* Desktop Interactive SVG Pipeline Diagram */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mx-auto mt-10 hidden h-[320px] w-full max-w-screen-2xl lg:block"
-          aria-label="Interactive RevOps data pipeline diagram"
-        >
-          <svg
-            viewBox="0 0 1200 320"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 h-full w-full [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]"
-            aria-hidden="true"
-          >
-            {LEFT_PATH_SPECS.map((spec, idx) => (
-              <PipelineTrack
-                key={spec.id}
-                d={spec.d}
-                highlighted={isPathHighlighted(spec, idx)}
-                animatePulses={animatePulses}
-              />
-            ))}
-
-            <PipelineTrack
-              d={CENTER_BRIDGE_LEFT}
-              highlighted={true}
-              animatePulses={animatePulses}
-              dashArray="20 96"
-              dashSpan={116}
-              duration={1.6}
-            />
-
-            <PipelineTrack
-              d={CENTER_BRIDGE_RIGHT}
-              highlighted={true}
-              animatePulses={animatePulses}
-              dashArray="20 96"
-              dashSpan={116}
-              duration={1.6}
-            />
-
-            {RIGHT_PATH_SPECS.map((spec, idx) => (
-              <PipelineTrack
-                key={spec.id}
-                d={spec.d}
-                highlighted={isPathHighlighted(spec, idx)}
-                animatePulses={animatePulses}
-                duration={2.9}
-              />
-            ))}
-          </svg>
-
-          {/* Left 5 Circular Source Nodes */}
-          {sources.slice(0, 5).map((node, idx) => {
-            const coord =
-              LEFT_COORDS_BY_INDEX[idx] ?? { left: "15%", top: "50%" };
-            const active = isNodeActive(node);
-            const selected = selectedNodeId === node.id;
-            return (
-              <button
-                key={node.id}
-                type="button"
-                aria-pressed={selected}
-                aria-label={`${node.name} source, ${node.status}`}
-                onClick={() => handleNodeClick(node)}
-                onMouseEnter={() => setHoveredNodeId(node.id)}
-                onMouseLeave={() => setHoveredNodeId(null)}
-                style={{ left: coord.left, top: coord.top }}
-                className={cn(
-                  "group absolute z-20 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-card shadow-sm transition-shadow transition-colors duration-200 hover:border-foreground/30 hover:shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  selected
-                    ? "border-primary ring-2 ring-primary/25"
-                    : active
-                      ? "border-border opacity-100"
-                      : "border-border opacity-55 hover:opacity-100"
-                )}
-              >
-                {node.icon}
-              </button>
-            );
-          })}
-
-          {/* Connect Pill Node */}
-          <button
-            type="button"
-            onMouseEnter={() => setHoveredStage("connect")}
-            onMouseLeave={() => setHoveredStage(null)}
-            onClick={() =>
-              setHoveredStage((prev) => (prev === "connect" ? null : "connect"))
-            }
-            aria-label={`${connectLabel} pipeline stage`}
-            style={{ left: "26.25%", top: "50%" }}
-            className="absolute z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-foreground px-3 py-1.5 text-xs font-medium text-background shadow-sm transition-opacity transition-transform duration-150 hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-background/15">
-              <Plug className="h-2.5 w-2.5" aria-hidden="true" />
-            </span>
-            <span>{connectLabel}</span>
-          </button>
-
-          {/* Center Query & Results Preview Card */}
-          <div
-            onMouseEnter={() => setIsCardPaused(true)}
-            onMouseLeave={() => setIsCardPaused(false)}
-            style={{ left: "34%", width: "32%", top: "44px", height: "220px" }}
-            className="absolute z-10 rounded-2xl border border-border bg-card shadow-[0_12px_36px_-18px_hsl(var(--foreground)/0.14)]"
-          >
-            {/* Subtle top inset header zone */}
-            <div className="flex h-full flex-col justify-between overflow-hidden rounded-2xl px-4 pb-5 pt-3.5">
-              <div className="mx-auto h-1.5 w-14 rounded-full bg-muted/70" aria-hidden="true" />
-
-              {/* Contact Result Pills */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activePreset.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.25 }}
-                  aria-live="polite"
-                  className="relative z-10 mt-12 flex flex-col items-center gap-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    {activePreset.contacts.slice(0, 3).map((contact) => (
-                      <div
-                        key={contact.id}
-                        className="inline-flex items-center gap-2 rounded-lg border border-border bg-background/95 px-2.5 py-1.5 text-xs font-medium text-foreground shadow-sm"
-                      >
-                        {contact.avatar}
-                        <span className="whitespace-nowrap">{contact.name}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2 opacity-60">
-                    {activePreset.contacts.slice(3, 5).map((contact) => (
-                      <div
-                        key={contact.id}
-                        className="inline-flex items-center gap-2 rounded-lg border border-border/80 bg-background/80 px-2.5 py-1.5 text-xs font-medium text-muted-foreground shadow-xs"
-                      >
-                        {contact.avatar}
-                        <span className="whitespace-nowrap">{contact.name}</span>
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-
-              <div className="h-2" aria-hidden="true" />
-            </div>
-
-            {/* Concentric Sonar Ripples Radiating from Bottom Center */}
-            <div
-              className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
-              aria-hidden="true"
-            >
-              <div className="absolute bottom-0 left-1/2 h-16 w-16 -translate-x-1/2 translate-y-1/2 rounded-full border border-border/80 bg-muted/35" />
-              <div className="absolute bottom-0 left-1/2 h-28 w-28 -translate-x-1/2 translate-y-1/2 rounded-full border border-border/65" />
-              <div className="absolute bottom-0 left-1/2 h-40 w-40 -translate-x-1/2 translate-y-1/2 rounded-full border border-border/50" />
-              <div className="absolute bottom-0 left-1/2 h-52 w-52 -translate-x-1/2 translate-y-1/2 rounded-full border border-border/35" />
-            </div>
-
-            {/* Floating Prompt Bar */}
-            <div className="absolute inset-x-3 top-[24px] z-30">
-              <div className="relative flex items-center justify-center rounded-xl border border-border bg-card px-4 py-2.5 shadow-[0_8px_22px_-10px_hsl(var(--foreground)/0.14)]">
-                <button
-                  type="button"
-                  onClick={handleCyclePreset}
-                  title="Switch sample query"
-                  className="flex w-full items-center justify-center gap-2 rounded-md text-center text-[12px] leading-snug text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:text-[12.5px]"
-                >
-                  <SparkleGlyph />
-                  <span className="leading-snug">
-                    {activePreset.segments.map((segment, index) => (
-                      <span
-                        key={index}
-                        className={
-                          segment.bold
-                            ? "font-semibold text-foreground"
-                            : "font-normal text-muted-foreground"
-                        }
-                      >
-                        {segment.text}
-                      </span>
-                    ))}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* Central Bottom Database Badge */}
-            <div className="absolute bottom-0 left-1/2 z-20 flex h-11 w-11 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full border border-border bg-card shadow-md">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground text-background">
-                <Database className="h-4 w-4" aria-hidden="true" />
-              </div>
-            </div>
-
-            {/* Active Node Inspection Pill */}
-            {focusedNode && (
-              <div
-                aria-live="polite"
-                className="absolute -bottom-11 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-[11px] font-medium text-foreground shadow-sm"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                <span>{focusedNode.name}</span>
-                <span className="text-muted-foreground">{focusedNode.category}</span>
-                <span className="text-muted-foreground tabular-nums">{focusedNode.status}</span>
-              </div>
-            )}
-          </div>
-
-          {/* Sync Pill Node */}
-          <button
-            type="button"
-            onMouseEnter={() => setHoveredStage("sync")}
-            onMouseLeave={() => setHoveredStage(null)}
-            onClick={() => setHoveredStage((prev) => (prev === "sync" ? null : "sync"))}
-            aria-label={`${syncLabel} pipeline stage`}
-            style={{ left: "73.75%", top: "50%" }}
-            className="absolute z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-foreground px-3 py-1.5 text-xs font-medium text-background shadow-sm transition-opacity transition-transform duration-150 hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-background/15">
-              <RefreshCw className="h-2.5 w-2.5" aria-hidden="true" />
-            </span>
-            <span>{syncLabel}</span>
-          </button>
-
-          {/* Right 4 Circular Destination Nodes */}
-          {destinations.slice(0, 4).map((node, idx) => {
-            const coord =
-              RIGHT_COORDS_BY_INDEX[idx] ?? { left: "87%", top: "50%" };
-            const active = isNodeActive(node);
-            const selected = selectedNodeId === node.id;
-            return (
-              <button
-                key={node.id}
-                type="button"
-                aria-pressed={selected}
-                aria-label={`${node.name} destination, ${node.status}`}
-                onClick={() => handleNodeClick(node)}
-                onMouseEnter={() => setHoveredNodeId(node.id)}
-                onMouseLeave={() => setHoveredNodeId(null)}
-                style={{ left: coord.left, top: coord.top }}
-                className={cn(
-                  "group absolute z-20 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-card shadow-sm transition-shadow transition-colors duration-200 hover:border-foreground/30 hover:shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  selected
-                    ? "border-primary ring-2 ring-primary/25"
-                    : active
-                      ? "border-border opacity-100"
-                      : "border-border opacity-55 hover:opacity-100"
-                )}
-              >
-                {node.icon}
-              </button>
-            );
-          })}
-        </motion.div>
-
-        {/* Mobile and Tablet Responsive Stacked Pipeline */}
-        <div className="mx-auto mt-10 flex max-w-lg flex-col items-center px-4 lg:hidden">
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            {sources.slice(0, 5).map((node) => {
-              const selected = selectedNodeId === node.id;
-              return (
-                <button
-                  key={node.id}
-                  type="button"
-                  aria-pressed={selected}
-                  aria-label={`${node.name} source`}
-                  onClick={() => handleNodeClick(node)}
-                  className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-full border bg-card shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    selected ? "border-primary ring-2 ring-primary/25" : "border-border"
-                  )}
-                >
-                  {node.icon}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="h-5 w-px bg-border" aria-hidden="true" />
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background shadow-sm">
-            <Plug className="h-3 w-3" aria-hidden="true" />
-            <span>{connectLabel}</span>
-          </div>
-          <div className="h-5 w-px bg-border" aria-hidden="true" />
-
-          {/* Mobile Center Query Card */}
-          <div className="relative w-full rounded-2xl border border-border bg-card p-4 pb-8 shadow-sm">
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2.5 shadow-sm">
-              <button
-                type="button"
-                onClick={handleCyclePreset}
-                className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left text-xs text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <SparkleGlyph />
-                <span className="leading-snug">
-                  {activePreset.segments.map((segment, index) => (
-                    <span
-                      key={index}
-                      className={
-                        segment.bold
-                          ? "font-semibold text-foreground"
-                          : "font-normal text-muted-foreground"
-                      }
-                    >
-                      {segment.text}
-                    </span>
-                  ))}
-                </span>
-              </button>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {activePreset.contacts.slice(0, 3).map((contact) => (
-                <div
-                  key={contact.id}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground shadow-xs"
-                >
-                  {contact.avatar}
-                  <span>{contact.name}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="absolute bottom-0 left-1/2 flex h-10 w-10 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full border border-border bg-card shadow-md">
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-background">
-                <Database className="h-3.5 w-3.5" aria-hidden="true" />
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-5 h-5 w-px bg-border" aria-hidden="true" />
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background shadow-sm">
-            <RefreshCw className="h-3 w-3" aria-hidden="true" />
-            <span>{syncLabel}</span>
-          </div>
-          <div className="h-5 w-px bg-border" aria-hidden="true" />
-
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            {destinations.slice(0, 4).map((node) => {
-              const selected = selectedNodeId === node.id;
-              return (
-                <button
-                  key={node.id}
-                  type="button"
-                  aria-pressed={selected}
-                  aria-label={`${node.name} destination`}
-                  onClick={() => handleNodeClick(node)}
-                  className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-full border bg-card shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    selected ? "border-primary ring-2 ring-primary/25" : "border-border"
-                  )}
-                >
-                  {node.icon}
-                </button>
-              );
-            })}
-          </div>
-
-          {focusedNode && (
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-foreground shadow-xs">
-              <span className="font-medium">{focusedNode.name}</span>
-              <span className="text-muted-foreground">{focusedNode.status}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Bottom Monochrome Partner and Investor Logo Strip */}
+        {/* Bottom Monochrome Partner and Trust Strip */}
         {showPartnerStrip && (
-          <div className="mx-auto mt-10 max-w-6xl px-4 pb-10 text-center sm:px-6 lg:mt-9 lg:px-8">
-            <p className="text-xs font-medium text-muted-foreground">{backedByLabel}</p>
+          <div className="relative z-10 mx-auto w-full max-w-5xl px-6 pb-12 text-center sm:px-8">
+            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground/80">
+              {backedByLabel}
+            </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 sm:gap-x-12">
               {partners.map((partner) => (
                 <div
                   key={partner.id}
-                  className="text-muted-foreground/60 transition-colors hover:text-foreground/80"
+                  className="text-muted-foreground/65 transition-colors hover:text-foreground/85"
                 >
                   {partner.logo}
                 </div>
