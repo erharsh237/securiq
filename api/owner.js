@@ -2247,11 +2247,9 @@ export default async function handler(req, res) {
     // 10. MODULE: PLATFORM ADMINS & RBAC MANAGEMENT
     // ==========================================================================
     if (action === 'admins.list') {
-      const excludedOwnersFilter = await getExcludedEmailsFilter(supabaseAdmin, { ownersOnly: true })
       const { data, error } = await supabaseAdmin
         .from('platform_admins')
         .select('id, user_id, email, role, permissions, is_active, bootstrap_initial, notes, created_at, updated_at')
-        .not('email', 'in', excludedOwnersFilter)
         .order('created_at', { ascending: true })
 
       if (error) return res.status(400).json({ error: error.message })
