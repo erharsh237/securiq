@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Clock, ShieldAlert, ArrowRight } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Clock, ShieldAlert, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { apiRequest, ApiError } from '../api/client';
 import FindingsTable, { type FindingItem } from '../components/FindingsTable';
 import FixDrawer from '../components/FixDrawer';
@@ -86,7 +86,9 @@ function readGuestLatestAudit(): LatestWebsiteAudit | null {
 }
 
 export default function Dashboard() {
-  const { accessToken, activeOrg } = useAuth();
+  const { accessToken, activeOrg, user } = useAuth();
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [selectedDayKey, setSelectedDayKey] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [data, setData] = useState<FindingsResponse | null>(null);
   const [history, setHistory] = useState<ScanRunRow[]>([]);
   const [stories, setStories] = useState<AttackPathStory[]>([]);
@@ -179,7 +181,6 @@ export default function Dashboard() {
   const criticalCount = data?.criticalBlockers.length ?? 0;
   const gapCount = data?.complianceGaps.length ?? 0;
   const passingCount = data?.passingControls.length ?? 0;
-  const totalChecks = criticalCount + gapCount + passingCount;
   const allOpen = [...(data?.criticalBlockers || []), ...(data?.complianceGaps || [])];
   const topThree = [...allOpen]
     .sort((a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9))
@@ -187,37 +188,102 @@ export default function Dashboard() {
   const effectivePlan = data?.planTier || activeOrg?.plan_tier || 'seed';
   const maxAccounts = effectivePlan === 'scale' ? 5 : 3;
 
+  const hour = new Date().getHours();
+  const greetingPrefix = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const firstName =
+    String(user?.user_metadata?.first_name || '').trim() ||
+    String(user?.email || '').split('@')[0] ||
+    'there';
+
+  const now = new Date();
+  const todayKey = now.toISOString().slice(0, 10);
+  const startOfWeek = new Date(now);
+  const dayIdx = (startOfWeek.getDay() + 6) % 7; // Monday = 0
+  startOfWeek.setDate(startOfWeek.getDate() - dayIdx + weekOffset * 7);
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + i);
+    const key = d.toISOString().slice(0, 10);
+    const dayScans = history.filter((sc) => sc.started_at?.slice(0, 10) === key);
+    const latestDayScan = dayScans[0];
+    return {
+      key,
+      label: d.toLocaleDateString('en-US', { weekday: 'short' }),
+      dateNum: d.getDate(),
+      month: d.toLocaleDateString('en-US', { month: 'short' }),
+      score: latestDayScan?.securiq_score ?? null,
+      scanCount: dayScans.length,
+    };
+  });
+
+  const filteredHistory =
+    selectedDayKey && selectedDayKey !== todayKey
+      ? history.filter((sc) => sc.started_at?.slice(0, 10) === selectedDayKey)
+      : history;
+
+  const recommendations = [
+    {
+      label: data?.account ? 'AWS account connected' : 'Connect read-only AWS role',
+      done: Boolean(data?.account),
+      to: '/connect',
+    },
+    {
+      label: latestAudit ? `Website scanned (${latestAudit.domain})` : 'Run website security scan',
+      done: Boolean(latestAudit),
+      to: '/scan',
+    },
+    {
+      label: history.length > 0 ? 'Initial posture scan complete' : 'Run your first posture scan',
+      done: history.length > 0,
+      to: '/scans',
+    },
+    {
+      label: criticalCount === 0 && history.length > 0 ? 'Zero critical blockers' : 'Fix open critical blockers',
+      done: criticalCount === 0 && history.length > 0,
+      to: '/findings',
+    },
+  ];
+
   return (
     <div className="sq-page-shell">
       <WorkspaceNav />
 
       <main className="sq-main">
-        {/* Header Row */}
-        <div className="sq-dash-header">
+        {/* Greeting + Side-by-Side Security Scores (AWS + Website) */}
+        <section className="sq-dash-header" style={{ alignItems: 'center' }}>
           <div>
-            <h1 style={{ fontSize: '1.65rem', letterSpacing: '-0.03em' }}>
-              {activeOrg?.name || 'Securiq Workspace'}
+            <h1 style={{ fontSize: '1.75rem', letterSpacing: '-0.03em', margin: 0 }}>
+              {greetingPrefix}, {firstName}
             </h1>
-            <p className="sq-muted" style={{ margin: 0, fontSize: '0.84rem' }}>
-              {data?.account
-                ? `${data.account.alias} · ${effectivePlan.toUpperCase()} plan`
-                : `Cloud security posture · ${effectivePlan.toUpperCase()} plan`}
+            <p className="sq-muted" style={{ margin: '4px 0 0', fontSize: '0.84rem' }}>
+              {activeOrg?.name || 'Securiq Workspace'} · {effectivePlan.toUpperCase()} plan
             </p>
           </div>
 
-          <div className="sq-dash-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <Link to="/reports" className="sq-pebble-icon-btn" style={{ height: '38px', padding: '0 14px' }}>
-              Export PDF
-            </Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div className="sq-bento-tile" style={{ minWidth: '126px', padding: '10px 14px' }}>
+              <div className="sq-bento-tile-label">AWS Score</div>
+              <div className="sq-bento-tile-value" style={{ fontSize: '1.35rem' }}>
+                {data?.securiqScore !== null && data?.securiqScore !== undefined ? data.securiqScore : '—'}
+                <span style={{ fontSize: '0.75rem', color: '#71717a', fontWeight: 400 }}>/100</span>
+              </div>
+            </div>
+            <div className="sq-bento-tile" style={{ minWidth: '126px', padding: '10px 14px' }}>
+              <div className="sq-bento-tile-label">Website Score</div>
+              <div className="sq-bento-tile-value" style={{ fontSize: '1.35rem' }}>
+                {latestAudit ? latestAudit.auditScore : '—'}
+                <span style={{ fontSize: '0.75rem', color: '#71717a', fontWeight: 400 }}>/100</span>
+              </div>
+            </div>
             {data?.account ? (
               <ScanButton loading={scanning} onClick={handleRunScan} />
             ) : (
-              <Link to="/connect" className="sq-btn-primary" style={{ borderRadius: '999px', padding: '9px 18px' }}>
+              <Link to="/connect" className="sq-btn-primary" style={{ borderRadius: '999px', padding: '10px 18px' }}>
                 Connect AWS
               </Link>
             )}
           </div>
-        </div>
+        </section>
 
         {activeOrg?.subscription_status === 'trialing' && activeOrg?.trial_ends_at && (
           <div className="sq-alert sq-alert-warn" style={{ borderRadius: '14px' }}>
@@ -245,89 +311,104 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Pebble-style Summary Hero Bento */}
-        <section className="sq-bento-hero" aria-label="Security posture summary">
-          <div className="sq-bento-hero-top">
-            <div>
-              <div style={{ fontSize: '0.75rem', fontWeight: 500, color: '#71717a', marginBottom: '8px' }}>
-                Securiq Score
-              </div>
-              <div className="sq-bento-score">
-                {data?.securiqScore !== null && data?.securiqScore !== undefined ? `${data.securiqScore}` : '—'}
-                <span>/100</span>
-              </div>
-              <div style={{ fontSize: '0.78rem', color: '#71717a', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <Clock size={12} />
-                <span>
-                  {data?.lastScannedAt
-                    ? `Last scanned ${new Date(data.lastScannedAt).toLocaleString()}`
-                    : 'Not scanned yet — connect AWS to run your first check'}
-                </span>
-              </div>
+        {/* 7-Day Week Strip (from wireframe) */}
+        <section aria-label="Weekly security timeline">
+          <div className="sq-week-wrap">
+            <button
+              type="button"
+              className="sq-pebble-icon-btn"
+              aria-label="Previous week"
+              style={{ width: '32px', height: '32px', padding: 0 }}
+              onClick={() => setWeekOffset((w) => w - 1)}
+            >
+              <ChevronLeft size={14} />
+            </button>
+            <div className="sq-week-grid">
+              {weekDays.map((day) => {
+                const active = selectedDayKey === day.key;
+                return (
+                  <button
+                    key={day.key}
+                    type="button"
+                    className={`sq-day-card ${active ? 'active' : ''}`}
+                    onClick={() => setSelectedDayKey(day.key)}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+                      <span className="sq-day-name">{day.label}</span>
+                      <span className="sq-day-date">{day.dateNum}</span>
+                    </div>
+                    <div className="sq-day-meta">
+                      {day.score !== null ? (
+                        <>Score {day.score} · {day.scanCount} scan{day.scanCount === 1 ? '' : 's'}</>
+                      ) : (
+                        <>No scan</>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-
-            <div className="sq-bento-tiles">
-              <div className="sq-bento-tile">
-                <div className="sq-bento-tile-label">Critical</div>
-                <div className="sq-bento-tile-value" style={{ color: criticalCount > 0 ? '#fca5a5' : '#fafafa' }}>
-                  {criticalCount}
-                </div>
-              </div>
-              <div className="sq-bento-tile">
-                <div className="sq-bento-tile-label">Gaps</div>
-                <div className="sq-bento-tile-value" style={{ color: gapCount > 0 ? '#fcd34d' : '#fafafa' }}>
-                  {gapCount}
-                </div>
-              </div>
-              <div className="sq-bento-tile">
-                <div className="sq-bento-tile-label">Passing</div>
-                <div className="sq-bento-tile-value" style={{ color: passingCount > 0 ? '#6ee7b7' : '#fafafa' }}>
-                  {passingCount}
-                </div>
-              </div>
-              <div className="sq-bento-tile">
-                <div className="sq-bento-tile-label">AWS Accounts</div>
-                <div className="sq-bento-tile-value">
-                  {data?.accountsCount ?? (data?.account ? 1 : 0)}
-                  <span style={{ fontSize: '0.82rem', color: '#71717a', fontWeight: 400 }}>/{maxAccounts}</span>
-                </div>
-              </div>
-            </div>
+            <button
+              type="button"
+              className="sq-pebble-icon-btn"
+              aria-label="Next week"
+              style={{ width: '32px', height: '32px', padding: 0 }}
+              onClick={() => setWeekOffset((w) => w + 1)}
+            >
+              <ChevronRight size={14} />
+            </button>
           </div>
-
-          <div className="sq-bento-bar" aria-label="Control status distribution">
-            {totalChecks > 0 ? (
-              <>
-                <div style={{ width: `${(passingCount / totalChecks) * 100}%`, background: '#34d399' }} />
-                <div style={{ width: `${(gapCount / totalChecks) * 100}%`, background: '#fbbf24' }} />
-                <div style={{ width: `${(criticalCount / totalChecks) * 100}%`, background: '#f87171' }} />
-              </>
-            ) : (
-              <div style={{ width: '100%', background: 'rgba(255,255,255,0.06)' }} />
-            )}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', fontSize: '0.78rem', color: '#71717a', padding: '0 40px' }}>
+            <span>
+              {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} ·{' '}
+              {now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+            </span>
+            <span>
+              {selectedDayKey === todayKey ? 'Showing all recent activity' : `Filtered by ${selectedDayKey}`}
+            </span>
           </div>
         </section>
 
-        {/* 3-Column Bento Grid */}
-        <section className="sq-bento-3col">
-          {/* Card 1: Top Priorities */}
+        {/* 4-Column Bento Grid (exact wireframe order) */}
+        <section className="sq-bento-4col">
+          {/* 1. Recommendations */}
+          <div className="sq-bento-card">
+            <div className="sq-bento-card-head">
+              <h2>Recommendations</h2>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {recommendations.map((rec) => (
+                <Link
+                  key={rec.label}
+                  to={rec.to}
+                  className="sq-bento-list-row"
+                  style={{ textDecoration: 'none', color: rec.done ? '#71717a' : '#e4e4e7', fontSize: '0.8rem' }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <CheckCircle2 size={14} color={rec.done ? '#34d399' : '#52525b'} />
+                    <span style={{ textDecoration: rec.done ? 'line-through' : 'none' }}>{rec.label}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* 2. Top Priorities */}
           <div className="sq-bento-card">
             <div className="sq-bento-card-head">
               <h2 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <ShieldAlert size={15} />
+                <ShieldAlert size={14} />
                 <span>Top priorities</span>
               </h2>
-              <Link to="/findings" style={{ fontSize: '0.75rem', color: '#71717a', textDecoration: 'none' }}>
-                View all
+              <Link to="/findings" style={{ fontSize: '0.72rem', color: '#71717a', textDecoration: 'none' }}>
+                All
               </Link>
             </div>
             {topThree.length === 0 ? (
-              <div className="sq-bento-list-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '6px', padding: '16px' }}>
-                <span style={{ fontSize: '0.86rem', color: '#e4e4e7', fontWeight: 500 }}>No open blockers</span>
-                <span style={{ fontSize: '0.78rem', color: '#71717a', lineHeight: 1.5 }}>
-                  {data?.account
-                    ? 'Run a scan to inspect your AWS posture.'
-                    : 'Connect a read-only AWS role to rank your highest-impact fixes.'}
+              <div className="sq-bento-list-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '6px', padding: '14px' }}>
+                <span style={{ fontSize: '0.82rem', color: '#e4e4e7', fontWeight: 500 }}>No open blockers</span>
+                <span style={{ fontSize: '0.76rem', color: '#71717a', lineHeight: 1.45 }}>
+                  Critical: {criticalCount} · Gaps: {gapCount} · Passing: {passingCount}
                 </span>
               </div>
             ) : (
@@ -335,20 +416,20 @@ export default function Dashboard() {
                 {topThree.map((item) => (
                   <div key={item.id} className="sq-bento-list-row">
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#fafafa', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#fafafa', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {item.title}
                       </div>
-                      <div style={{ fontSize: '0.72rem', color: '#71717a', marginTop: '2px' }}>
+                      <div style={{ fontSize: '0.7rem', color: '#71717a', marginTop: '2px' }}>
                         {item.ruleId} · {item.severity}
                       </div>
                     </div>
                     <button
                       type="button"
                       className="sq-pebble-icon-btn"
-                      style={{ height: '30px', padding: '0 10px', flexShrink: 0 }}
+                      style={{ height: '28px', padding: '0 9px', flexShrink: 0 }}
                       onClick={() => setSelectedFinding(item)}
                     >
-                      Fix <ArrowRight size={12} />
+                      Fix
                     </button>
                   </div>
                 ))}
@@ -356,69 +437,67 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* Card 2: Plan & Quick Actions */}
+          {/* 3. Workspace & Plan */}
           <div className="sq-bento-card">
             <div className="sq-bento-card-head">
               <h2>Workspace &amp; plan</h2>
               <span className="sq-plan-badge">{effectivePlan.toUpperCase()}</span>
             </div>
-            <p style={{ margin: 0, fontSize: '0.82rem', color: '#a1a1aa', lineHeight: 1.55 }}>
-              {effectivePlan === 'scale'
-                ? 'Automated monitoring, Slack/email alerts, API keys, and signed webhooks active for up to 5 AWS accounts.'
-                : 'On-demand manual scans and Terraform/CLI fixes for up to 3 AWS accounts.'}
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'auto' }}>
-              <Link to="/scan" className="sq-bento-list-row" style={{ textDecoration: 'none', color: '#e4e4e7', fontSize: '0.82rem', fontWeight: 500 }}>
-                <span>Run website security scan</span>
-                <ArrowRight size={13} color="#71717a" />
+            <div className="sq-bento-list-row" style={{ fontSize: '0.8rem' }}>
+              <span style={{ color: '#a1a1aa' }}>AWS Accounts</span>
+              <strong style={{ color: '#fafafa' }}>
+                {data?.accountsCount ?? (data?.account ? 1 : 0)}/{maxAccounts}
+              </strong>
+            </div>
+            <div className="sq-bento-list-row" style={{ fontSize: '0.8rem' }}>
+              <span style={{ color: '#a1a1aa' }}>Critical / Gaps</span>
+              <strong style={{ color: '#fafafa' }}>{criticalCount} / {gapCount}</strong>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: 'auto' }}>
+              <Link to="/reports" className="sq-bento-list-row" style={{ textDecoration: 'none', color: '#e4e4e7', fontSize: '0.78rem', fontWeight: 500 }}>
+                <span>Export Security PDF</span>
+                <ArrowRight size={12} color="#71717a" />
               </Link>
-              {effectivePlan === 'scale' ? (
-                <Link to="/integrations/api" className="sq-bento-list-row" style={{ textDecoration: 'none', color: '#e4e4e7', fontSize: '0.82rem', fontWeight: 500 }}>
-                  <span>API keys &amp; webhooks</span>
-                  <ArrowRight size={13} color="#71717a" />
-                </Link>
-              ) : (
-                <Link to="/billing" className="sq-bento-list-row" style={{ textDecoration: 'none', color: '#fafafa', fontSize: '0.82rem', fontWeight: 600 }}>
-                  <span>Upgrade to Scale ($399/mo)</span>
-                  <ArrowRight size={13} />
-                </Link>
-              )}
+              <Link to="/billing" className="sq-bento-list-row" style={{ textDecoration: 'none', color: '#fafafa', fontSize: '0.78rem', fontWeight: 600 }}>
+                <span>{effectivePlan === 'scale' ? 'Manage Scale plan' : 'Upgrade to Scale'}</span>
+                <ArrowRight size={12} />
+              </Link>
             </div>
           </div>
 
-          {/* Card 3: Digest & Recent Scans */}
+          {/* 4. Digest & Activity */}
           <div className="sq-bento-card">
             <div className="sq-bento-card-head">
               <h2>Digest &amp; activity</h2>
               {digest && effectivePlan !== 'seed' && (
-                <button type="button" className="sq-pebble-icon-btn" style={{ height: '26px', padding: '0 9px', fontSize: '0.72rem' }} onClick={handleSendDigest}>
-                  Send Slack
+                <button type="button" className="sq-pebble-icon-btn" style={{ height: '24px', padding: '0 8px', fontSize: '0.7rem' }} onClick={handleSendDigest}>
+                  Slack
                 </button>
               )}
             </div>
             {digest && (
-              <p style={{ margin: 0, fontSize: '0.8rem', color: '#a1a1aa', lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: '0.76rem', color: '#a1a1aa', lineHeight: 1.45 }}>
                 {digest.summaryText}
               </p>
             )}
-            {digestSentMsg && <p style={{ color: '#6ee7b7', fontSize: '0.78rem', margin: 0 }}>{digestSentMsg}</p>}
-            {history.length === 0 ? (
-              <div className="sq-bento-list-row" style={{ fontSize: '0.8rem', color: '#71717a' }}>
-                No scans recorded yet.
+            {digestSentMsg && <p style={{ color: '#6ee7b7', fontSize: '0.75rem', margin: 0 }}>{digestSentMsg}</p>}
+            {filteredHistory.length === 0 ? (
+              <div className="sq-bento-list-row" style={{ fontSize: '0.78rem', color: '#71717a' }}>
+                No scans for this date.
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {history.slice(0, 3).map((sc) => (
+                {filteredHistory.slice(0, 3).map((sc) => (
                   <div key={sc.id} className="sq-bento-list-row">
                     <div>
-                      <div style={{ fontSize: '0.8rem', color: '#fafafa', fontWeight: 500 }}>
+                      <div style={{ fontSize: '0.78rem', color: '#fafafa', fontWeight: 500 }}>
                         {sc.trigger_type} · {sc.status}
                       </div>
-                      <div style={{ fontSize: '0.72rem', color: '#71717a' }}>
+                      <div style={{ fontSize: '0.68rem', color: '#71717a' }}>
                         {new Date(sc.started_at).toLocaleString()}
                       </div>
                     </div>
-                    <span className="sq-mono" style={{ fontSize: '0.82rem', color: '#e4e4e7' }}>
+                    <span className="sq-mono" style={{ fontSize: '0.78rem', color: '#e4e4e7' }}>
                       {sc.securiq_score ?? '—'}
                     </span>
                   </div>

@@ -16,6 +16,8 @@ import {
   Server,
   KeyRound,
   Bell,
+  Search,
+  User as UserIcon,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -29,6 +31,7 @@ export default function WorkspaceNav() {
   const { pathname } = useLocation();
   const { user, activeOrg, signOut } = useAuth();
   const [lockedFeature, setLockedFeature] = useState<LockedFeatureState | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [fbCategory, setFbCategory] = useState('bug');
   const [fbSubject, setFbSubject] = useState('');
@@ -111,35 +114,84 @@ export default function WorkspaceNav() {
           })}
         </nav>
 
-        <div className="sq-pebble-right">
-          {user && (
-            <button
-              type="button"
-              className="sq-pebble-icon-btn"
-              title="Send feedback"
-              onClick={() => {
-                setFbStatus(null);
-                setFeedbackOpen(true);
-              }}
-            >
-              <MessageSquare size={14} />
-              <span>Feedback</span>
-            </button>
-          )}
-          <Link to="/settings" className="sq-pebble-icon-btn" title="Settings" aria-label="Settings">
+        <div className="sq-pebble-right" style={{ position: 'relative' }}>
+          <Link to="/findings" className="sq-pebble-icon-btn" title="Search findings" aria-label="Search" style={{ width: '34px', padding: 0 }}>
+            <Search size={14} />
+          </Link>
+          <Link to="/settings" className="sq-pebble-icon-btn" title="Settings" aria-label="Settings" style={{ width: '34px', padding: 0 }}>
             <Settings size={14} />
           </Link>
-          <Link to="/billing" className="sq-pebble-icon-btn" title="Billing & Plan" aria-label="Billing">
-            <CreditCard size={14} />
-          </Link>
-          {user ? (
-            <button type="button" className="sq-pebble-icon-btn" onClick={signOut}>
-              Sign out
-            </button>
-          ) : (
-            <Link to="/login" className="sq-pebble-pill active">
-              Sign in
-            </Link>
+          <button
+            type="button"
+            className="sq-pebble-icon-btn"
+            title="Profile & account"
+            aria-label="Profile"
+            style={{ width: '34px', padding: 0 }}
+            onClick={() => setProfileOpen((v) => !v)}
+          >
+            <UserIcon size={14} />
+          </button>
+          {profileOpen && (
+            <div
+              style={{
+                position: 'absolute',
+                right: 0,
+                top: '42px',
+                zIndex: 50,
+                width: '230px',
+                background: '#0d0d10',
+                border: '1px solid rgba(255,255,255,0.12)',
+                borderRadius: '14px',
+                padding: '10px',
+                boxShadow: '0 14px 36px rgba(0,0,0,0.6)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+              }}
+            >
+              <div style={{ padding: '6px 8px 8px', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '4px' }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#fafafa', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {user?.email || 'Account'}
+                </div>
+                <div style={{ fontSize: '0.68rem', color: '#71717a', marginTop: '2px', fontFamily: 'ui-monospace, monospace' }}>
+                  {user?.id ? `ID: ${user.id.slice(0, 8)}…` : activeOrg?.name || 'Workspace'}
+                </div>
+              </div>
+              <Link to="/billing" className="sq-pebble-sublink" style={{ padding: '6px 8px', border: 'none' }} onClick={() => setProfileOpen(false)}>
+                <CreditCard size={13} /> <span>Billing &amp; Plan</span>
+              </Link>
+              {user && (
+                <button
+                  type="button"
+                  className="sq-pebble-sublink"
+                  style={{ padding: '6px 8px', border: 'none', textAlign: 'left', width: '100%' }}
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setFbStatus(null);
+                    setFeedbackOpen(true);
+                  }}
+                >
+                  <MessageSquare size={13} /> <span>Send Feedback</span>
+                </button>
+              )}
+              {user ? (
+                <button
+                  type="button"
+                  className="sq-pebble-sublink"
+                  style={{ padding: '6px 8px', border: 'none', textAlign: 'left', width: '100%', color: '#fca5a5' }}
+                  onClick={() => {
+                    setProfileOpen(false);
+                    signOut();
+                  }}
+                >
+                  <span>Sign out</span>
+                </button>
+              ) : (
+                <Link to="/login" className="sq-pebble-sublink" style={{ padding: '6px 8px', border: 'none' }} onClick={() => setProfileOpen(false)}>
+                  <span>Sign in</span>
+                </Link>
+              )}
+            </div>
           )}
         </div>
       </div>
