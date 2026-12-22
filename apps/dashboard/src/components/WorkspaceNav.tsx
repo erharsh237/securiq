@@ -229,9 +229,32 @@ export default function WorkspaceNav() {
                 <X size={16} />
               </button>
             </div>
-            <p className="sq-muted" style={{ margin: '0 0 1rem', fontSize: '0.82rem' }}>
+            <p className="sq-muted" style={{ margin: '0 0 0.75rem', fontSize: '0.82rem' }}>
               Report a bug or suggest an improvement. It goes straight to the Securiq team.
             </p>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+                padding: '0.6rem 0.75rem',
+                borderRadius: '8px',
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid rgba(255, 255, 255, 0.07)',
+                marginBottom: '0.85rem',
+                fontSize: '0.75rem',
+                color: '#a1a1aa',
+              }}
+            >
+              <div>
+                <span style={{ color: '#71717a' }}>Account ID: </span>
+                <code className="sq-mono" style={{ color: '#e4e4e7' }}>{user?.id || '—'}</code>
+              </div>
+              <div>
+                <span style={{ color: '#71717a' }}>Email: </span>
+                <span style={{ color: '#e4e4e7' }}>{user?.email || '—'}</span>
+              </div>
+            </div>
             <form
               onSubmit={async (e) => {
                 e.preventDefault();

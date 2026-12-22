@@ -58,6 +58,8 @@ export default async function handler(req, res) {
       source: 'workspace',
       category,
       metadata: {
+        account_id: userId || null,
+        registered_email: userEmail || null,
         workspace_name: workspaceName || null,
         submitted_from: 'app.securiq.co'
       }
