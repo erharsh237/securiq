@@ -250,12 +250,12 @@ export default function Dashboard() {
 
       <main className="sq-main">
         {/* Greeting + Side-by-Side Security Scores (AWS + Website) */}
-        <section className="sq-dash-header" style={{ alignItems: 'center' }}>
+        <section className="sq-greeting-hero">
           <div>
-            <h1 style={{ fontSize: '1.75rem', letterSpacing: '-0.03em', margin: 0 }}>
+            <h1 style={{ fontSize: '2rem', letterSpacing: '-0.03em', margin: 0, color: '#fafafa' }}>
               {greetingPrefix}, {firstName}
             </h1>
-            <p className="sq-muted" style={{ margin: '4px 0 0', fontSize: '0.84rem' }}>
+            <p className="sq-muted" style={{ margin: '6px 0 0', fontSize: '0.88rem' }}>
               {activeOrg?.name || 'Securiq Workspace'} · {effectivePlan.toUpperCase()} plan
             </p>
           </div>
