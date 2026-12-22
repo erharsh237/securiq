@@ -75,137 +75,116 @@ export default function WorkspaceNav() {
   ];
 
   return (
-    <aside className="sq-sidebar" aria-label="Securiq workspace navigation">
-      <div className="sq-sidebar-top">
-        <div className="sq-sidebar-brand">
-          <div className="sq-brand">
-            <img
-              src="/logo.png"
-              alt="SECURIQ"
-              height={28}
-              style={{ display: 'block', filter: 'invert(1) hue-rotate(180deg) brightness(1.08)' }}
-            />
-          </div>
+    <>
+    <header className="sq-pebble-nav" aria-label="Securiq workspace navigation">
+      <div className="sq-pebble-row">
+        <div className="sq-pebble-left">
+          <Link to="/dashboard" className="sq-brand" style={{ textDecoration: 'none' }}>
+            <span style={{ fontSize: '15px', fontWeight: 800, letterSpacing: '0.06em', color: '#fafafa' }}>
+              SECURIQ.
+            </span>
+          </Link>
           <span className="sq-plan-badge">
             {planTier.toUpperCase()}{isTrial ? ' TRIAL' : ''}
           </span>
         </div>
 
-        <div>
-          <div className="sq-sidebar-group-label">Core</div>
-          <nav className="sq-sidebar-nav">
-            {coreItems.map((item) => {
-              const Icon = item.icon;
-              if (item.tierBadge) {
-                return (
-                  <button
-                    type="button"
-                    key={item.to}
-                    className="sq-sidebar-link sq-sidebar-link-btn"
-                    onClick={() =>
-                      setLockedFeature({ label: item.label, tierBadge: item.tierBadge! })
-                    }
-                  >
-                    <span className="sq-sidebar-link-main">
-                      <Icon size={15} />
-                      <span>{item.label}</span>
-                    </span>
-                    <span className="sq-tier-tag">
-                      <Lock size={10} />
-                      {item.tierBadge}
-                    </span>
-                  </button>
-                );
-              }
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`sq-sidebar-link ${pathname === item.to ? 'active' : ''}`}
-                >
-                  <span className="sq-sidebar-link-main">
-                    <Icon size={15} />
-                    <span>{item.label}</span>
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+        <nav className="sq-pebble-pill-bar" aria-label="Primary workspace sections">
+          {[
+            { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+            { to: '/accounts', label: 'AWS', icon: Cloud },
+            { to: '/findings', label: 'Findings', icon: ShieldAlert },
+            { to: '/scans', label: 'Scans', icon: History },
+            { to: '/reports', label: 'Reports', icon: FileText },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`sq-pebble-pill ${pathname === item.to ? 'active' : ''}`}
+              >
+                <Icon size={14} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
 
-        <div>
-          <div className="sq-sidebar-group-label">Advanced Features</div>
-          <nav className="sq-sidebar-nav">
-            {advancedItems.map((item) => {
-              const Icon = item.icon;
-              if (item.tierBadge) {
-                return (
-                  <button
-                    type="button"
-                    key={item.to}
-                    className="sq-sidebar-link sq-sidebar-link-btn"
-                    onClick={() =>
-                      setLockedFeature({ label: item.label, tierBadge: item.tierBadge! })
-                    }
-                  >
-                    <span className="sq-sidebar-link-main">
-                      <Icon size={15} />
-                      <span>{item.label}</span>
-                    </span>
-                    <span className="sq-tier-tag">
-                      <Lock size={10} />
-                      {item.tierBadge}
-                    </span>
-                  </button>
-                );
-              }
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`sq-sidebar-link ${pathname === item.to ? 'active' : ''}`}
-                >
-                  <span className="sq-sidebar-link-main">
-                    <Icon size={15} />
-                    <span>{item.label}</span>
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-      </div>
-
-      <div className="sq-sidebar-footer">
-        {user && (
-          <button
-            type="button"
-            className="sq-sidebar-link sq-sidebar-link-btn"
-            onClick={() => {
-              setFbStatus(null);
-              setFeedbackOpen(true);
-            }}
-            style={{ width: '100%', marginBottom: '4px' }}
-          >
-            <span className="sq-sidebar-link-main">
-              <MessageSquare size={15} />
-              <span>Send Feedback</span>
-            </span>
-          </button>
-        )}
-        <div className="sq-muted" style={{ fontSize: '0.78rem', padding: '0 4px' }}>
-          {user ? activeOrg?.name || 'Securiq Workspace' : 'Sign in to start your 7-day trial'}
-        </div>
-        {user ? (
-          <button type="button" className="sq-btn-ghost" onClick={signOut} style={{ width: '100%' }}>
-            Sign Out
-          </button>
-        ) : (
-          <Link to="/login" className="sq-btn-primary" style={{ width: '100%', textAlign: 'center', justifyContent: 'center' }}>
-            Sign In / Start Trial
+        <div className="sq-pebble-right">
+          {user && (
+            <button
+              type="button"
+              className="sq-pebble-icon-btn"
+              title="Send feedback"
+              onClick={() => {
+                setFbStatus(null);
+                setFeedbackOpen(true);
+              }}
+            >
+              <MessageSquare size={14} />
+              <span>Feedback</span>
+            </button>
+          )}
+          <Link to="/settings" className="sq-pebble-icon-btn" title="Settings" aria-label="Settings">
+            <Settings size={14} />
           </Link>
-        )}
+          <Link to="/billing" className="sq-pebble-icon-btn" title="Billing & Plan" aria-label="Billing">
+            <CreditCard size={14} />
+          </Link>
+          {user ? (
+            <button type="button" className="sq-pebble-icon-btn" onClick={signOut}>
+              Sign out
+            </button>
+          ) : (
+            <Link to="/login" className="sq-pebble-pill active">
+              Sign in
+            </Link>
+          )}
+        </div>
       </div>
+
+      <div className="sq-pebble-subbar" aria-label="Secondary workspace tools">
+        {[
+          { to: '/scan', label: 'Website Scan', icon: Globe },
+          { to: '/assets', label: 'Assets', icon: Server },
+          { to: '/monitoring', label: 'Monitoring', icon: Activity, tierBadge: !isScale ? 'Scale' : undefined },
+          { to: '/notifications', label: 'Notifications', icon: Bell, tierBadge: !isScale ? 'Scale' : undefined },
+          { to: '/integrations/api', label: 'API & Webhooks', icon: KeyRound, tierBadge: !isScale ? 'Scale' : undefined },
+          { to: '/integrations/slack', label: 'Slack', icon: MessageSquare, tierBadge: !isScale ? 'Scale' : undefined },
+          { to: '/integrations/github', label: 'GitHub', icon: GitPullRequest, tierBadge: !isScale ? 'Scale' : undefined },
+          { to: '/trust-center', label: 'Trust Center', icon: Globe, tierBadge: !isScale ? 'Scale' : undefined },
+        ].map((item) => {
+          const Icon = item.icon;
+          if (item.tierBadge) {
+            return (
+              <button
+                type="button"
+                key={item.to}
+                className="sq-pebble-sublink"
+                onClick={() =>
+                  setLockedFeature({ label: item.label, tierBadge: item.tierBadge! })
+                }
+              >
+                <Icon size={12} />
+                <span>{item.label}</span>
+                <Lock size={10} style={{ opacity: 0.6 }} />
+              </button>
+            );
+          }
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`sq-pebble-sublink ${pathname === item.to ? 'active' : ''}`}
+            >
+              <Icon size={12} />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </header>
 
       {feedbackOpen && (
         <div
@@ -396,6 +375,6 @@ export default function WorkspaceNav() {
           </div>
         </div>
       )}
-    </aside>
+    </>
   );
 }
