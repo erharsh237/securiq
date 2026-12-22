@@ -104,11 +104,18 @@ export default function OnboardingPage() {
     setSelectedPlan(metaPlan);
   }, [metaPlan]);
 
+  const onboardingCompleted =
+    Boolean(user?.user_metadata?.onboarding_completed) && !mustChangePassword;
+
   useEffect(() => {
     if (!loading && !user) {
-      navigate('/login');
+      navigate('/login', { replace: true });
+      return;
     }
-  }, [loading, user, navigate]);
+    if (!loading && user && onboardingCompleted) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [loading, user, onboardingCompleted, navigate]);
 
   useEffect(() => {
     if (mustChangePassword && step !== 1) {
@@ -278,7 +285,7 @@ export default function OnboardingPage() {
     window.setTimeout(() => setCopiedId(false), 1800);
   };
 
-  if (loading) {
+  if (loading || onboardingCompleted) {
     return (
       <div style={{ minHeight: '100vh', background: '#09090b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a1a1aa', fontSize: '0.875rem', fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}>
         Loading…
