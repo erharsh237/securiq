@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ShieldCheck, Printer, Share2, Lock, Copy, Check, AlertCircle } from 'lucide-react';
 import { apiRequest, ApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import WorkspaceNav from '../components/WorkspaceNav';
 import './Dashboard.css';
 
 interface ControlRow {
@@ -149,22 +150,9 @@ export default function ReportPage({ publicMode = false }: { publicMode?: boolea
   return (
     <div className="sq-page-shell">
       {!publicMode && (
-        <header className="sq-topbar sq-no-print">
-          <div className="sq-brand">
-            <ShieldCheck size={20} />
-            <span>SECURIQ</span>
-          </div>
-          <nav className="sq-nav">
-            <Link to="/onboarding" className="sq-nav-link">Onboarding</Link>
-            <Link to="/dashboard" className="sq-nav-link">Dashboard</Link>
-            <Link to="/report" className="sq-nav-link active">Trust Report</Link>
-            {user && (
-              <button type="button" className="sq-btn-ghost" onClick={signOut}>
-                Sign Out
-              </button>
-            )}
-          </nav>
-        </header>
+        <div className="sq-no-print">
+          <WorkspaceNav />
+        </div>
       )}
 
       <main className="sq-main">
