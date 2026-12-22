@@ -549,39 +549,62 @@ export default function Dashboard() {
           </section>
         )}
 
-        {/* Findings Buckets */}
-        <section className="sq-bento-card">
+        {/* Upgrade Banner (only shown on Seed / lower plan) */}
+        {effectivePlan !== 'scale' && (
+          <section className="sq-upgrade-banner" aria-label="Upgrade to Scale">
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                <span className="sq-plan-badge">SCALE</span>
+                <strong style={{ fontSize: '0.96rem', color: '#fafafa' }}>
+                  Top features you&rsquo;re missing on Seed
+                </strong>
+              </div>
+              <p style={{ margin: 0, fontSize: '0.83rem', color: '#a1a1aa', lineHeight: 1.55 }}>
+                Automated threat monitoring &middot; Slack &amp; email alerts &middot; Developer API keys (<code>/api/v1/*</code>) &middot; Signed webhooks &middot; Up to 5 AWS accounts
+              </p>
+            </div>
+            <Link to="/billing" className="sq-btn-primary" style={{ borderRadius: '999px', padding: '10px 20px', whiteSpace: 'nowrap' }}>
+              Upgrade to Scale &rarr;
+            </Link>
+          </section>
+        )}
+
+        {/* Two Side-by-Side Bento Divs: Compliance Gaps & Fixes Done */}
+        <section className="sq-bento-2col">
+          <div className="sq-bento-card" style={{ minHeight: '260px' }}>
+            <div className="sq-bento-card-head">
+              <h2>Compliance gaps</h2>
+              <span style={{ fontSize: '0.78rem', color: '#71717a' }}>{gapCount}</span>
+            </div>
+            <FindingsTable
+              items={data?.complianceGaps || []}
+              emptyText="No High/Medium compliance gaps detected."
+              onSelectFinding={(item) => setSelectedFinding(item)}
+            />
+          </div>
+
+          <div className="sq-bento-card" style={{ minHeight: '260px' }}>
+            <div className="sq-bento-card-head">
+              <h2>Fixes done</h2>
+              <span style={{ fontSize: '0.78rem', color: '#6ee7b7' }}>{passingCount}</span>
+            </div>
+            <FindingsTable
+              items={data?.passingControls || []}
+              emptyText="Run a scan to inspect verified fixes and passing controls."
+              onSelectFinding={(item) => setSelectedFinding(item)}
+            />
+          </div>
+        </section>
+
+        {/* Critical Blockers */}
+        <section className="sq-bento-card" style={{ minHeight: '200px' }}>
           <div className="sq-bento-card-head">
             <h2>Critical blockers</h2>
-            <span style={{ fontSize: '0.75rem', color: '#71717a' }}>{criticalCount}</span>
+            <span style={{ fontSize: '0.78rem', color: '#71717a' }}>{criticalCount}</span>
           </div>
           <FindingsTable
             items={data?.criticalBlockers || []}
             emptyText="No Critical Blockers detected."
-            onSelectFinding={(item) => setSelectedFinding(item)}
-          />
-        </section>
-
-        <section className="sq-bento-card">
-          <div className="sq-bento-card-head">
-            <h2>Compliance gaps</h2>
-            <span style={{ fontSize: '0.75rem', color: '#71717a' }}>{gapCount}</span>
-          </div>
-          <FindingsTable
-            items={data?.complianceGaps || []}
-            emptyText="No High/Medium compliance gaps detected."
-            onSelectFinding={(item) => setSelectedFinding(item)}
-          />
-        </section>
-
-        <section className="sq-bento-card">
-          <div className="sq-bento-card-head">
-            <h2>Passing controls</h2>
-            <span style={{ fontSize: '0.75rem', color: '#71717a' }}>{passingCount}</span>
-          </div>
-          <FindingsTable
-            items={data?.passingControls || []}
-            emptyText="Run a scan to inspect passing controls."
             onSelectFinding={(item) => setSelectedFinding(item)}
           />
         </section>
