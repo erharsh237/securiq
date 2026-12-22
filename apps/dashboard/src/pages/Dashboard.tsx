@@ -176,40 +176,52 @@ export default function Dashboard() {
     }
   };
 
+  const criticalCount = data?.criticalBlockers.length ?? 0;
+  const gapCount = data?.complianceGaps.length ?? 0;
+  const passingCount = data?.passingControls.length ?? 0;
+  const totalChecks = criticalCount + gapCount + passingCount;
+  const allOpen = [...(data?.criticalBlockers || []), ...(data?.complianceGaps || [])];
+  const topThree = [...allOpen]
+    .sort((a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9))
+    .slice(0, 3);
+  const effectivePlan = data?.planTier || activeOrg?.plan_tier || 'seed';
+  const maxAccounts = effectivePlan === 'scale' ? 5 : 3;
+
   return (
     <div className="sq-page-shell">
       <WorkspaceNav />
 
       <main className="sq-main">
+        {/* Header Row */}
         <div className="sq-dash-header">
           <div>
-            <h1>
-              {data?.planTier === 'scale'
-                ? `${activeOrg?.name || 'Securiq'} Security Command Center`
-                : `${activeOrg?.name || 'Securiq'} Security Overview`}
+            <h1 style={{ fontSize: '1.65rem', letterSpacing: '-0.03em' }}>
+              {activeOrg?.name || 'Securiq Workspace'}
             </h1>
-            <p className="sq-muted">
+            <p className="sq-muted" style={{ margin: 0, fontSize: '0.84rem' }}>
               {data?.account
-                ? `${data.account.alias} · AWS Accounts: ${data.accountsCount ?? 1}/${data.planTier === 'scale' ? 5 : 3} · ${data.planTier.toUpperCase()} PLAN`
-                : `Connect an AWS account to start assessing · ${(data?.planTier || activeOrg?.plan_tier || 'seed').toUpperCase()} PLAN`}
+                ? `${data.account.alias} · ${effectivePlan.toUpperCase()} plan`
+                : `Cloud security posture · ${effectivePlan.toUpperCase()} plan`}
             </p>
           </div>
 
-          <div className="sq-dash-actions">
+          <div className="sq-dash-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <Link to="/reports" className="sq-pebble-icon-btn" style={{ height: '38px', padding: '0 14px' }}>
+              Export PDF
+            </Link>
             {data?.account ? (
-              <ScanButton
-                loading={scanning}
-                onClick={handleRunScan}
-              />
+              <ScanButton loading={scanning} onClick={handleRunScan} />
             ) : (
-              <Link to="/connect" className="sq-btn-primary">Connect AWS</Link>
+              <Link to="/connect" className="sq-btn-primary" style={{ borderRadius: '999px', padding: '9px 18px' }}>
+                Connect AWS
+              </Link>
             )}
           </div>
         </div>
 
         {activeOrg?.subscription_status === 'trialing' && activeOrg?.trial_ends_at && (
-          <div className="sq-alert sq-alert-warn">
-            <Clock size={16} />
+          <div className="sq-alert sq-alert-warn" style={{ borderRadius: '14px' }}>
+            <Clock size={15} />
             <span>
               <strong>
                 {Math.max(
@@ -220,211 +232,237 @@ export default function Dashboard() {
               </strong>{' '}
               in your 7-day {activeOrg.plan_tier.toUpperCase()} free trial.
             </span>
-            <Link to="/billing" className="sq-btn-primary" style={{ marginLeft: 'auto', padding: '6px 12px', fontSize: '0.8rem' }}>
+            <Link to="/billing" className="sq-btn-primary" style={{ marginLeft: 'auto', padding: '6px 14px', fontSize: '0.78rem', borderRadius: '999px' }}>
               Manage Plan
             </Link>
           </div>
         )}
 
         {error && (
-          <div className="sq-alert sq-alert-error">
-            <AlertCircle size={16} />
+          <div className="sq-alert sq-alert-error" style={{ borderRadius: '14px' }}>
+            <AlertCircle size={15} />
             <span>{error}</span>
           </div>
         )}
 
-        {/* Score Overview */}
-        <section className="sq-score-grid">
-          <div className="sq-card sq-score-card">
-            <span className="sq-label">Securiq Score</span>
-            <div className="sq-score-value">
-              {data?.securiqScore !== null && data?.securiqScore !== undefined
-                ? `${data.securiqScore}`
-                : '—'}
-              <span className="sq-score-denom">/100</span>
+        {/* Pebble-style Summary Hero Bento */}
+        <section className="sq-bento-hero" aria-label="Security posture summary">
+          <div className="sq-bento-hero-top">
+            <div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 500, color: '#71717a', marginBottom: '8px' }}>
+                Securiq Score
+              </div>
+              <div className="sq-bento-score">
+                {data?.securiqScore !== null && data?.securiqScore !== undefined ? `${data.securiqScore}` : '—'}
+                <span>/100</span>
+              </div>
+              <div style={{ fontSize: '0.78rem', color: '#71717a', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <Clock size={12} />
+                <span>
+                  {data?.lastScannedAt
+                    ? `Last scanned ${new Date(data.lastScannedAt).toLocaleString()}`
+                    : 'Not scanned yet — connect AWS to run your first check'}
+                </span>
+              </div>
             </div>
-            <span className="sq-muted sq-small">
-              <Clock size={13} />{' '}
-              {data?.lastScannedAt
-                ? `Last scanned ${new Date(data.lastScannedAt).toLocaleString()}`
-                : 'Not scanned yet'}
-            </span>
+
+            <div className="sq-bento-tiles">
+              <div className="sq-bento-tile">
+                <div className="sq-bento-tile-label">Critical</div>
+                <div className="sq-bento-tile-value" style={{ color: criticalCount > 0 ? '#fca5a5' : '#fafafa' }}>
+                  {criticalCount}
+                </div>
+              </div>
+              <div className="sq-bento-tile">
+                <div className="sq-bento-tile-label">Gaps</div>
+                <div className="sq-bento-tile-value" style={{ color: gapCount > 0 ? '#fcd34d' : '#fafafa' }}>
+                  {gapCount}
+                </div>
+              </div>
+              <div className="sq-bento-tile">
+                <div className="sq-bento-tile-label">Passing</div>
+                <div className="sq-bento-tile-value" style={{ color: passingCount > 0 ? '#6ee7b7' : '#fafafa' }}>
+                  {passingCount}
+                </div>
+              </div>
+              <div className="sq-bento-tile">
+                <div className="sq-bento-tile-label">AWS Accounts</div>
+                <div className="sq-bento-tile-value">
+                  {data?.accountsCount ?? (data?.account ? 1 : 0)}
+                  <span style={{ fontSize: '0.82rem', color: '#71717a', fontWeight: 400 }}>/{maxAccounts}</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="sq-card">
-            <span className="sq-label">Critical Blockers</span>
-            <div className="sq-metric sq-metric-red">{data?.criticalBlockers.length ?? 0}</div>
-          </div>
-
-          <div className="sq-card">
-            <span className="sq-label">Compliance Gaps</span>
-            <div className="sq-metric sq-metric-amber">{data?.complianceGaps.length ?? 0}</div>
-          </div>
-
-          <div className="sq-card">
-            <span className="sq-label">Passing Controls</span>
-            <div className="sq-metric sq-metric-green">{data?.passingControls.length ?? 0}</div>
+          <div className="sq-bento-bar" aria-label="Control status distribution">
+            {totalChecks > 0 ? (
+              <>
+                <div style={{ width: `${(passingCount / totalChecks) * 100}%`, background: '#34d399' }} />
+                <div style={{ width: `${(gapCount / totalChecks) * 100}%`, background: '#fbbf24' }} />
+                <div style={{ width: `${(criticalCount / totalChecks) * 100}%`, background: '#f87171' }} />
+              </>
+            ) : (
+              <div style={{ width: '100%', background: 'rgba(255,255,255,0.06)' }} />
+            )}
           </div>
         </section>
 
-        {(() => {
-          const allOpen = [
-            ...(data?.criticalBlockers || []),
-            ...(data?.complianceGaps || []),
-          ];
-          const topThree = [...allOpen]
-            .sort((a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9))
-            .slice(0, 3);
-          if (topThree.length === 0) return null;
-          return (
-            <section className="sq-card" aria-label="Fix these first priority queue">
-              <div className="sq-page-head-row" style={{ marginBottom: '0.75rem' }}>
-                <div>
-                  <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
-                    <ShieldAlert size={18} />
-                    <span>Top 3 — Fix These First</span>
-                  </h2>
-                  <p className="sq-muted sq-small" style={{ marginTop: '0.25rem' }}>
-                    Showing top {topThree.length} of {allOpen.length} open finding{allOpen.length === 1 ? '' : 's'} ranked by buyer &amp; breach impact.
-                  </p>
-                </div>
-                <Link to="/findings" className="sq-btn-ghost">View all findings</Link>
+        {/* 3-Column Bento Grid */}
+        <section className="sq-bento-3col">
+          {/* Card 1: Top Priorities */}
+          <div className="sq-bento-card">
+            <div className="sq-bento-card-head">
+              <h2 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <ShieldAlert size={15} />
+                <span>Top priorities</span>
+              </h2>
+              <Link to="/findings" style={{ fontSize: '0.75rem', color: '#71717a', textDecoration: 'none' }}>
+                View all
+              </Link>
+            </div>
+            {topThree.length === 0 ? (
+              <div className="sq-bento-list-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '6px', padding: '16px' }}>
+                <span style={{ fontSize: '0.86rem', color: '#e4e4e7', fontWeight: 500 }}>No open blockers</span>
+                <span style={{ fontSize: '0.78rem', color: '#71717a', lineHeight: 1.5 }}>
+                  {data?.account
+                    ? 'Run a scan to inspect your AWS posture.'
+                    : 'Connect a read-only AWS role to rank your highest-impact fixes.'}
+                </span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
-                {topThree.map((item, idx) => (
-                  <div
-                    key={item.id}
-                    style={{
-                      border: '1px solid rgba(148, 163, 184, 0.25)',
-                      borderRadius: '0.75rem',
-                      padding: '0.9rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      gap: '0.6rem',
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                        <span className="sq-mono sq-small">#{idx + 1} · {item.ruleId}</span>
-                        <span className="sq-badge sq-small">{item.severity}</span>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {topThree.map((item) => (
+                  <div key={item.id} className="sq-bento-list-row">
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#fafafa', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {item.title}
                       </div>
-                      <div style={{ fontWeight: 600, marginTop: '0.35rem', fontSize: '0.92rem' }}>{item.title}</div>
-                      <p className="sq-muted sq-small" style={{ marginTop: '0.35rem', lineHeight: 1.45 }}>
-                        {BUYER_IMPACT_MAP[item.ruleId] || 'Resolve and verify this finding to improve your Securiq Score.'}
-                      </p>
+                      <div style={{ fontSize: '0.72rem', color: '#71717a', marginTop: '2px' }}>
+                        {item.ruleId} · {item.severity}
+                      </div>
                     </div>
                     <button
                       type="button"
-                      className="sq-btn-primary"
-                      style={{ width: '100%', justifyContent: 'center' }}
+                      className="sq-pebble-icon-btn"
+                      style={{ height: '30px', padding: '0 10px', flexShrink: 0 }}
                       onClick={() => setSelectedFinding(item)}
                     >
-                      <span>Fix &amp; Verify</span>
-                      <ArrowRight size={14} />
+                      Fix <ArrowRight size={12} />
                     </button>
                   </div>
                 ))}
               </div>
-            </section>
-          );
-        })()}
+            )}
+          </div>
 
-        {data?.planTier === 'seed' && (
-          <section className="sq-connect-grid">
-            <div className="sq-card">
-              <h2>Manual Security Assessments</h2>
-              <p className="sq-muted">Your AWS infrastructure is assessed when you initiate a manual scan.</p>
-              <p className="sq-muted">Up to 3 AWS accounts supported. Automated scanning, alerts, API keys, and webhooks require Scale.</p>
+          {/* Card 2: Plan & Quick Actions */}
+          <div className="sq-bento-card">
+            <div className="sq-bento-card-head">
+              <h2>Workspace &amp; plan</h2>
+              <span className="sq-plan-badge">{effectivePlan.toUpperCase()}</span>
             </div>
-            <div className="sq-card">
-              <h2>Upgrade for Automation</h2>
-              <div className="sq-row" style={{ gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
-                <Link to="/reports" className="sq-btn-ghost">Export Security PDF</Link>
-                <Link to="/billing" className="sq-btn-primary">Upgrade to Scale ($399/mo)</Link>
-              </div>
+            <p style={{ margin: 0, fontSize: '0.82rem', color: '#a1a1aa', lineHeight: 1.55 }}>
+              {effectivePlan === 'scale'
+                ? 'Automated monitoring, Slack/email alerts, API keys, and signed webhooks active for up to 5 AWS accounts.'
+                : 'On-demand manual scans and Terraform/CLI fixes for up to 3 AWS accounts.'}
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'auto' }}>
+              <Link to="/scan" className="sq-bento-list-row" style={{ textDecoration: 'none', color: '#e4e4e7', fontSize: '0.82rem', fontWeight: 500 }}>
+                <span>Run website security scan</span>
+                <ArrowRight size={13} color="#71717a" />
+              </Link>
+              {effectivePlan === 'scale' ? (
+                <Link to="/integrations/api" className="sq-bento-list-row" style={{ textDecoration: 'none', color: '#e4e4e7', fontSize: '0.82rem', fontWeight: 500 }}>
+                  <span>API keys &amp; webhooks</span>
+                  <ArrowRight size={13} color="#71717a" />
+                </Link>
+              ) : (
+                <Link to="/billing" className="sq-bento-list-row" style={{ textDecoration: 'none', color: '#fafafa', fontSize: '0.82rem', fontWeight: 600 }}>
+                  <span>Upgrade to Scale ($399/mo)</span>
+                  <ArrowRight size={13} />
+                </Link>
+              )}
             </div>
-          </section>
-        )}
+          </div>
 
-        {data?.planTier === 'scale' && (
-          <section className="sq-connect-grid">
-            <div className="sq-card">
-              <h2>Automated Monitoring &amp; Alerts</h2>
-              <p className="sq-muted">
-                Scheduled automated threat detection active for up to 5 AWS accounts with Slack, email, and in-app security event notifications.
-              </p>
-              <div className="sq-row" style={{ gap: '0.75rem', marginTop: '0.75rem' }}>
-                <Link to="/monitoring" className="sq-btn-primary">Monitoring Health</Link>
-                <Link to="/notifications" className="sq-btn-ghost">Notifications</Link>
-              </div>
+          {/* Card 3: Digest & Recent Scans */}
+          <div className="sq-bento-card">
+            <div className="sq-bento-card-head">
+              <h2>Digest &amp; activity</h2>
+              {digest && effectivePlan !== 'seed' && (
+                <button type="button" className="sq-pebble-icon-btn" style={{ height: '26px', padding: '0 9px', fontSize: '0.72rem' }} onClick={handleSendDigest}>
+                  Send Slack
+                </button>
+              )}
             </div>
-            <div className="sq-card">
-              <h2>API Keys &amp; Webhooks</h2>
-              <p className="sq-muted">
-                Query findings, accounts, and scores via <code className="sq-mono">/api/v1/*</code> or receive signed HTTPS webhook events.
+            {digest && (
+              <p style={{ margin: 0, fontSize: '0.8rem', color: '#a1a1aa', lineHeight: 1.5 }}>
+                {digest.summaryText}
               </p>
-              <div className="sq-row" style={{ gap: '0.75rem', marginTop: '0.75rem' }}>
-                <Link to="/integrations/api" className="sq-btn-primary">Manage API &amp; Webhooks</Link>
-                <Link to="/integrations/slack" className="sq-btn-ghost">Slack Alerts</Link>
+            )}
+            {digestSentMsg && <p style={{ color: '#6ee7b7', fontSize: '0.78rem', margin: 0 }}>{digestSentMsg}</p>}
+            {history.length === 0 ? (
+              <div className="sq-bento-list-row" style={{ fontSize: '0.8rem', color: '#71717a' }}>
+                No scans recorded yet.
               </div>
-            </div>
-          </section>
-        )}
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {history.slice(0, 3).map((sc) => (
+                  <div key={sc.id} className="sq-bento-list-row">
+                    <div>
+                      <div style={{ fontSize: '0.8rem', color: '#fafafa', fontWeight: 500 }}>
+                        {sc.trigger_type} · {sc.status}
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: '#71717a' }}>
+                        {new Date(sc.started_at).toLocaleString()}
+                      </div>
+                    </div>
+                    <span className="sq-mono" style={{ fontSize: '0.82rem', color: '#e4e4e7' }}>
+                      {sc.securiq_score ?? '—'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
 
         {latestAudit && (
-          <section className="sq-card">
-            <div className="sq-page-head-row">
+          <section className="sq-bento-card">
+            <div className="sq-bento-card-head">
               <div>
-                <h2>Latest Website Security Audit</h2>
-                <p className="sq-muted" style={{ marginTop: '0.25rem' }}>
-                  {latestAudit.domain} ({latestAudit.detectedPlatform}) · Health Score:{' '}
-                  <strong>{latestAudit.auditScore}/100</strong> · Malware/Skimmer Indicators:{' '}
-                  <strong>{latestAudit.malwareFindingsCount}</strong>
+                <h2>Latest website audit</h2>
+                <p className="sq-muted" style={{ margin: '4px 0 0', fontSize: '0.82rem' }}>
+                  {latestAudit.domain} ({latestAudit.detectedPlatform}) · Score <strong>{latestAudit.auditScore}/100</strong> · Indicators: <strong>{latestAudit.malwareFindingsCount}</strong>
                   {latestAudit.malwareLocked ? ' (Locked — Seed+)' : ''}
                 </p>
               </div>
-              <Link to="/scan" className="sq-btn-primary">
-                View Security Scan
+              <Link to="/scan" className="sq-pebble-icon-btn" style={{ height: '34px', padding: '0 14px' }}>
+                Open scan
               </Link>
             </div>
           </section>
         )}
 
-        {/* Weekly Founder Digest & Attack Path Stories */}
-        {digest && (
-          <section className="sq-card">
-            <div className="sq-page-head-row">
-              <div>
-                <h2>Weekly Founder Digest</h2>
-                <p className="sq-muted" style={{ marginTop: '0.25rem' }}>{digest.summaryText}</p>
-              </div>
-              {data?.planTier !== 'free' && (
-                <button type="button" className="sq-btn-ghost" onClick={handleSendDigest}>
-                  Send Digest to Slack
-                </button>
-              )}
-            </div>
-            {digestSentMsg && <p style={{ color: '#6ee7b7', fontSize: '0.85rem', marginTop: '0.5rem' }}>{digestSentMsg}</p>}
-          </section>
-        )}
-
         {stories.length > 0 && (
-          <section className="sq-card">
-            <h2>Attack Path Stories (Observed Findings)</h2>
-            <div className="sq-form-stack" style={{ marginTop: '0.75rem' }}>
+          <section className="sq-bento-card">
+            <div className="sq-bento-card-head">
+              <h2>Attack paths</h2>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '10px' }}>
               {stories.map((story) => (
-                <div key={story.id} className="sq-ext-box">
-                  <div style={{ fontWeight: 600, marginBottom: '0.35rem' }}>
-                    [{story.severity}] {story.title}
+                <div key={story.id} className="sq-bento-list-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '6px' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#fafafa' }}>
+                    {story.severity} · {story.title}
                   </div>
                   {story.steps.map((step) => (
-                    <div key={step} className="sq-muted" style={{ fontSize: '0.86rem', lineHeight: 1.5 }}>
+                    <div key={step} style={{ fontSize: '0.78rem', color: '#a1a1aa', lineHeight: 1.45 }}>
                       {step}
                     </div>
                   ))}
-                  <div style={{ color: '#fb923c', fontSize: '0.84rem', marginTop: '0.4rem' }}>
-                    Recommended break point: {story.breakingFix}
+                  <div style={{ color: '#e4e4e7', fontSize: '0.78rem', marginTop: '2px' }}>
+                    Break point: {story.breakingFix}
                   </div>
                 </div>
               ))}
@@ -432,9 +470,12 @@ export default function Dashboard() {
           </section>
         )}
 
-        {/* Grouped Buckets */}
-        <section className="sq-card">
-          <h2>Critical Blockers</h2>
+        {/* Findings Buckets */}
+        <section className="sq-bento-card">
+          <div className="sq-bento-card-head">
+            <h2>Critical blockers</h2>
+            <span style={{ fontSize: '0.75rem', color: '#71717a' }}>{criticalCount}</span>
+          </div>
           <FindingsTable
             items={data?.criticalBlockers || []}
             emptyText="No Critical Blockers detected."
@@ -442,8 +483,11 @@ export default function Dashboard() {
           />
         </section>
 
-        <section className="sq-card">
-          <h2>Compliance Gaps</h2>
+        <section className="sq-bento-card">
+          <div className="sq-bento-card-head">
+            <h2>Compliance gaps</h2>
+            <span style={{ fontSize: '0.75rem', color: '#71717a' }}>{gapCount}</span>
+          </div>
           <FindingsTable
             items={data?.complianceGaps || []}
             emptyText="No High/Medium compliance gaps detected."
@@ -451,44 +495,16 @@ export default function Dashboard() {
           />
         </section>
 
-        <section className="sq-card">
-          <h2>Passing Controls</h2>
+        <section className="sq-bento-card">
+          <div className="sq-bento-card-head">
+            <h2>Passing controls</h2>
+            <span style={{ fontSize: '0.75rem', color: '#71717a' }}>{passingCount}</span>
+          </div>
           <FindingsTable
             items={data?.passingControls || []}
             emptyText="Run a scan to inspect passing controls."
             onSelectFinding={(item) => setSelectedFinding(item)}
           />
-        </section>
-
-        {/* Scan History */}
-        <section className="sq-card">
-          <h2>Scan History</h2>
-          {history.length === 0 ? (
-            <p className="sq-muted">No scans recorded yet.</p>
-          ) : (
-            <div className="sq-table-wrap">
-              <table className="sq-table">
-                <thead>
-                  <tr>
-                    <th>Started</th>
-                    <th>Trigger</th>
-                    <th>Status</th>
-                    <th>Securiq Score</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {history.map((s) => (
-                    <tr key={s.id}>
-                      <td>{new Date(s.started_at).toLocaleString()}</td>
-                      <td>{s.trigger_type}</td>
-                      <td>{s.status}</td>
-                      <td className="sq-mono">{s.securiq_score ?? '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
         </section>
       </main>
 
