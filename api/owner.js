@@ -349,7 +349,15 @@ export default async function handler(req, res) {
     }
 
     const passkeys = Array.isArray(signData.user.app_metadata?.passkeys) ? signData.user.app_metadata.passkeys : []
-    const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].toLowerCase()
+    let reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].toLowerCase()
+    try {
+      if (req.headers.origin) {
+        const originHost = new URL(req.headers.origin).hostname.toLowerCase()
+        if (originHost === 'localhost' || originHost === '127.0.0.1' || originHost.endsWith('securiq.co')) {
+          reqHost = originHost
+        }
+      }
+    } catch (_) {}
     const matchingPasskeys = passkeys.filter((k) => {
       if (k?.rpID) return String(k.rpID).toLowerCase() === reqHost
       // Legacy passkeys without rpID were registered on localhost or app.securiq.co
