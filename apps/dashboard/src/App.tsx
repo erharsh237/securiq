@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import Login from './Login';
 import OnboardingPage from './pages/OnboardingPage';
 import ConnectPage from './pages/ConnectPage';
@@ -27,15 +27,26 @@ import './App.css';
 
 function RequireAuth({ children }: { children: React.ReactElement }) {
   const { user, loading } = useAuth();
+  const { accountId } = useParams();
+  const location = useLocation();
+
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#09090b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#71717a', fontSize: '0.875rem', fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}>
+      <div style={{ minHeight: '100vh', background: '#000000', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#71717a', fontSize: '0.875rem', fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}>
         Loading…
       </div>
     );
   }
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+  // If user tries to visit another user's accountId in the URL, force them back to their own dashboard
+  if (accountId && accountId !== user.id) {
+    return <Navigate to={`/u/${user.id}/dashboard`} replace />;
+  }
+  // Ensure every protected route displays the user's unique account ID in the URL
+  if (!accountId && location.pathname !== '/onboarding') {
+    return <Navigate to={`/u/${user.id}${location.pathname}${location.search}`} replace />;
   }
   return children;
 }
@@ -73,6 +84,26 @@ function App() {
               <Route path="/signup" element={<Navigate to="/login" replace />} />
               <Route path="/forgot-password" element={<Login mode="forgot" />} />
               <Route path="/reset-password" element={<Login mode="reset" />} />
+              <Route path="/u/:accountId/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
+              <Route path="/u/:accountId/connect" element={<RequireAuth><ConnectPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+              <Route path="/u/:accountId/accounts" element={<RequireAuth><AccountsPage /></RequireAuth>} />
+              <Route path="/u/:accountId/findings" element={<RequireAuth><FindingsPage /></RequireAuth>} />
+              <Route path="/u/:accountId/scans" element={<RequireAuth><ScansPage /></RequireAuth>} />
+              <Route path="/u/:accountId/assets" element={<RequireAuth><AssetsPage /></RequireAuth>} />
+              <Route path="/u/:accountId/monitoring" element={<RequireAuth><MonitoringPage /></RequireAuth>} />
+              <Route path="/u/:accountId/activity" element={<RequireAuth><ActivityPage /></RequireAuth>} />
+              <Route path="/u/:accountId/reports" element={<RequireAuth><ReportPage /></RequireAuth>} />
+              <Route path="/u/:accountId/report" element={<RequireAuth><ReportPage /></RequireAuth>} />
+              <Route path="/u/:accountId/integrations/slack" element={<RequireAuth><SlackIntegrationPage /></RequireAuth>} />
+              <Route path="/u/:accountId/integrations/api" element={<RequireAuth><ApiWebhooksPage /></RequireAuth>} />
+              <Route path="/u/:accountId/notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
+              <Route path="/u/:accountId/integrations/github" element={<RequireAuth><GithubAutomationPage /></RequireAuth>} />
+              <Route path="/u/:accountId/trust-center" element={<RequireAuth><TrustCenterPage /></RequireAuth>} />
+              <Route path="/u/:accountId/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
+              <Route path="/u/:accountId/billing" element={<RequireAuth><BillingPage /></RequireAuth>} />
+              <Route path="/u/:accountId/scan" element={<RequireAuth><WebsiteAuditPage /></RequireAuth>} />
+
               <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
               <Route path="/connect" element={<RequireAuth><ConnectPage /></RequireAuth>} />
               <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />

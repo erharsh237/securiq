@@ -102,7 +102,7 @@ export default function WorkspaceNav() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`sq-pebble-pill ${pathname === item.to ? 'active' : ''}`}
+                className={`sq-pebble-pill ${pathname === item.to || pathname.endsWith(item.to) ? 'active' : ''}`}
               >
                 <Icon size={14} />
                 <span>{item.label}</span>
@@ -176,7 +176,7 @@ export default function WorkspaceNav() {
             <Link
               key={item.to}
               to={item.to}
-              className={`sq-pebble-sublink ${pathname === item.to ? 'active' : ''}`}
+              className={`sq-pebble-sublink ${pathname === item.to || pathname.endsWith(item.to) ? 'active' : ''}`}
             >
               <Icon size={12} />
               <span>{item.label}</span>
