@@ -1,0 +1,16 @@
+# Securiq Security Findings Register
+
+| ID | Finding | Verified? | Severity | Root Cause | Planned / Implemented Fix | Status |
+|---|---|---|---|---|---|---|
+| SF-01 | Tenant isolation & RLS hardening | Verified | Critical | `001`–`007` RLS policies need complete `INSERT`/`UPDATE`/`DELETE` `WITH CHECK` guards + restricted `EXECUTE` grants on `SECURITY DEFINER` helpers | Migration `010_security_remediation.sql` + cross-tenant integration tests | In Progress |
+| SF-02 | Session revocation & WebAuthn hardening | Verified | High | `api/auth/session.js` `DELETE` doesn't revoke Supabase session; `login-verify` skips challenge clear, `rpID` check, and `counter` update | Harden `api/auth/session.js` | In Progress |
+| SF-03 | Layered & shared rate limiting | Verified | High | `security.ts` uses IP-only in-memory `Map`; `api/trials/activate.js` & `api/feedback.js` unthrottled | Key by IP + user/org/API key + optional Upstash Redis; rate-limit serverless endpoints | Pending |
+| SF-04 | AWS `GetCallerIdentity` & ExternalId binding | Verified | High | `/api/aws/connect` doesn't verify `GetCallerIdentity().Account` matches `RoleArn` or server-issued `ExternalId` | Verify `GetCallerIdentity` in `awsClient.ts` & `awsAccounts.ts` | Pending |
+| SF-05 | Centralized entitlement & trial enforcement | Verified | Critical | Routes check `trialStatus === 'expired'` instead of `!hasActiveAccess`; `/start-trial` allows infinite trial resets | Centralize `authorizeFeature`/`authorize*` in `entitlements/index.ts`; lock `/start-trial`; enforce `!hasActiveAccess` everywhere | Pending |
+| SF-06 | Durable Razorpay billing & RBAC | Verified | Critical | In-memory `processedWebhookEvents`, missing `requireOrgAdmin` on billing mutations, unhandled `payment.failed`/`refund.created` | Add `payment_webhook_events` table, `requireOrgAdmin`, full state transitions & audit logs | Pending |
+| SF-07 | Durable monitoring jobs & locking | Verified | High | `monitoringOrchestrator.ts` has no `monitoring_jobs` persistence, lock, retry/backoff, or dead-letter state | Add `monitoring_jobs` table + lifecycle + `/api/monitoring/jobs` health | Pending |
+| SF-08 | API key scopes, expiry & rate limits | Verified | High | `api_keys` lacks scope enforcement & `expires_at` validation | Add `scopes` & `expires_at` checks in `apiKeys.ts` & `v1Api.ts` | Pending |
+| SF-09 | Backend security headers & serverless CORS | Verified | Medium | `security.ts` omits HSTS/Permissions-Policy/CSP; `trials/activate.js` omits `setCorsHeaders` | Add headers in `security.ts` & `setCorsHeaders` in `trials/activate.js` | Pending |
+| SF-10 | Dependency vulnerabilities | Verified | High | Outdated dependencies in root, backend, dashboard | Safe non-breaking `npm audit fix` + lockfile verification | Pending |
+| SF-11 | Outbound SSRF (DNS rebinding & redirects) | Verified | High | `isSafeWebhookUrl` checks raw hostname string only; `fetch` follows redirects | Add DNS lookup IP validation (`resolveAndValidateUrl`) + `redirect: 'manual'` across webhooks & Slack | Pending |
+| SF-12 | Correlation IDs & structured security logs | Verified | Medium | Missing `X-Request-Id` and structured audit/request telemetry | Add request ID middleware + structured sanitized logging in `app.ts` | Pending |

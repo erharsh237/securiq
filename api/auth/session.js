@@ -444,6 +444,9 @@ export default async function handler(req, res) {
           if (!savedKey) {
             return res.status(401).json({ error: 'Passkey not recognized for this account.' })
           }
+          if (savedKey.rpID && String(savedKey.rpID).toLowerCase() !== rpID) {
+            return res.status(401).json({ error: 'Passkey domain mismatch.' })
+          }
 
           const verification = await verifyAuthenticationResponse({
             response: credential,
@@ -603,8 +606,17 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true })
   }
 
-  // ── DELETE: clear session (sign-out) ──────────────────────────────────────
+  // ── DELETE: clear session & revoke server-side Supabase session (sign-out) ─
   if (req.method === 'DELETE') {
+    const cookies = parseCookies(req.headers.cookie)
+    const authHeader = req.headers.authorization || ''
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : cookies['sb_access_token']
+    if (bearer) {
+      const supabaseAdmin = getSupabaseAdmin()
+      if (supabaseAdmin) {
+        await supabaseAdmin.auth.admin.signOut(bearer, 'global').catch(() => {})
+      }
+    }
     res.setHeader('Set-Cookie', [
       `sb_access_token=; ${cookieDefaults}; Max-Age=0`,
       `sb_refresh_token=; ${cookieDefaults}; Max-Age=0`,
@@ -612,6 +624,7 @@ export default async function handler(req, res) {
       `sb_has_session=; ${clientCookieDefaults}; Max-Age=0`,
       `sb_2fa_pending=; ${cookieDefaults}; Max-Age=0`,
       `sb_2fa_email=; ${cookieDefaults}; Max-Age=0`,
+      `p5_webauthn_challenge=; ${cookieDefaults}; Max-Age=0`,
     ])
     return res.status(200).json({ ok: true })
   }
