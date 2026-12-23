@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { evaluateTrialPlanSwitch } from '../dist/routes/organizations.js';
 import { publishMonitoringEvent, subscribeMonitoringEvents } from '../dist/monitoring/realtimeBus.js';
 import { calculateInvoiceTotals, formatInvoiceNumber } from '../dist/services/billing.js';
+import { isOwnerOnlyAuthorized, mapInviteRoleToDbRole } from '../dist/routes/workspaceSettings.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -174,4 +175,13 @@ test('calculateInvoiceTotals applies 18% GST for INR and formatInvoiceNumber for
 
   const invNum = formatInvoiceNumber(new Date('2026-12-23T00:00:00Z'), 'ABC123');
   assert.equal(invNum, 'SQ-202612-ABC123');
+});
+
+test('Workspace Settings RBAC helpers enforce owner-only actions and safe invite role mapping', () => {
+  assert.equal(isOwnerOnlyAuthorized('owner'), true);
+  assert.equal(isOwnerOnlyAuthorized('admin'), false);
+  assert.equal(isOwnerOnlyAuthorized('member'), false);
+  assert.equal(mapInviteRoleToDbRole('admin'), 'admin');
+  assert.equal(mapInviteRoleToDbRole('analyst'), 'member');
+  assert.equal(mapInviteRoleToDbRole('viewer'), 'member');
 });

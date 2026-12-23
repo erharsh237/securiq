@@ -21,6 +21,7 @@ import trialsRouter from './routes/trials';
 import v1ApiRouter from './routes/v1Api';
 import webhooksRouter from './routes/webhooks';
 import websiteAuditRouter from './routes/websiteAudit';
+import workspaceSettingsRouter from './routes/workspaceSettings';
 import { startMonitoringOrchestrator } from './monitoring/monitoringOrchestrator';
 
 export function createApp() {
@@ -135,6 +136,7 @@ export function createApp() {
   app.use('/api/fix', fixRouter);
   app.use('/api/report', reportRouter);
   app.use('/api/website-audit', websiteAuditRouter);
+  app.use('/api/workspace', workspaceSettingsRouter);
   app.use('/api/api-keys', apiKeysRouter);
   app.use('/api/webhooks', webhooksRouter);
   app.use('/api/trials', trialsRouter);
