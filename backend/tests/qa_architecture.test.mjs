@@ -60,13 +60,16 @@ test('apps/dashboard/src does not reference VITE_SUPABASE_SERVICE_ROLE_KEY or AW
   assert.deepEqual(violations, [], `Secret pattern found in frontend: ${violations.join(', ')}`);
 });
 
-test('backend app configures security headers, request ID, payload limit, and rate limiters', () => {
+test('backend app configures security headers, request ID, payload limit, rate limiters, /ready, and graceful shutdown', () => {
   const serverPath = path.join(repoRoot, 'backend', 'src', 'app.ts');
   const appSrc = fs.readFileSync(serverPath, 'utf8');
   assert.match(appSrc, /securityHeaders/);
   assert.match(appSrc, /X-Request-Id/);
   assert.match(appSrc, /apiLimiter/);
   assert.match(appSrc, /limit:\s*'256kb'/);
+  assert.match(appSrc, /app\.get\('\/ready'/);
+  assert.match(appSrc, /SIGTERM/);
+  assert.match(appSrc, /SIGINT/);
 });
 
 test('CI workflow builds all packages and executes test suite', () => {

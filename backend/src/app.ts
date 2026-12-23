@@ -96,6 +96,20 @@ export function createApp() {
     res.json({ ok: true, service: 'securiq-backend', version: '1.0.0' });
   });
 
+  app.get('/ready', (_req: Request, res: Response) => {
+    const supabaseConfigured = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+    res.status(200).json({
+      ok: true,
+      ready: true,
+      service: 'securiq-backend',
+      checks: {
+        supabaseConfigured,
+        awsIngestionSecretConfigured: Boolean(process.env.SECURIQ_EVENT_INGESTION_SECRET),
+      },
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   app.use('/api', apiLimiter);
   app.use('/api/scan', expensiveOpLimiter);
   app.use('/api/website-audit/scan', expensiveOpLimiter);
@@ -142,7 +156,18 @@ if (require.main === module) {
   const port = Number(process.env.PORT || 6002);
   const app = createApp();
   startMonitoringOrchestrator();
-  app.listen(port, () => {
+  const server = app.listen(port, () => {
     console.log(`Securiq backend listening on http://localhost:${port}`);
   });
+
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}, shutting down Securiq backend gracefully...`);
+    server.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }

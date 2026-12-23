@@ -26,6 +26,11 @@ jobs:
           npm --prefix apps/dashboard ci
           npm --prefix apps/admin-console ci
 
+      - name: Lint and typecheck
+        run: |
+          npm run lint:dashboard
+          npm run typecheck
+
       - name: Build all packages
         run: npm run build:all
 
