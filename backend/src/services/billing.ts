@@ -105,3 +105,35 @@ export function verifyRazorpayWebhookSignature(params: {
 
   return { valid: true, duplicate: false };
 }
+
+export function calculateInvoiceTotals(params: {
+  amountMajor: number;
+  currency: SupportedCurrency;
+  country?: string;
+}): {
+  amountMajor: number;
+  taxRatePercent: number;
+  taxMajor: number;
+  totalMajor: number;
+} {
+  const base = Math.max(0, Number(params.amountMajor) || 0);
+  const isIndia =
+    params.currency === 'INR' ||
+    (params.country || '').trim().toLowerCase() === 'india' ||
+    (params.country || '').trim().toUpperCase() === 'IN';
+  const taxRatePercent = isIndia ? 18 : 0;
+  const taxMajor = Math.round(base * (taxRatePercent / 100) * 100) / 100;
+  const totalMajor = Math.round((base + taxMajor) * 100) / 100;
+  return {
+    amountMajor: base,
+    taxRatePercent,
+    taxMajor,
+    totalMajor,
+  };
+}
+
+export function formatInvoiceNumber(date: Date = new Date(), suffix?: string): string {
+  const ym = `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+  const rand = (suffix || crypto.randomBytes(3).toString('hex')).toUpperCase().slice(0, 6);
+  return `SQ-${ym}-${rand}`;
+}

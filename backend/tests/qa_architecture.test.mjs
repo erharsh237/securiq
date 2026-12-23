@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluateTrialPlanSwitch } from '../dist/routes/organizations.js';
 import { publishMonitoringEvent, subscribeMonitoringEvents } from '../dist/monitoring/realtimeBus.js';
+import { calculateInvoiceTotals, formatInvoiceNumber } from '../dist/services/billing.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -159,4 +160,18 @@ test('Scale realtimeBus delivers monitoring events strictly to matching org subs
   assert.equal(receivedA.length, 1);
   assert.equal(receivedA[0].eventName, 'PutBucketPolicy');
   assert.equal(receivedB.length, 0);
+});
+
+test('calculateInvoiceTotals applies 18% GST for INR and formatInvoiceNumber formats SQ-YYYYMM-XXXXXX', () => {
+  const inr = calculateInvoiceTotals({ amountMajor: 12499, currency: 'INR' });
+  assert.equal(inr.taxRatePercent, 18);
+  assert.equal(inr.taxMajor, 2249.82);
+  assert.equal(inr.totalMajor, 14748.82);
+
+  const usd = calculateInvoiceTotals({ amountMajor: 149, currency: 'USD', country: 'United States' });
+  assert.equal(usd.taxRatePercent, 0);
+  assert.equal(usd.totalMajor, 149);
+
+  const invNum = formatInvoiceNumber(new Date('2026-12-23T00:00:00Z'), 'ABC123');
+  assert.equal(invNum, 'SQ-202612-ABC123');
 });
