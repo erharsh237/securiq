@@ -39,42 +39,18 @@ interface WebsiteAuditRecord {
   createdAt: string;
 }
 
-const GUEST_AUDITS_KEY = 'securiq_guest_website_audits_v1';
-
-function readGuestAudits(): WebsiteAuditRecord[] {
-  try {
-    const raw = window.localStorage.getItem(GUEST_AUDITS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeGuestAudits(items: WebsiteAuditRecord[]) {
-  try {
-    window.localStorage.setItem(GUEST_AUDITS_KEY, JSON.stringify(items.slice(0, 10)));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
 export default function WebsiteAuditPage() {
   const { user, accessToken, activeOrg } = useAuth();
   const [urlInput, setUrlInput] = useState('');
-  const [audits, setAudits] = useState<WebsiteAuditRecord[]>(() => readGuestAudits());
-  const [selected, setSelected] = useState<WebsiteAuditRecord | null>(() => readGuestAudits()[0] || null);
+  const [audits, setAudits] = useState<WebsiteAuditRecord[]>([]);
+  const [selected, setSelected] = useState<WebsiteAuditRecord | null>(null);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
 
   const loadHistory = async () => {
     if (!accessToken || !activeOrg) {
-      const local = readGuestAudits();
-      setAudits(local);
-      if (local[0] && !selected) {
-        setSelected(local[0]);
-      }
+      setAudits([]);
+      setSelected(null);
       return;
     }
     try {
@@ -113,13 +89,7 @@ export default function WebsiteAuditPage() {
         }
       );
       setSelected(res.audit);
-      setAudits((prev) => {
-        const next = [res.audit, ...prev.filter((a) => a.id !== res.audit.id)];
-        if (!useAuthenticatedScan) {
-          writeGuestAudits(next);
-        }
-        return next;
-      });
+      setAudits((prev) => [res.audit, ...prev.filter((a) => a.id !== res.audit.id)]);
       setUrlInput('');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Website audit failed.');

@@ -16,6 +16,10 @@
     "build:admin": "npm --prefix apps/admin-console run build",
     "build:backend": "npm --prefix backend run build",
     "build:all": "npm run build:marketing && npm run build:dashboard && npm run build:admin && npm run build:backend",
+    "test": "node --test backend/tests/*.mjs",
+    "test:unit": "node --test backend/tests/qa_architecture.test.mjs",
+    "test:security": "node --test backend/tests/remediation_security.test.mjs",
+    "typecheck": "npx tsc -p backend/tsconfig.json --noEmit",
     "lint:dashboard": "npm --prefix apps/dashboard run lint",
     "preview": "vite preview"
   },

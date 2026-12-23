@@ -74,17 +74,6 @@ const SEVERITY_RANK: Record<string, number> = {
   LOW: 3,
 };
 
-function readGuestLatestAudit(): LatestWebsiteAudit | null {
-  try {
-    const raw = window.localStorage.getItem('securiq_guest_website_audits_v1');
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed[0] ? parsed[0] : null;
-  } catch {
-    return null;
-  }
-}
-
 export default function Dashboard() {
   const { accessToken, activeOrg, user } = useAuth();
   const [weekOffset, setWeekOffset] = useState(0);
@@ -93,7 +82,7 @@ export default function Dashboard() {
   const [history, setHistory] = useState<ScanRunRow[]>([]);
   const [stories, setStories] = useState<AttackPathStory[]>([]);
   const [digest, setDigest] = useState<WeeklyDigest | null>(null);
-  const [latestAudit, setLatestAudit] = useState<LatestWebsiteAudit | null>(() => readGuestLatestAudit());
+  const [latestAudit, setLatestAudit] = useState<LatestWebsiteAudit | null>(null);
   const [digestSentMsg, setDigestSentMsg] = useState('');
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
@@ -101,7 +90,7 @@ export default function Dashboard() {
 
   const loadDashboard = async () => {
     if (!accessToken || !activeOrg) {
-      setLatestAudit(readGuestLatestAudit());
+      setLatestAudit(null);
       return;
     }
     try {

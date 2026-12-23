@@ -36,24 +36,17 @@ const STEP_LABELS = [
   'Final Dashboard',
 ];
 
-const STORAGE_KEY = 'securiq_onboarding_step_v1';
-
 export default function OnboardingPage() {
   const navigate = useNavigate();
   const { user, accessToken, loading, activeOrg, createOrganization, signOut } = useAuth();
 
   const mustChangePassword = Boolean(user?.user_metadata?.must_change_password);
   const metaPlan = user?.user_metadata?.selected_plan === 'scale' ? 'scale' : 'seed';
+  const metaStep = Number(user?.user_metadata?.onboarding_step);
 
-  const [step, setStep] = useState<number>(() => {
-    try {
-      const saved = Number(window.localStorage.getItem(STORAGE_KEY));
-      if (saved >= 1 && saved <= 4) return saved;
-    } catch {
-      // Ignore storage error
-    }
-    return 1;
-  });
+  const [step, setStep] = useState<number>(() =>
+    metaStep >= 1 && metaStep <= 4 ? metaStep : 1
+  );
 
   // Step 1 state
   const [firstName, setFirstName] = useState(String(user?.user_metadata?.first_name || ''));
@@ -85,10 +78,9 @@ export default function OnboardingPage() {
 
   const persistStep = (next: number) => {
     setStep(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, String(next));
-    } catch {
-      // Ignore storage error
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      void supabase.auth.updateUser({ data: { onboarding_step: next } }).catch(() => undefined);
     }
     if (accessToken && activeOrg) {
       void apiRequest('/api/organizations/onboarding', {
@@ -268,12 +260,7 @@ export default function OnboardingPage() {
     }
     const supabase = getSupabaseClient();
     if (supabase) {
-      await supabase.auth.updateUser({ data: { onboarding_completed: true } }).catch(() => undefined);
-    }
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignore
+      await supabase.auth.updateUser({ data: { onboarding_completed: true, onboarding_step: 4 } }).catch(() => undefined);
     }
     navigate('/dashboard');
   };

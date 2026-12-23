@@ -33,19 +33,11 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-const ACTIVE_ORG_KEY = 'securiq-app-active-org';
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [organizations, setOrganizations] = useState<OrganizationSummary[]>([]);
-  const [activeOrgId, setActiveOrgId] = useState<string | null>(() => {
-    try {
-      return window.localStorage.getItem(ACTIVE_ORG_KEY);
-    } catch {
-      return null;
-    }
-  });
+  const [activeOrgId, setActiveOrgId] = useState<string | null>(null);
 
   const supabase = getSupabaseClient();
 
@@ -77,11 +69,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setOrganizations(mapped);
       if (mapped.length > 0 && !mapped.some((o) => o.id === activeOrgId)) {
         setActiveOrgId(mapped[0].id);
-        try {
-          window.localStorage.setItem(ACTIVE_ORG_KEY, mapped[0].id);
-        } catch {
-          // Ignore
-        }
       }
     } catch {
       // Backend might be offline during isolated frontend preview
@@ -118,11 +105,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const selectOrg = (orgId: string) => {
     setActiveOrgId(orgId);
-    try {
-      window.localStorage.setItem(ACTIVE_ORG_KEY, orgId);
-    } catch {
-      // Ignore
-    }
   };
 
   const createOrganization = async (

@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const repoRoot = path.resolve(__dirname, '..', '..');
+
+function walkFiles(dir, extFilter) {
+  const results = [];
+  if (!fs.existsSync(dir)) return results;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkFiles(full, extFilter));
+    } else if (!extFilter || extFilter.some((ext) => entry.name.endsWith(ext))) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+test('apps/dashboard/src contains zero prohibited browser storage usage', () => {
+  const dashboardSrc = path.join(repoRoot, 'apps', 'dashboard', 'src');
+  const files = walkFiles(dashboardSrc, ['.ts', '.tsx', '.js', '.jsx']);
+  assert.ok(files.length > 0, 'Expected dashboard source files');
+
+  const violations = [];
+  const forbidden = /\b(localStorage|sessionStorage|indexedDB)\b|document\.cookie/;
+
+  for (const file of files) {
+    const content = fs.readFileSync(file, 'utf8');
+    if (forbidden.test(content)) {
+      violations.push(path.relative(repoRoot, file));
+    }
+  }
+
+  assert.deepEqual(
+    violations,
+    [],
+    `Prohibited browser storage found in dashboard: ${violations.join(', ')}`
+  );
+});
+
+test('apps/dashboard/src does not reference VITE_SUPABASE_SERVICE_ROLE_KEY or AWS secrets', () => {
+  const dashboardSrc = path.join(repoRoot, 'apps', 'dashboard', 'src');
+  const files = walkFiles(dashboardSrc, ['.ts', '.tsx', '.js', '.jsx']);
+  const secretLeakPattern = /SERVICE_ROLE|AWS_SECRET_ACCESS_KEY|RAZORPAY_KEY_SECRET|SECURIQ_ADMIN_SESSION_SECRET/;
+
+  const violations = [];
+  for (const file of files) {
+    const content = fs.readFileSync(file, 'utf8');
+    if (secretLeakPattern.test(content)) {
+      violations.push(path.relative(repoRoot, file));
+    }
+  }
+
+  assert.deepEqual(violations, [], `Secret pattern found in frontend: ${violations.join(', ')}`);
+});
+
+test('backend app configures security headers, request ID, payload limit, and rate limiters', () => {
+  const serverPath = path.join(repoRoot, 'backend', 'src', 'app.ts');
+  const appSrc = fs.readFileSync(serverPath, 'utf8');
+  assert.match(appSrc, /securityHeaders/);
+  assert.match(appSrc, /X-Request-Id/);
+  assert.match(appSrc, /apiLimiter/);
+  assert.match(appSrc, /limit:\s*'256kb'/);
+});
+
+test('CI workflow builds all packages and executes test suite', () => {
+  const ciPath = path.join(repoRoot, '.github', 'workflows', 'ci.yml');
+  const ci = fs.readFileSync(ciPath, 'utf8');
+  assert.match(ci, /npm run build:all/);
+  assert.match(ci, /npm test/);
+});
