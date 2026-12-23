@@ -6,7 +6,7 @@ ALTER TABLE public.organizations
   ADD COLUMN IF NOT EXISTS timezone text NOT NULL DEFAULT 'Asia/Kolkata',
   ADD COLUMN IF NOT EXISTS logo_data_url text,
   ADD COLUMN IF NOT EXISTS mfa_required boolean NOT NULL DEFAULT false,
-  ADD COLUMN IF NOT EXISTS session_timeout_minutes integer NOT NULL DEFAULT 480;
+  ADD COLUMN IF NOT EXISTS session_timeout_minutes integer NOT NULL DEFAULT 60;
 
 CREATE TABLE IF NOT EXISTS public.workspace_invitations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

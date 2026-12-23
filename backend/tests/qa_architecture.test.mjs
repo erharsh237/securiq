@@ -185,3 +185,12 @@ test('Workspace Settings RBAC helpers enforce owner-only actions and safe invite
   assert.equal(mapInviteRoleToDbRole('analyst'), 'member');
   assert.equal(mapInviteRoleToDbRole('viewer'), 'member');
 });
+
+test('AuthContext enforces 60-minute inactivity auto-logout without browser storage', () => {
+  const authCtx = fs.readFileSync(
+    path.join(repoRoot, 'apps', 'dashboard', 'src', 'context', 'AuthContext.tsx'),
+    'utf8'
+  );
+  assert.match(authCtx, /INACTIVITY_TIMEOUT_MS\s*=\s*60\s*\*\s*60\s*\*\s*1000/);
+  assert.match(authCtx, /\/login\?reason=inactivity/);
+});

@@ -121,7 +121,7 @@ router.get('/overview', requireAuth, async (req: AuthenticatedRequest, res: Resp
     },
     securityPolicy: {
       mfaRequired: Boolean(org.mfa_required),
-      sessionTimeoutMinutes: Number(org.session_timeout_minutes || 480),
+      sessionTimeoutMinutes: Number(org.session_timeout_minutes || 60),
       authProvider: 'Supabase Auth (Bearer JWT)',
     },
     awsAccounts: awsRes.data || [],
