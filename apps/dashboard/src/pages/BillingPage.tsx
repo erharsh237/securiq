@@ -37,16 +37,40 @@ const PLANS = [
 ];
 
 export default function BillingPage() {
-  const { activeOrg, accessToken } = useAuth();
+  const { activeOrg, accessToken, refreshOrganizations } = useAuth();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [switchingPlan, setSwitchingPlan] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const currentTier = activeOrg?.plan_tier === 'scale' ? 'scale' : 'seed';
   const trialEndsAt = activeOrg?.trial_ends_at ? new Date(activeOrg.trial_ends_at) : null;
-  const daysLeft = trialEndsAt
-    ? Math.max(0, Math.ceil((trialEndsAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
-    : null;
+  const msLeft = trialEndsAt ? trialEndsAt.getTime() - Date.now() : 0;
+  const daysLeft = trialEndsAt ? Math.max(0, Math.ceil(msLeft / (24 * 60 * 60 * 1000))) : null;
+  const isActiveTrial = activeOrg?.subscription_status === 'trialing' && msLeft > 0;
+
+  const handleSwitchTrialPlan = async (planId: 'seed' | 'scale') => {
+    if (!accessToken || !activeOrg) return;
+    setSwitchingPlan(planId);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      await apiRequest('/api/organizations/switch-trial-plan', {
+        method: 'POST',
+        token: accessToken,
+        orgId: activeOrg.id,
+        body: { planTier: planId },
+      });
+      await refreshOrganizations();
+      setStatusMsg(
+        `Trial switched to ${planId.toUpperCase()}. Remaining trial period (${daysLeft ?? 0} ${daysLeft === 1 ? 'day' : 'days'}) is unchanged.`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : 'Unable to switch trial plan.');
+    } finally {
+      setSwitchingPlan(null);
+    }
+  };
 
   const handlePlanCheckout = async (planId: 'seed' | 'scale') => {
     if (!accessToken || !activeOrg) return;
@@ -63,7 +87,7 @@ export default function BillingPage() {
         method: 'POST',
         token: accessToken,
         orgId: activeOrg.id,
-        body: { planTier: planId },
+        body: { planId, currency: 'INR', interval: 'monthly' },
       });
       setStatusMsg(
         res.message ||
@@ -88,9 +112,9 @@ export default function BillingPage() {
           <h1>Billing &amp; Plan</h1>
           <p className="sq-muted">
             Current plan: <strong>{currentTier.toUpperCase()}</strong>
-            {activeOrg?.subscription_status === 'trialing' && daysLeft !== null
-              ? ` · 7-day trial (${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} remaining)`
-              : activeOrg?.subscription_status === 'expired'
+            {isActiveTrial && daysLeft !== null
+              ? ` · Free trial (${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} remaining — switching plans preserves remaining trial days)`
+              : activeOrg?.subscription_status === 'expired' || (trialEndsAt && msLeft <= 0 && activeOrg?.subscription_status === 'trialing')
                 ? ' · Trial expired'
                 : ''}
           </p>
@@ -106,6 +130,7 @@ export default function BillingPage() {
         <div className="sq-stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
           {PLANS.map((plan) => {
             const isCurrent = plan.id === currentTier;
+            const dayLabel = `${daysLeft ?? 0} ${daysLeft === 1 ? 'day' : 'days'} left`;
             return (
               <section
                 key={plan.id}
@@ -136,7 +161,7 @@ export default function BillingPage() {
                   </ul>
                 </div>
 
-                <div style={{ paddingTop: '8px' }}>
+                <div style={{ paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {isCurrent ? (
                     <button
                       type="button"
@@ -147,15 +172,32 @@ export default function BillingPage() {
                       Active Plan ({plan.id.toUpperCase()})
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      className="sq-btn-primary"
-                      disabled={loadingPlan === plan.id}
-                      onClick={() => void handlePlanCheckout(plan.id)}
-                      style={{ width: '100%', justifyContent: 'center' }}
-                    >
-                      {loadingPlan === plan.id ? 'Preparing checkout…' : `Upgrade to ${plan.id === 'scale' ? 'Scale' : 'Seed'}`}
-                    </button>
+                    <>
+                      {isActiveTrial && (
+                        <button
+                          type="button"
+                          className="sq-btn-primary"
+                          disabled={switchingPlan === plan.id}
+                          onClick={() => void handleSwitchTrialPlan(plan.id)}
+                          style={{ width: '100%', justifyContent: 'center' }}
+                        >
+                          {switchingPlan === plan.id
+                            ? 'Switching trial plan…'
+                            : `${plan.id === 'scale' ? 'Upgrade' : 'Downgrade'} Trial to ${plan.id === 'scale' ? 'Scale' : 'Seed'} (${dayLabel})`}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={isActiveTrial ? 'sq-btn-ghost' : 'sq-btn-primary'}
+                        disabled={loadingPlan === plan.id}
+                        onClick={() => void handlePlanCheckout(plan.id)}
+                        style={{ width: '100%', justifyContent: 'center' }}
+                      >
+                        {loadingPlan === plan.id
+                          ? 'Preparing checkout…'
+                          : `Subscribe to ${plan.id === 'scale' ? 'Scale' : 'Seed'}`}
+                      </button>
+                    </>
                   )}
                 </div>
               </section>

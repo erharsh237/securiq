@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { evaluateTrialPlanSwitch } from '../dist/routes/organizations.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -77,4 +78,62 @@ test('CI workflow builds all packages and executes test suite', () => {
   const ci = fs.readFileSync(ciPath, 'utf8');
   assert.match(ci, /npm run build:all/);
   assert.match(ci, /npm test/);
+});
+
+test('evaluateTrialPlanSwitch preserves remaining trial days on upgrade and downgrade (never resets to 7)', () => {
+  const now = new Date('2026-12-23T18:00:00.000Z');
+  const fiveDaysAgo = new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString();
+  const twoDaysLeft = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000).toISOString();
+
+  const upgrade = evaluateTrialPlanSwitch(
+    {
+      plan_tier: 'seed',
+      trial_started_at: fiveDaysAgo,
+      trial_ends_at: twoDaysLeft,
+      trial_status: 'active',
+      subscription_status: 'trialing',
+    },
+    'scale',
+    now
+  );
+  assert.equal(upgrade.allowed, true);
+  if (upgrade.allowed) {
+    assert.equal(upgrade.planTier, 'scale');
+    assert.equal(upgrade.trialEndsAt, twoDaysLeft);
+    assert.equal(upgrade.trialStartedAt, fiveDaysAgo);
+  }
+
+  const downgrade = evaluateTrialPlanSwitch(
+    {
+      plan_tier: 'scale',
+      trial_started_at: fiveDaysAgo,
+      trial_ends_at: twoDaysLeft,
+      trial_status: 'active',
+      subscription_status: 'trialing',
+    },
+    'seed',
+    now
+  );
+  assert.equal(downgrade.allowed, true);
+  if (downgrade.allowed) {
+    assert.equal(downgrade.planTier, 'seed');
+    assert.equal(downgrade.trialEndsAt, twoDaysLeft);
+  }
+
+  const expired = evaluateTrialPlanSwitch(
+    {
+      plan_tier: 'seed',
+      trial_started_at: fiveDaysAgo,
+      trial_ends_at: new Date(now.getTime() - 1000).toISOString(),
+      trial_status: 'active',
+      subscription_status: 'trialing',
+    },
+    'scale',
+    now
+  );
+  assert.equal(expired.allowed, false);
+  if (!expired.allowed) {
+    assert.equal(expired.status, 403);
+    assert.equal(expired.code, 'TRIAL_EXPIRED');
+  }
 });

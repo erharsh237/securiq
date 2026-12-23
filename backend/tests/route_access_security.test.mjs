@@ -69,6 +69,7 @@ test('All protected backend API endpoints reject unauthenticated requests with 4
     ['POST', '/api/organizations'],
     ['GET', '/api/organizations/settings'],
     ['GET', '/api/organizations/members'],
+    ['POST', '/api/organizations/switch-trial-plan'],
     ['GET', '/api/aws/onboarding'],
     ['GET', '/api/aws/accounts'],
     ['POST', '/api/aws/connect'],

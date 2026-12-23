@@ -339,6 +339,92 @@ router.post('/start-trial', requireAuth, requireOrgAdmin, async (req: Authentica
   });
 });
 
+export function evaluateTrialPlanSwitch(
+  currentOrg: {
+    plan_tier?: string | null;
+    trial_started_at?: string | null;
+    trial_ends_at?: string | null;
+    trial_status?: string | null;
+    subscription_status?: string | null;
+  } | null,
+  targetPlanTier: 'seed' | 'scale',
+  now: Date = new Date()
+):
+  | { allowed: true; planTier: 'seed' | 'scale'; trialEndsAt: string; trialStartedAt: string | null }
+  | { allowed: false; status: number; code: string; error: string } {
+  if (!currentOrg || currentOrg.subscription_status !== 'trialing' || !currentOrg.trial_ends_at) {
+    return {
+      allowed: false,
+      status: 403,
+      code: 'TRIAL_NOT_ACTIVE',
+      error: 'No active free trial found. Subscribe to change your plan.',
+    };
+  }
+
+  const endsAtMs = new Date(currentOrg.trial_ends_at).getTime();
+  if (!Number.isFinite(endsAtMs) || endsAtMs <= now.getTime() || currentOrg.trial_status === 'expired') {
+    return {
+      allowed: false,
+      status: 403,
+      code: 'TRIAL_EXPIRED',
+      error: 'Your free trial has expired. Subscribe to continue.',
+    };
+  }
+
+  return {
+    allowed: true,
+    planTier: targetPlanTier,
+    trialEndsAt: currentOrg.trial_ends_at,
+    trialStartedAt: currentOrg.trial_started_at || null,
+  };
+}
+
+/**
+ * POST /api/organizations/switch-trial-plan
+ * Upgrades or downgrades plan_tier during an active trial WITHOUT resetting trial_started_at or trial_ends_at.
+ */
+router.post('/switch-trial-plan', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const parsed = startTrialSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Select either seed or scale plan.' });
+  }
+
+  const admin = getSupabaseAdmin();
+  const { data: currentOrg } = await admin
+    .from('organizations')
+    .select('plan_tier, trial_started_at, trial_ends_at, trial_status, subscription_status')
+    .eq('id', req.auth!.orgId)
+    .single();
+
+  const decision = evaluateTrialPlanSwitch(currentOrg, parsed.data.planTier);
+  if (!decision.allowed) {
+    return res.status(decision.status).json({
+      code: decision.code,
+      error: decision.error,
+    });
+  }
+
+  const now = new Date();
+  const { error } = await admin
+    .from('organizations')
+    .update({
+      plan_tier: decision.planTier,
+      updated_at: now.toISOString(),
+    })
+    .eq('id', req.auth!.orgId);
+
+  if (error) {
+    return res.status(500).json({ error: 'Failed to switch trial plan.' });
+  }
+
+  return res.json({
+    planTier: decision.planTier,
+    trialStartedAt: decision.trialStartedAt,
+    trialEndsAt: decision.trialEndsAt,
+    subscriptionStatus: 'trialing',
+  });
+});
+
 /**
  * GET /api/organizations/notifications
  * Returns in-app notifications & preferences for the organization.
