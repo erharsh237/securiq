@@ -476,7 +476,7 @@ export default function SettingsPage() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 240px) minmax(0, 1fr)', gap: '18px', alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 250px) minmax(0, 1fr)', gap: '20px', alignItems: 'start' }}>
           {/* Left Settings Section Navigation */}
           <aside className="sq-card" style={{ padding: '10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
             {SECTIONS.map((s) => {
@@ -490,11 +490,19 @@ export default function SettingsPage() {
                   className={active ? 'sq-nav-item active' : 'sq-nav-item'}
                   style={{
                     width: '100%',
-                    border: 'none',
+                    border: active ? '1px solid rgba(56, 189, 248, 0.28)' : '1px solid transparent',
+                    borderRadius: '10px',
+                    padding: '10px 12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    fontSize: '0.86rem',
+                    fontWeight: active ? 600 : 500,
                     background: active ? 'rgba(56, 189, 248, 0.12)' : 'transparent',
-                    color: s.id === 'danger' ? '#fca5a5' : undefined,
+                    color: s.id === 'danger' ? '#fca5a5' : active ? '#f8fafc' : '#cbd5e1',
                     cursor: 'pointer',
                     textAlign: 'left',
+                    transition: 'background 0.15s ease, color 0.15s ease',
                   }}
                 >
                   <Icon size={15} />

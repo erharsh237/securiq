@@ -66,14 +66,17 @@ router.get('/overview', requireAuth, async (req: AuthenticatedRequest, res: Resp
   const admin = getSupabaseAdmin();
   const orgId = req.auth!.orgId;
 
-  const [orgRes, awsRes, invitesRes, monPrefsRes, auditRes, notifPrefsRes] = await Promise.all([
-    admin
-      .from('organizations')
-      .select(
-        'id, name, slug, plan_tier, company_name, company_website, industry, company_size, country, timezone, logo_data_url, mfa_required, session_timeout_minutes, slack_webhook_url, trust_page_enabled, created_at'
-      )
-      .eq('id', orgId)
-      .single(),
+  const orgSelectExtended =
+    'id, name, slug, plan_tier, company_name, company_website, industry, company_size, country, timezone, logo_data_url, mfa_required, session_timeout_minutes, slack_webhook_url, trust_page_enabled, created_at';
+  const orgSelectBase =
+    'id, name, slug, plan_tier, company_name, company_website, industry, company_size, slack_webhook_url, trust_page_enabled, created_at';
+
+  let orgRes = await admin.from('organizations').select(orgSelectExtended).eq('id', orgId).single();
+  if (orgRes.error) {
+    orgRes = (await admin.from('organizations').select(orgSelectBase).eq('id', orgId).single()) as typeof orgRes;
+  }
+
+  const [awsRes, invitesRes, monPrefsRes, auditRes, notifPrefsRes] = await Promise.all([
     admin
       .from('aws_accounts')
       .select('id, alias, aws_account_id, role_arn, status, monitoring_status, last_scanned_at, last_error, created_at')
