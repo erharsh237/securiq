@@ -15,7 +15,6 @@ import {
   LayoutDashboard,
   Lightbulb,
   Lock,
-  Menu,
   MessageSquare,
   Search,
   Settings,
@@ -45,7 +44,6 @@ export default function WorkspaceNav() {
   const { user, activeOrg, organizations, selectOrg, signOut } = useAuth();
 
   const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [orgMenuOpen, setOrgMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -72,10 +70,6 @@ export default function WorkspaceNav() {
 
   const prefix = user?.id ? `/u/${user.id}` : '';
   const route = (path: string) => `${prefix}${path}`;
-
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!lockedFeature) return;
@@ -144,16 +138,6 @@ export default function WorkspaceNav() {
       {/* Top Navigation Header */}
       <header className="sq-app-header" aria-label="Securiq dashboard header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative' }}>
-          <button
-            type="button"
-            className="sq-header-icon-btn"
-            aria-label="Toggle navigation drawer"
-            onClick={() => setMobileOpen((v) => !v)}
-            style={{ width: '34px', padding: 0 }}
-          >
-            <Menu size={15} />
-          </button>
-
           <Link
             to={route('/dashboard')}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}
@@ -378,7 +362,7 @@ export default function WorkspaceNav() {
 
       {/* Collapsible Left Vertical Sidebar */}
       <aside
-        className={`sq-app-sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}
+        className={`sq-app-sidebar ${collapsed ? 'collapsed' : ''}`}
         aria-label="Securiq primary sidebar"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -634,24 +618,23 @@ export default function WorkspaceNav() {
               <span className="sq-plan-badge">{lockedFeature.tierBadge.toUpperCase()} PLAN</span>
               <button
                 type="button"
-                className="sq-icon-btn"
+                className="sq-icon-btn sq-modal-close"
                 aria-label="Close upgrade dialog"
                 onClick={() => setLockedFeature(null)}
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             </div>
             <h2 id="sq-upgrade-modal-title" className="sq-modal-title">
               Unlock {lockedFeature.label}
             </h2>
-            <p className="sq-muted">
+            <p className="sq-modal-desc">
               Upgrade to <strong>Scale (₹32,999/mo)</strong> for automated monitoring, security event history, Slack/email notifications, REST API keys, and outgoing webhooks.
             </p>
             <div className="sq-modal-actions">
               <Link
                 to={route('/dashboard/billing')}
                 className="sq-btn-primary"
-                style={{ flex: 1 }}
                 onClick={() => setLockedFeature(null)}
               >
                 Upgrade to Scale
