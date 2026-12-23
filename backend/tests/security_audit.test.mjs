@@ -59,8 +59,8 @@ test('requireOrgAdmin blocks member role and allows owner/admin roles', () => {
   assert.equal(nextCalled, true);
 });
 
-test('createRateLimiter returns 429 RATE_LIMIT_EXCEEDED after maxRequests', () => {
-  const limiter = createRateLimiter({ windowMs: 60000, maxRequests: 2, keyPrefix: 'test-rl' });
+test('createRateLimiter returns 429 RATE_LIMIT_EXCEEDED after maxRequests', async () => {
+  const limiter = createRateLimiter({ windowMs: 60000, maxRequests: 2, keyPrefix: `test-rl-${Date.now()}` });
   const req = { ip: '203.0.113.5', socket: {} };
   const makeRes = () => {
     const state = { status: 200, headers: {}, body: null };
@@ -73,10 +73,10 @@ test('createRateLimiter returns 429 RATE_LIMIT_EXCEEDED after maxRequests', () =
   };
 
   let passed = 0;
-  limiter(req, makeRes(), () => { passed += 1; });
-  limiter(req, makeRes(), () => { passed += 1; });
+  await limiter(req, makeRes(), () => { passed += 1; });
+  await limiter(req, makeRes(), () => { passed += 1; });
   const blockedRes = makeRes();
-  limiter(req, blockedRes, () => { passed += 1; });
+  await limiter(req, blockedRes, () => { passed += 1; });
 
   assert.equal(passed, 2);
   assert.equal(blockedRes.state.status, 429);
