@@ -140,11 +140,20 @@ export default function WorkspaceNav() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative' }}>
           <Link
             to={route('/dashboard')}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none', background: 'transparent' }}
           >
-            <span style={{ fontSize: '15px', fontWeight: 800, letterSpacing: '0.07em', color: '#e6f1ff' }}>
-              SECURIQ.
-            </span>
+            <img
+              src="/logo.png"
+              alt="Securiq"
+              style={{
+                height: '24px',
+                width: 'auto',
+                display: 'block',
+                background: 'transparent',
+                filter: 'brightness(0) invert(1)',
+                mixBlendMode: 'screen',
+              }}
+            />
           </Link>
 
           {/* Workspace Switcher */}
