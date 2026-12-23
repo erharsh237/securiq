@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -243,26 +243,6 @@ export default function SettingsPage() {
   const isOwner = overview?.role === 'owner';
   const isScale = overview?.planTier === 'scale';
   const route = (p: string) => (user?.id ? `/u/${user.id}${p}` : p);
-
-  const handleLogoFile = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      setError('Logo must be PNG, JPEG, or WebP.');
-      return;
-    }
-    if (file.size > 140 * 1024) {
-      setError('Logo file must be under 140KB.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setGeneralForm((prev) => ({ ...prev, logoDataUrl: reader.result as string }));
-      }
-    };
-    reader.readAsDataURL(file);
-  };
 
   const handleSaveGeneral = async (e: FormEvent) => {
     e.preventDefault();
@@ -546,13 +526,6 @@ export default function SettingsPage() {
                       <div>
                         <label className="sq-label">Timezone</label>
                         <input className="sq-input" disabled={!isAdmin} value={generalForm.timezone} onChange={(e) => setGeneralForm({ ...generalForm, timezone: e.target.value })} />
-                      </div>
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <label className="sq-label">Workspace Logo (PNG/JPEG/WebP, max 140KB)</label>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          {generalForm.logoDataUrl && <img src={generalForm.logoDataUrl} alt="Workspace logo" style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }} />}
-                          {isAdmin && <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoFile} />}
-                        </div>
                       </div>
                       {isAdmin && (
                         <button type="submit" className="sq-btn-primary" disabled={busy} style={{ gridColumn: 'span 2', width: 'fit-content' }}>
