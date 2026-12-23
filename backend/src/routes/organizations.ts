@@ -410,6 +410,116 @@ router.put('/notification-preferences', requireAuth, requireOrgAdmin, async (req
 });
 
 /**
+ * GET /api/organizations/members
+ * Lists authorized members of the current organization (no cross-tenant leakage).
+ */
+router.get('/members', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const admin = getSupabaseAdmin();
+  const { data: rows, error } = await admin
+    .from('organization_members')
+    .select('id, user_id, role, created_at')
+    .eq('org_id', req.auth!.orgId)
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    return res.status(500).json({ error: 'Failed to load organization members.' });
+  }
+
+  const enriched = await Promise.all(
+    (rows || []).map(async (row) => {
+      const { data: uData } = await admin.auth.admin.getUserById(row.user_id).catch(() => ({ data: null }));
+      const u = uData?.user;
+      const meta = (u?.user_metadata || {}) as Record<string, unknown>;
+      const fullName = [meta.first_name, meta.last_name].filter(Boolean).join(' ').trim() || String(meta.full_name || '');
+      return {
+        id: row.id,
+        userId: row.user_id,
+        email: u?.email || 'unknown',
+        fullName: fullName || null,
+        role: row.role,
+        joinedAt: row.created_at,
+        isCurrentUser: row.user_id === req.auth!.userId,
+      };
+    })
+  );
+
+  return res.json({ members: enriched });
+});
+
+/**
+ * PATCH /api/organizations/members/:userId
+ * Updates a member's role (owner/admin only; cannot demote sole owner).
+ */
+router.patch('/members/:userId', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const targetUserId = String(req.params.userId || '').trim();
+  const nextRole = req.body?.role;
+  if (!['admin', 'member'].includes(nextRole)) {
+    return res.status(400).json({ error: 'Role must be admin or member.' });
+  }
+
+  const admin = getSupabaseAdmin();
+  const { data: targetRow } = await admin
+    .from('organization_members')
+    .select('id, role')
+    .eq('org_id', req.auth!.orgId)
+    .eq('user_id', targetUserId)
+    .maybeSingle();
+
+  if (!targetRow) {
+    return res.status(404).json({ error: 'Member not found in this organization.' });
+  }
+  if (targetRow.role === 'owner') {
+    return res.status(403).json({ error: 'Cannot change the role of the organization owner.' });
+  }
+
+  const { error } = await admin
+    .from('organization_members')
+    .update({ role: nextRole })
+    .eq('id', targetRow.id)
+    .eq('org_id', req.auth!.orgId);
+
+  if (error) {
+    return res.status(500).json({ error: 'Failed to update member role.' });
+  }
+
+  return res.json({ updated: true, userId: targetUserId, role: nextRole });
+});
+
+/**
+ * DELETE /api/organizations/members/:userId
+ * Removes a member from the organization (owner/admin only; cannot remove owner).
+ */
+router.delete('/members/:userId', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const targetUserId = String(req.params.userId || '').trim();
+  const admin = getSupabaseAdmin();
+  const { data: targetRow } = await admin
+    .from('organization_members')
+    .select('id, role')
+    .eq('org_id', req.auth!.orgId)
+    .eq('user_id', targetUserId)
+    .maybeSingle();
+
+  if (!targetRow) {
+    return res.status(404).json({ error: 'Member not found in this organization.' });
+  }
+  if (targetRow.role === 'owner') {
+    return res.status(403).json({ error: 'Cannot remove the organization owner.' });
+  }
+
+  const { error } = await admin
+    .from('organization_members')
+    .delete()
+    .eq('id', targetRow.id)
+    .eq('org_id', req.auth!.orgId);
+
+  if (error) {
+    return res.status(500).json({ error: 'Failed to remove organization member.' });
+  }
+
+  return res.json({ removed: true, userId: targetUserId });
+});
+
+/**
  * PATCH /api/organizations/onboarding
  * Persists onboarding progress and marks onboarding complete once finished.
  */

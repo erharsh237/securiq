@@ -221,28 +221,31 @@ export default function Dashboard() {
       ? history.filter((sc) => sc.started_at?.slice(0, 10) === selectedDayKey)
       : history;
 
-  const recommendations = [
-    {
-      label: data?.account ? 'AWS account connected' : 'Connect read-only AWS role',
-      done: Boolean(data?.account),
-      to: '/connect',
-    },
-    {
-      label: latestAudit ? `Website scanned (${latestAudit.domain})` : 'Run website security scan',
-      done: Boolean(latestAudit),
-      to: '/scan',
-    },
-    {
-      label: history.length > 0 ? 'Initial posture scan complete' : 'Run your first posture scan',
-      done: history.length > 0,
-      to: '/scans',
-    },
-    {
-      label: criticalCount === 0 && history.length > 0 ? 'Zero critical blockers' : 'Fix open critical blockers',
-      done: criticalCount === 0 && history.length > 0,
-      to: '/findings',
-    },
-  ];
+  const recommendations =
+    allOpen.length > 0
+      ? allOpen
+          .sort((a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9))
+          .slice(0, 4)
+          .map((f) => ({
+            label: f.title,
+            sub: `${f.service} · ${f.severity}`,
+            done: false,
+            to: user?.id ? `/u/${user.id}/dashboard/recommendations` : '/dashboard/recommendations',
+          }))
+      : [
+          {
+            label: data?.account ? 'AWS account connected' : 'Connect read-only AWS role',
+            sub: data?.account ? 'IAM AssumeRole active' : 'Setup required',
+            done: Boolean(data?.account),
+            to: user?.id ? `/u/${user.id}/dashboard/accounts` : '/dashboard/accounts',
+          },
+          {
+            label: history.length > 0 ? 'Initial assessment complete' : 'Run your first security assessment',
+            sub: history.length > 0 ? 'Posture scored' : 'Manual scan',
+            done: history.length > 0,
+            to: user?.id ? `/u/${user.id}/dashboard/assessments` : '/dashboard/assessments',
+          },
+        ];
 
   const lastScore = data?.securiqScore ?? null;
   const prevScore = history.length >= 2 ? history[1]?.securiq_score ?? null : null;
@@ -452,6 +455,12 @@ export default function Dashboard() {
           <div className="sq-bento-card">
             <div className="sq-bento-card-head">
               <h2>Recommendations</h2>
+              <Link
+                to={user?.id ? `/u/${user.id}/dashboard/recommendations` : '/dashboard/recommendations'}
+                style={{ fontSize: '0.72rem', color: '#8892b0', textDecoration: 'none' }}
+              >
+                View all
+              </Link>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {recommendations.map((rec) => (
@@ -459,12 +468,15 @@ export default function Dashboard() {
                   key={rec.label}
                   to={rec.to}
                   className="sq-bento-list-row"
-                  style={{ textDecoration: 'none', color: rec.done ? '#71717a' : '#e4e4e7', fontSize: '0.8rem' }}
+                  style={{ textDecoration: 'none', color: rec.done ? '#64748b' : '#e6f1ff', fontSize: '0.8rem', padding: '10px 12px' }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <CheckCircle2 size={14} color={rec.done ? '#34d399' : '#52525b'} />
-                    <span style={{ textDecoration: rec.done ? 'line-through' : 'none' }}>{rec.label}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                    <CheckCircle2 size={14} color={rec.done ? '#34d399' : '#60a5fa'} style={{ flexShrink: 0 }} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: rec.done ? 'line-through' : 'none' }}>
+                      {rec.label}
+                    </span>
                   </span>
+                  <span style={{ fontSize: '0.68rem', color: '#8892b0', flexShrink: 0 }}>{rec.sub}</span>
                 </Link>
               ))}
             </div>

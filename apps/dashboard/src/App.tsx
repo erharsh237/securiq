@@ -20,6 +20,8 @@ import BillingPage from './pages/BillingPage';
 import WebsiteAuditPage from './pages/WebsiteAuditPage';
 import TrustDirectoryPage from './pages/TrustDirectoryPage';
 import ReportPage from './pages/ReportPage';
+import RecommendationsPage from './pages/RecommendationsPage';
+import TeamPage from './pages/TeamPage';
 import NotFoundPage from './pages/NotFoundPage';
 import OfflineBanner from './components/OfflineBanner';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -87,6 +89,18 @@ function App() {
               <Route path="/u/:accountId/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
               <Route path="/u/:accountId/connect" element={<RequireAuth><ConnectPage /></RequireAuth>} />
               <Route path="/u/:accountId/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/findings" element={<RequireAuth><FindingsPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/accounts" element={<RequireAuth><AccountsPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/recommendations" element={<RequireAuth><RecommendationsPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/assessments" element={<RequireAuth><ScansPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/events" element={<RequireAuth><ActivityPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/monitoring" element={<RequireAuth><MonitoringPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/webhooks" element={<RequireAuth><ApiWebhooksPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/api-keys" element={<RequireAuth><ApiWebhooksPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/team" element={<RequireAuth><TeamPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/billing" element={<RequireAuth><BillingPage /></RequireAuth>} />
+              <Route path="/u/:accountId/dashboard/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
               <Route path="/u/:accountId/accounts" element={<RequireAuth><AccountsPage /></RequireAuth>} />
               <Route path="/u/:accountId/findings" element={<RequireAuth><FindingsPage /></RequireAuth>} />
               <Route path="/u/:accountId/scans" element={<RequireAuth><ScansPage /></RequireAuth>} />
@@ -103,6 +117,19 @@ function App() {
               <Route path="/u/:accountId/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
               <Route path="/u/:accountId/billing" element={<RequireAuth><BillingPage /></RequireAuth>} />
               <Route path="/u/:accountId/scan" element={<RequireAuth><WebsiteAuditPage /></RequireAuth>} />
+
+              <Route path="/dashboard/findings" element={<RequireAuth><FindingsPage /></RequireAuth>} />
+              <Route path="/dashboard/accounts" element={<RequireAuth><AccountsPage /></RequireAuth>} />
+              <Route path="/dashboard/recommendations" element={<RequireAuth><RecommendationsPage /></RequireAuth>} />
+              <Route path="/dashboard/assessments" element={<RequireAuth><ScansPage /></RequireAuth>} />
+              <Route path="/dashboard/events" element={<RequireAuth><ActivityPage /></RequireAuth>} />
+              <Route path="/dashboard/notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
+              <Route path="/dashboard/monitoring" element={<RequireAuth><MonitoringPage /></RequireAuth>} />
+              <Route path="/dashboard/webhooks" element={<RequireAuth><ApiWebhooksPage /></RequireAuth>} />
+              <Route path="/dashboard/api-keys" element={<RequireAuth><ApiWebhooksPage /></RequireAuth>} />
+              <Route path="/dashboard/team" element={<RequireAuth><TeamPage /></RequireAuth>} />
+              <Route path="/dashboard/billing" element={<RequireAuth><BillingPage /></RequireAuth>} />
+              <Route path="/dashboard/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
 
               <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
               <Route path="/connect" element={<RequireAuth><ConnectPage /></RequireAuth>} />
