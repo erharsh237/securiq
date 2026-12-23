@@ -344,13 +344,34 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {data?.account ? (
-              <ScanButton loading={scanning} onClick={handleRunScan} />
-            ) : (
-              <Link to="/connect" className="sq-btn-primary" style={{ borderRadius: '999px', padding: '10px 18px' }}>
-                Connect AWS
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'stretch' }}>
+              {data?.account ? (
+                <button
+                  type="button"
+                  className="sq-btn-primary"
+                  disabled={scanning}
+                  onClick={handleRunScan}
+                  style={{ borderRadius: '999px', padding: '9px 18px', justifyContent: 'center' }}
+                >
+                  {scanning ? 'Scanning AWS…' : 'Scan AWS'}
+                </button>
+              ) : (
+                <Link
+                  to={user?.id ? `/u/${user.id}/connect` : '/connect'}
+                  className="sq-btn-primary"
+                  style={{ borderRadius: '999px', padding: '9px 18px', justifyContent: 'center' }}
+                >
+                  Scan AWS
+                </Link>
+              )}
+              <Link
+                to={user?.id ? `/u/${user.id}/scan` : '/scan'}
+                className="sq-btn-ghost"
+                style={{ borderRadius: '999px', padding: '8px 18px', justifyContent: 'center' }}
+              >
+                Scan Website
               </Link>
-            )}
+            </div>
           </div>
         </section>
 
