@@ -244,37 +244,114 @@ export default function Dashboard() {
     },
   ];
 
+  const lastScore = data?.securiqScore ?? null;
+  const prevScore = history.length >= 2 ? history[1]?.securiq_score ?? null : null;
+  const scoreDelta =
+    lastScore !== null && prevScore !== null ? lastScore - prevScore : null;
+  const scoreColor =
+    lastScore === null
+      ? '#52525b'
+      : lastScore >= 80
+        ? '#34d399'
+        : lastScore >= 55
+          ? '#fbbf24'
+          : '#f87171';
+  const scoreLabel =
+    lastScore === null
+      ? 'Not scanned yet'
+      : lastScore >= 80
+        ? 'Good Security Posture'
+        : lastScore >= 55
+          ? 'Needs Attention'
+          : 'Critical Risk';
+  const gaugeRadius = 26;
+  const gaugeCirc = 2 * Math.PI * gaugeRadius;
+  const gaugeOffset =
+    lastScore === null ? gaugeCirc : gaugeCirc * (1 - Math.max(0, Math.min(100, lastScore)) / 100);
+
   return (
     <div className="sq-page-shell">
       <WorkspaceNav />
 
       <main className="sq-main">
-        {/* Greeting + Side-by-Side Security Scores (AWS + Website) */}
+        {/* Greeting + Radial Securiq Security Score (AWS + Website) */}
         <section className="sq-greeting-hero">
           <div>
             <h1 style={{ fontSize: '2rem', letterSpacing: '-0.03em', margin: 0, color: '#fafafa' }}>
               {greetingPrefix}, {firstName}
             </h1>
             <p className="sq-muted" style={{ margin: '6px 0 0', fontSize: '0.88rem' }}>
-              {activeOrg?.name || 'Securiq Workspace'} · {effectivePlan.toUpperCase()} plan
+              {effectivePlan === 'scale'
+                ? "Here's what's happening across your monitored cloud infrastructure."
+                : "Here's your latest cloud security assessment."}
             </p>
+            <div style={{ marginTop: '8px', fontSize: '0.76rem', color: '#71717a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Clock size={12} />
+              <span>
+                {data?.lastScannedAt
+                  ? `Last updated ${new Date(data.lastScannedAt).toLocaleString()}`
+                  : 'No completed assessment yet'}
+              </span>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <div className="sq-bento-tile" style={{ minWidth: '126px', padding: '10px 14px' }}>
-              <div className="sq-bento-tile-label">AWS Score</div>
-              <div className="sq-bento-tile-value" style={{ fontSize: '1.35rem' }}>
-                {data?.securiqScore !== null && data?.securiqScore !== undefined ? data.securiqScore : '—'}
-                <span style={{ fontSize: '0.75rem', color: '#71717a', fontWeight: 400 }}>/100</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <Link to="/findings" className="sq-score-gauge-btn" title="View detailed security posture">
+              <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={gaugeRadius}
+                  fill="none"
+                  stroke="rgba(255,255,255,0.1)"
+                  strokeWidth="5"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={gaugeRadius}
+                  fill="none"
+                  stroke={scoreColor}
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeDasharray={gaugeCirc}
+                  strokeDashoffset={gaugeOffset}
+                  transform="rotate(-90 32 32)"
+                  style={{ transition: 'stroke-dashoffset 450ms ease' }}
+                />
+                <text
+                  x="32"
+                  y="36"
+                  textAnchor="middle"
+                  fill="#fafafa"
+                  fontSize="14"
+                  fontWeight="700"
+                >
+                  {lastScore !== null ? lastScore : '—'}
+                </text>
+              </svg>
+              <div>
+                <div style={{ fontSize: '0.7rem', color: '#71717a', fontWeight: 500 }}>
+                  Securiq Score (AWS)
+                </div>
+                <div style={{ fontSize: '0.92rem', fontWeight: 600, color: '#fafafa', marginTop: '2px' }}>
+                  {lastScore !== null ? `${lastScore}/100` : '—/100'}
+                </div>
+                <div style={{ fontSize: '0.7rem', color: scoreColor, marginTop: '2px' }}>
+                  {scoreLabel}
+                  {scoreDelta !== null ? ` (${scoreDelta >= 0 ? '+' : ''}${scoreDelta})` : ''}
+                </div>
               </div>
-            </div>
-            <div className="sq-bento-tile" style={{ minWidth: '126px', padding: '10px 14px' }}>
+            </Link>
+
+            <div className="sq-bento-tile" style={{ minWidth: '118px', padding: '12px 14px' }}>
               <div className="sq-bento-tile-label">Website Score</div>
-              <div className="sq-bento-tile-value" style={{ fontSize: '1.35rem' }}>
+              <div className="sq-bento-tile-value" style={{ fontSize: '1.3rem' }}>
                 {latestAudit ? latestAudit.auditScore : '—'}
                 <span style={{ fontSize: '0.75rem', color: '#71717a', fontWeight: 400 }}>/100</span>
               </div>
             </div>
+
             {data?.account ? (
               <ScanButton loading={scanning} onClick={handleRunScan} />
             ) : (

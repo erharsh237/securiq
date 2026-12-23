@@ -637,6 +637,129 @@
 }
 
 /* Pebble-inspired Pure Black Bento Overview */
+/* Pure black (#000000) Master Layout: Top Bar + Collapsible Left Sidebar + Content */
+.sq-shell-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #000000;
+}
+
+.sq-shell-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sq-compact-sidebar {
+  width: 216px;
+  flex-shrink: 0;
+  background: #000000;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: width 180ms ease;
+  position: sticky;
+  top: 59px;
+  height: calc(100vh - 59px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+  box-sizing: border-box;
+}
+
+.sq-compact-sidebar.collapsed {
+  width: 60px;
+  align-items: center;
+  padding: 14px 6px;
+}
+
+.sq-compact-sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #a1a1aa;
+  cursor: pointer;
+  margin-left: auto;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.sq-compact-sidebar.collapsed .sq-compact-sidebar-toggle {
+  margin-left: 0;
+}
+
+.sq-compact-sidebar-toggle:hover {
+  color: #fafafa;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.sq-compact-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #a1a1aa;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  box-sizing: border-box;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sq-compact-nav-link:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fafafa;
+}
+
+.sq-compact-nav-link.active {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fafafa;
+  font-weight: 600;
+}
+
+.sq-compact-sidebar.collapsed .sq-compact-nav-link {
+  justify-content: center;
+  padding: 8px;
+}
+
+.sq-score-gauge-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  text-decoration: none;
+  color: #fafafa;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.sq-score-gauge-btn:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+@media (max-width: 900px) {
+  .sq-compact-sidebar {
+    display: none;
+  }
+}
+
 .sq-bento-hero {
   background: #0b0b0e;
   border: 1px solid rgba(255, 255, 255, 0.08);
