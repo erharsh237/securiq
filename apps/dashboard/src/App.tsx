@@ -40,7 +40,11 @@ function RequireAuth({ children }: { children: React.ReactElement }) {
     );
   }
   if (!user) {
-    return <Navigate to="/login" replace />;
+    const intended = `${location.pathname}${location.search}`;
+    const safeIntended = intended.startsWith('/') && !intended.startsWith('//') && intended !== '/login'
+      ? `?returnTo=${encodeURIComponent(intended)}`
+      : '';
+    return <Navigate to={`/login${safeIntended}`} replace />;
   }
   // If user tries to visit another user's accountId in the URL, force them back to their own dashboard
   if (accountId && accountId !== user.id) {

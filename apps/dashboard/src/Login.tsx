@@ -259,7 +259,15 @@ export default function Login({
         if (data.user.user_metadata?.must_change_password) {
           navigate('/onboarding');
         } else {
-          navigate('/dashboard');
+          const rawReturnTo = new URLSearchParams(window.location.search).get('returnTo') || '';
+          const isSafeInternal =
+            rawReturnTo.startsWith('/') &&
+            !rawReturnTo.startsWith('//') &&
+            !rawReturnTo.includes('\\') &&
+            !rawReturnTo.includes('://') &&
+            rawReturnTo !== '/login' &&
+            rawReturnTo !== '/signup';
+          navigate(isSafeInternal ? rawReturnTo : '/dashboard');
         }
       })
       .catch(() => {
