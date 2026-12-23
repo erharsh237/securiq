@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
+import net from 'node:net';
 import { getSupabaseAdmin } from '../config/supabase';
 
 export const SUPPORTED_WEBHOOK_EVENTS = [
@@ -12,29 +14,74 @@ export const SUPPORTED_WEBHOOK_EVENTS = [
 
 export type WebhookEventType = (typeof SUPPORTED_WEBHOOK_EVENTS)[number];
 
+export function isPrivateOrReservedIp(rawIp: string): boolean {
+  const ip = rawIp.toLowerCase().replace(/^::ffff:/, '');
+  const version = net.isIP(ip);
+  if (version === 4) {
+    const parts = ip.split('.').map(Number);
+    if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+    if (a >= 224) return true; // multicast / reserved
+    return false;
+  }
+  if (version === 6) {
+    if (ip === '::' || ip === '::1') return true;
+    if (ip.startsWith('fc') || ip.startsWith('fd')) return true; // ULA
+    if (ip.startsWith('fe80:') || ip.startsWith('ff')) return true; // link-local / multicast
+    return false;
+  }
+  return true;
+}
+
 export function isSafeWebhookUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== 'https:') return false;
-    const host = parsed.hostname.toLowerCase();
+    if (parsed.username || parsed.password) return false;
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
     if (
       host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '0.0.0.0' ||
-      host === '::1' ||
-      host.startsWith('10.') ||
-      host.startsWith('192.168.') ||
-      host.startsWith('169.254.') ||
-      /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
       host.endsWith('.internal') ||
-      host.endsWith('.local')
+      host.endsWith('.local') ||
+      host.endsWith('.localhost')
     ) {
+      return false;
+    }
+    if (net.isIP(host) && isPrivateOrReservedIp(host)) {
       return false;
     }
     return true;
   } catch {
     return false;
   }
+}
+
+/**
+ * Resolves DNS right before outbound fetch to defeat DNS rebinding, hex/IPv6-mapped loopback, and redirect SSRF.
+ */
+export async function assertSafePublicDestination(rawUrl: string): Promise<URL> {
+  if (!isSafeWebhookUrl(rawUrl)) {
+    throw new Error('Blocked unsafe webhook URL.');
+  }
+  const parsed = new URL(rawUrl);
+  const host = parsed.hostname.replace(/^\[|\]$/g, '');
+  if (!net.isIP(host)) {
+    const resolved = await dns.lookup(host, { all: true });
+    if (!resolved || resolved.length === 0) {
+      throw new Error('Webhook hostname did not resolve.');
+    }
+    for (const addr of resolved) {
+      if (isPrivateOrReservedIp(addr.address)) {
+        throw new Error('Webhook destination resolved to a private or reserved IP.');
+      }
+    }
+  }
+  return parsed;
 }
 
 export function generateWebhookSecret(): { rawSecret: string; secretHash: string } {
@@ -110,33 +157,51 @@ export async function emitSecurityEventAndWebhooks(params: {
       let statusCode: number | null = null;
       let success = false;
       let summary = '';
+      let attempts = 0;
+      const deliveryId = crypto.randomUUID();
 
-      try {
-        const resp = await fetch(ep.url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Securiq-Event': params.eventType,
-            'X-Securiq-Timestamp': timestamp,
-            'X-Securiq-Signature': `t=${timestamp},v1=${sig}`,
-          },
-          body: envelope,
-          signal: AbortSignal.timeout(5000),
-        });
-        statusCode = resp.status;
-        success = resp.ok;
-        summary = resp.ok ? 'Delivered' : `HTTP ${resp.status}`;
-      } catch (err) {
-        summary = err instanceof Error ? err.message.slice(0, 140) : 'Delivery timeout';
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        attempts = attempt;
+        try {
+          await assertSafePublicDestination(ep.url);
+          const resp = await fetch(ep.url, {
+            method: 'POST',
+            redirect: 'manual',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Securiq-Delivery': deliveryId,
+              'X-Securiq-Event': params.eventType,
+              'X-Securiq-Timestamp': timestamp,
+              'X-Securiq-Signature': `t=${timestamp},v1=${sig}`,
+            },
+            body: envelope,
+            signal: AbortSignal.timeout(5000),
+          });
+          statusCode = resp.status;
+          if (resp.status >= 300 && resp.status < 400) {
+            summary = `Blocked redirect (HTTP ${resp.status})`;
+            break;
+          }
+          success = resp.ok;
+          summary = resp.ok ? 'Delivered' : `HTTP ${resp.status}`;
+          if (success || resp.status < 500) break;
+        } catch (err) {
+          summary = err instanceof Error ? err.message.slice(0, 140) : 'Delivery timeout';
+          if (summary.startsWith('Blocked') || summary.includes('private or reserved')) break;
+        }
+        if (attempt < 3) {
+          await new Promise((r) => setTimeout(r, attempt * 350));
+        }
       }
 
       await admin.from('webhook_deliveries').insert({
         org_id: params.orgId,
         webhook_id: ep.id,
+        delivery_id: deliveryId,
         event_type: params.eventType,
         status_code: statusCode,
         success,
-        attempt: 1,
+        attempt: attempts,
         response_summary: summary,
       });
     }

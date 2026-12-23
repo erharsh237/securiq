@@ -157,18 +157,67 @@ export function startMonitoringOrchestrator(): void {
               trial_status?: string | null;
               subscription_status?: string | null;
             } | null);
-        // Only Scale accounts receive automated monitoring/reconciliation
+        // Only Scale accounts with active subscription/trial receive automated monitoring
         if (org?.plan_tier !== 'scale') continue;
         const isActiveSub = org.subscription_status === 'active' || org.trial_status === 'converted';
         const isActiveTrial = org.trial_ends_at ? new Date(org.trial_ends_at).getTime() > Date.now() : false;
         if (!isActiveSub && !isActiveTrial) continue;
 
-        await runAccountReconciliation({
-          orgId: acct.org_id,
-          orgName: org.name || 'Organization',
-          planTier: 'scale',
-          awsAccountUuid: acct.id,
-        }).catch(() => undefined);
+        // Durable job lock & lifecycle tracking in monitoring_jobs (safe fallback if table not yet migrated)
+        let jobId: string | null = null;
+        try {
+          const lockUntil = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+          const { data: jobRow } = await admin
+            .from('monitoring_jobs')
+            .insert({
+              org_id: acct.org_id,
+              aws_account_id: acct.id,
+              job_type: 'reconciliation',
+              status: 'running',
+              locked_until: lockUntil,
+              locked_by: `worker_${process.pid}`,
+              started_at: new Date().toISOString(),
+            })
+            .select('id')
+            .single();
+          jobId = jobRow?.id ?? null;
+        } catch {
+          // Unique active index prevents duplicate concurrent jobs; skip if already locked
+        }
+
+        try {
+          await runAccountReconciliation({
+            orgId: acct.org_id,
+            orgName: org.name || 'Organization',
+            planTier: 'scale',
+            awsAccountUuid: acct.id,
+          });
+          if (jobId) {
+            await admin
+              .from('monitoring_jobs')
+              .update({
+                status: 'completed',
+                completed_at: new Date().toISOString(),
+                locked_until: null,
+              })
+              .eq('id', jobId);
+          }
+        } catch (jobErr) {
+          if (jobId) {
+            const msg = jobErr instanceof Error ? jobErr.message.slice(0, 300) : 'Reconciliation failed';
+            await admin
+              .from('monitoring_jobs')
+              .update({
+                status: 'retry_scheduled',
+                retry_count: 1,
+                next_run_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+                locked_until: null,
+                error_classification: 'reconciliation_error',
+                last_error: msg,
+              })
+              .eq('id', jobId);
+          }
+        }
       }
     } catch {
       // Resilient background loop

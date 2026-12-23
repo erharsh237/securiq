@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import 'dotenv/config';
 import cors from 'cors';
 import express, { type Request, type Response } from 'express';
@@ -40,6 +41,28 @@ export function createApp() {
 
   app.disable('x-powered-by');
   app.use(securityHeaders);
+  app.use((req: Request, res: Response, next) => {
+    const reqId = (req.headers['x-request-id'] as string) || crypto.randomUUID();
+    res.setHeader('X-Request-Id', reqId);
+    const start = Date.now();
+    res.on('finish', () => {
+      if (req.path === '/health' && res.statusCode < 400) return;
+      const entry = {
+        ts: new Date().toISOString(),
+        reqId,
+        method: req.method,
+        path: req.path,
+        status: res.statusCode,
+        durationMs: Date.now() - start,
+      };
+      if (res.statusCode >= 500) {
+        console.error(JSON.stringify(entry));
+      } else if (res.statusCode === 401 || res.statusCode === 403 || res.statusCode === 429) {
+        console.warn(JSON.stringify(entry));
+      }
+    });
+    next();
+  });
 
   const apiLimiter = createRateLimiter({
     windowMs: 60 * 1000,
