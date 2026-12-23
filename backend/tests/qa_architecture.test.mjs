@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluateTrialPlanSwitch } from '../dist/routes/organizations.js';
+import { publishMonitoringEvent, subscribeMonitoringEvents } from '../dist/monitoring/realtimeBus.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -136,4 +137,26 @@ test('evaluateTrialPlanSwitch preserves remaining trial days on upgrade and down
     assert.equal(expired.status, 403);
     assert.equal(expired.code, 'TRIAL_EXPIRED');
   }
+});
+
+test('Scale realtimeBus delivers monitoring events strictly to matching org subscribers', () => {
+  const receivedA = [];
+  const receivedB = [];
+
+  const unsubA = subscribeMonitoringEvents('org-scale-a', (ev) => receivedA.push(ev));
+  const unsubB = subscribeMonitoringEvents('org-scale-b', (ev) => receivedB.push(ev));
+
+  publishMonitoringEvent('org-scale-a', {
+    type: 'monitoring_event',
+    orgId: 'org-scale-a',
+    eventName: 'PutBucketPolicy',
+    timestamp: '2026-12-23T18:00:00.000Z',
+  });
+
+  unsubA();
+  unsubB();
+
+  assert.equal(receivedA.length, 1);
+  assert.equal(receivedA[0].eventName, 'PutBucketPolicy');
+  assert.equal(receivedB.length, 0);
 });

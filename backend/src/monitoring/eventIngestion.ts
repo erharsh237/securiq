@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 import { recordAuditLog } from '../audit/auditLogger';
 import { getSupabaseAdmin } from '../config/supabase';
+import { computeEffectiveTrialState } from '../middleware/auth';
 import { awsAdapter } from '../providers/aws/awsAdapter';
 import { executeAccountScan } from '../services/scanService';
+import { publishMonitoringEvent } from './realtimeBus';
 
 export function verifyEventIngestionSecret(providedSecret: string | undefined): boolean {
   const configured = process.env.SECURIQ_EVENT_INGESTION_SECRET || '';
@@ -27,7 +29,7 @@ export async function ingestCloudEvent(payload: unknown): Promise<{
   const admin = getSupabaseAdmin();
   const { data: account } = await admin
     .from('aws_accounts')
-    .select('id, org_id, alias, organizations(name, plan_tier)')
+    .select('id, org_id, alias, monitoring_mode, organizations(name, plan_tier, trial_started_at, trial_ends_at, trial_status, subscription_status)')
     .eq('aws_account_id', normalized.accountExternalRef)
     .neq('status', 'disconnected')
     .single();
@@ -67,22 +69,49 @@ export async function ingestCloudEvent(payload: unknown): Promise<{
     : (account.organizations as {
         name?: string;
         plan_tier?: 'seed' | 'scale';
+        trial_started_at?: string | null;
         trial_ends_at?: string | null;
         trial_status?: string | null;
         subscription_status?: string | null;
       } | null);
 
-  if (orgMeta?.plan_tier !== 'scale') {
+  const effectiveTrial = computeEffectiveTrialState({
+    trial_started_at: orgMeta?.trial_started_at ?? null,
+    trial_ends_at: orgMeta?.trial_ends_at ?? null,
+    trial_status: orgMeta?.trial_status ?? null,
+    subscription_status: orgMeta?.subscription_status ?? null,
+  });
+
+  if (orgMeta?.plan_tier !== 'scale' || !effectiveTrial.hasActiveAccess) {
+    const reason =
+      orgMeta?.plan_tier !== 'scale'
+        ? 'Event-driven automated monitoring requires the Scale plan (₹32,999/mo).'
+        : 'Scale subscription or trial has expired. Subscribe to resume real-time monitoring.';
     await admin
       .from('monitoring_events')
       .update({
         processing_status: 'failed',
-        error_message: 'Event-driven automated monitoring requires an active Scale plan.',
+        error_message: reason,
       })
       .eq('id', inserted.id);
     return {
       accepted: false,
-      reason: 'Event-driven automated monitoring requires the Scale plan ($399/mo).',
+      reason,
+      eventId: inserted.id,
+    };
+  }
+
+  if ((account as { monitoring_mode?: string }).monitoring_mode === 'paused') {
+    await admin
+      .from('monitoring_events')
+      .update({
+        processing_status: 'failed',
+        error_message: 'Automated monitoring is paused for this AWS account.',
+      })
+      .eq('id', inserted.id);
+    return {
+      accepted: false,
+      reason: 'Automated monitoring is paused for this AWS account.',
       eventId: inserted.id,
     };
   }
@@ -125,6 +154,34 @@ export async function ingestCloudEvent(payload: unknown): Promise<{
         eventName: normalized.eventName,
         region: normalized.region,
       },
+    });
+
+    // Real-time in-app notification persistence (best-effort)
+    try {
+      await admin.from('notifications').insert({
+        org_id: account.org_id,
+        title: `AWS Event: ${normalized.eventName}`,
+        body: normalized.plainEnglishSummary || `${normalized.eventSource} ${normalized.eventName} in ${normalized.region}`,
+        severity: 'info',
+        channel: 'in_app',
+        read: false,
+      });
+    } catch {
+      // Ignore if notifications table schema differs in older environments
+    }
+
+    // Push immediately to connected Scale SSE dashboard clients
+    publishMonitoringEvent(account.org_id, {
+      type: 'monitoring_event',
+      orgId: account.org_id,
+      awsAccountId: account.id,
+      eventId: inserted.id,
+      eventSource: normalized.eventSource,
+      eventName: normalized.eventName,
+      region: normalized.region,
+      actorIdentity: normalized.actorIdentity || null,
+      summary: normalized.plainEnglishSummary || null,
+      timestamp: now,
     });
 
     return { accepted: true, eventId: inserted.id };

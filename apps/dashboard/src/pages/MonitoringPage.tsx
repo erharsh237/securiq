@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, AlertCircle, RefreshCw } from 'lucide-react';
+import { Activity, AlertCircle, Download, Pause, Play, Radio, RefreshCw } from 'lucide-react';
 import { apiRequest, ApiError } from '../api/client';
 import WorkspaceNav from '../components/WorkspaceNav';
 import { useAuth } from '../context/AuthContext';
@@ -29,12 +29,16 @@ interface MonitoringEventRow {
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  active: 'Active (Event-Driven + Reconciliation)',
+  active: 'Active (Real-Time EventBridge + Reconciliation)',
   reconciliation_only: 'Reconciliation Only (EventBridge Not Configured)',
   degraded: 'Degraded',
   paused: 'Paused',
   connection_error: 'Connection Error',
 };
+
+const API_BASE =
+  (import.meta.env.VITE_API_URL as string | undefined) ||
+  (import.meta.env.PROD ? 'https://securiq-backend.onrender.com' : 'http://localhost:6002');
 
 export default function MonitoringPage() {
   const { accessToken, activeOrg } = useAuth();
@@ -42,6 +46,10 @@ export default function MonitoringPage() {
   const [events, setEvents] = useState<MonitoringEventRow[]>([]);
   const [error, setError] = useState('');
   const [reconcilingId, setReconcilingId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [streamConnected, setStreamConnected] = useState(false);
+
+  const isScale = activeOrg?.plan_tier === 'scale';
 
   const loadHealth = async () => {
     if (!accessToken || !activeOrg) return;
@@ -59,8 +67,59 @@ export default function MonitoringPage() {
   };
 
   useEffect(() => {
-    loadHealth();
+    void loadHealth();
   }, [accessToken, activeOrg?.id]);
+
+  // Connect to Scale-only real-time SSE monitoring stream
+  useEffect(() => {
+    if (!accessToken || !activeOrg || !isScale) {
+      setStreamConnected(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+
+    async function connectStream() {
+      try {
+        const res = await fetch(`${API_BASE}/api/monitoring/stream`, {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'x-org-id': activeOrg!.id,
+          },
+          signal: controller.signal,
+        });
+        if (!res.ok || !res.body) {
+          if (active) setStreamConnected(false);
+          return;
+        }
+        if (active) setStreamConnected(true);
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (active) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() || '';
+          for (const frame of frames) {
+            if (frame.includes('event: monitoring_event') || frame.includes('event: reconciliation_completed')) {
+              void loadHealth();
+            }
+          }
+        }
+      } catch {
+        if (active) setStreamConnected(false);
+      }
+    }
+
+    void connectStream();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [accessToken, activeOrg?.id, isScale]);
 
   const handleReconcile = async (id: string) => {
     if (!accessToken || !activeOrg) return;
@@ -80,15 +139,87 @@ export default function MonitoringPage() {
     }
   };
 
+  const handleToggleMode = async (acct: AccountHealth) => {
+    if (!accessToken || !activeOrg) return;
+    const nextMode = acct.monitoring_status === 'paused' ? 'active' : 'paused';
+    setTogglingId(acct.id);
+    try {
+      await apiRequest('/api/monitoring/mode', {
+        method: 'POST',
+        token: accessToken,
+        orgId: activeOrg.id,
+        body: { awsAccountId: acct.id, mode: nextMode },
+      });
+      await loadHealth();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to update monitoring mode.');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const handleDownloadEventBridgeTemplate = async () => {
+    if (!accessToken || !activeOrg) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/monitoring/eventbridge-template`, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'x-org-id': activeOrg.id,
+        },
+      });
+      if (!res.ok) {
+        setError('Unable to download EventBridge CloudFormation template.');
+        return;
+      }
+      const yaml = await res.text();
+      const blob = new Blob([yaml], { type: 'text/yaml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'securiq-scale-eventbridge.yaml';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError('Failed to download EventBridge template.');
+    }
+  };
+
   return (
     <div className="sq-page-shell">
       <WorkspaceNav />
       <main className="sq-main">
-        <div className="sq-page-head">
-          <h1>Continuous Monitoring &amp; Freshness</h1>
-          <p className="sq-muted">
-            Honest observation status per AWS account—tracking EventBridge event ingestion and periodic reconciliation.
-          </p>
+        <div className="sq-page-head-row" style={{ marginBottom: '1rem' }}>
+          <div className="sq-page-head" style={{ marginBottom: 0 }}>
+            <h1>Continuous Monitoring &amp; Real-Time Stream</h1>
+            <p className="sq-muted">
+              Scale-exclusive real-time EventBridge CloudTrail ingestion, live SSE updates, and automated reconciliation.
+            </p>
+          </div>
+          {isScale && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span
+                className="sq-plan-badge"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  borderColor: streamConnected ? 'rgba(16, 185, 129, 0.4)' : undefined,
+                  color: streamConnected ? '#34d399' : undefined,
+                }}
+              >
+                <Radio size={12} />
+                {streamConnected ? 'LIVE STREAM CONNECTED' : 'STREAM CONNECTING'}
+              </span>
+              <button
+                type="button"
+                className="sq-btn-ghost"
+                onClick={() => void handleDownloadEventBridgeTemplate()}
+              >
+                <Download size={14} />
+                <span>EventBridge Template</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {error && (
@@ -106,15 +237,28 @@ export default function MonitoringPage() {
                   <h2>{acct.alias}</h2>
                   <p className="sq-mono sq-muted">{acct.aws_account_id || 'Pending ID'}</p>
                 </div>
-                <button
-                  type="button"
-                  className="sq-btn-ghost"
-                  onClick={() => handleReconcile(acct.id)}
-                  disabled={reconcilingId === acct.id}
-                >
-                  <RefreshCw size={14} />
-                  <span>{reconcilingId === acct.id ? 'Running...' : 'Reconcile'}</span>
-                </button>
+                {isScale && (
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="sq-btn-ghost"
+                      onClick={() => void handleToggleMode(acct)}
+                      disabled={togglingId === acct.id}
+                    >
+                      {acct.monitoring_status === 'paused' ? <Play size={14} /> : <Pause size={14} />}
+                      <span>{acct.monitoring_status === 'paused' ? 'Resume' : 'Pause'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="sq-btn-ghost"
+                      onClick={() => handleReconcile(acct.id)}
+                      disabled={reconcilingId === acct.id}
+                    >
+                      <RefreshCw size={14} />
+                      <span>{reconcilingId === acct.id ? 'Running...' : 'Reconcile'}</span>
+                    </button>
+                  </div>
+                )}
               </div>
               <p style={{ marginTop: '0.5rem' }}>
                 <strong>Status:</strong>{' '}
@@ -139,7 +283,7 @@ export default function MonitoringPage() {
           <h2><Activity size={18} /> Recent Ingested Cloud Events</h2>
           {events.length === 0 ? (
             <p className="sq-muted">
-              No EventBridge events ingested yet. Configure an AWS EventBridge rule forwarding CloudTrail Management Events to <code className="sq-mono">/api/monitoring/events/ingest</code> to enable event-driven evaluation.
+              No EventBridge events ingested yet. Download the Scale EventBridge CloudFormation template above and deploy it in your AWS account to stream CloudTrail Management Events to <code className="sq-mono">/api/monitoring/events/ingest</code> in real time.
             </p>
           ) : (
             <div className="sq-table-wrap">
