@@ -15,6 +15,12 @@ const triggerScanSchema = z.object({
  * Triggers an on-demand read-only AWS scan for an account owned by req.auth.orgId.
  */
 router.post('/', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  if (!req.auth!.hasActiveAccess && req.auth!.trialStatus === 'expired') {
+    return res.status(403).json({
+      code: 'TRIAL_EXPIRED',
+      error: 'Your 7-day trial has expired. Subscribe to continue running AWS security scans.',
+    });
+  }
   const parsed = triggerScanSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid awsAccountId.', details: parsed.error.flatten() });

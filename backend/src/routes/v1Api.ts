@@ -1,6 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { getSupabaseAdmin, isSupabaseConfigured } from '../config/supabase';
 import { computeEffectiveTrialState } from '../middleware/auth';
+import { createRateLimiter } from '../middleware/security';
 import { verifyApiKey } from '../services/apiKeys';
 import { calculateSecuriqScore } from '../services/scoring';
 import type { RuleId } from '../models/Finding';
@@ -14,6 +15,44 @@ interface ApiKeyRequest extends Request {
 }
 
 const router = Router();
+
+const v1RateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 60,
+  keyPrefix: 'v1api',
+});
+
+/**
+ * GET /api/v1
+ * Public sanitized API discovery summary for Scale developers (no secrets).
+ */
+router.get('/', (_req: Request, res: Response) => {
+  return res.json({
+    name: 'Securiq REST API',
+    version: 'v1',
+    planRequired: 'scale',
+    authentication: 'Header X-API-Key: sq_live_... or Authorization: Bearer sq_live_...',
+    rateLimit: '60 requests / minute',
+    endpoints: [
+      'GET /api/v1/accounts',
+      'GET /api/v1/findings',
+      'GET /api/v1/scans',
+      'GET /api/v1/events',
+      'GET /api/v1/score',
+    ],
+    webhookEvents: [
+      'finding.created',
+      'finding.updated',
+      'finding.resolved',
+      'scan.completed',
+      'scan.failed',
+      'monitoring.interrupted',
+    ],
+    webhookSignatureHeader: 'X-Securiq-Signature (HMAC-SHA256 t=<unix>,v1=<hex>)',
+  });
+});
+
+router.use(v1RateLimiter);
 
 /**
  * Authenticates REST API v1 requests using `X-API-Key: sq_live_...` or `Authorization: Bearer sq_live_...`.

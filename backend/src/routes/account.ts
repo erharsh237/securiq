@@ -96,6 +96,15 @@ router.delete('/', requireAuth, async (req: AuthenticatedRequest, res: Response)
     }
   }
 
+  // Revoke any API keys created by this user and remove personal trial activation record (DPDP erasure)
+  await admin
+    .from('api_keys')
+    .update({ revoked_at: new Date().toISOString() })
+    .eq('created_by', userId)
+    .is('revoked_at', null);
+
+  await admin.from('trial_activations').delete().eq('user_id', userId);
+
   const { error: deleteUserErr } = await admin.auth.admin.deleteUser(userId);
   if (deleteUserErr) {
     return res.status(500).json({ error: 'Failed to remove authentication user record.' });

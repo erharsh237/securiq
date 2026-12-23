@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
+import { recordAuditLog } from '../audit/auditLogger';
 import { getPlanEntitlements } from '../billing/entitlements';
 import { getSupabaseAdmin } from '../config/supabase';
 import { requireAuth, requireOrgAdmin, type AuthenticatedRequest } from '../middleware/auth';
@@ -25,6 +26,13 @@ function ensureScaleWebhooks(req: AuthenticatedRequest, res: Response): boolean 
     res.status(403).json({
       code: 'PLAN_LIMIT_REACHED',
       error: 'Webhook integrations are available exclusively on the Scale plan ($399/mo).',
+    });
+    return false;
+  }
+  if (!req.auth!.hasActiveAccess && req.auth!.trialStatus === 'expired') {
+    res.status(403).json({
+      code: 'TRIAL_EXPIRED',
+      error: 'Your Scale trial has expired. Subscribe to manage webhooks.',
     });
     return false;
   }
@@ -85,6 +93,15 @@ router.post('/', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest,
   if (error || !data) {
     return res.status(500).json({ error: 'Failed to create webhook endpoint.' });
   }
+
+  await recordAuditLog({
+    orgId: req.auth!.orgId,
+    actorUserId: req.auth!.userId,
+    action: 'webhook.created',
+    resourceType: 'webhook_endpoint',
+    resourceId: data.id,
+    metadata: { url: data.url, events: data.events },
+  });
 
   return res.status(201).json({
     endpoint: data,

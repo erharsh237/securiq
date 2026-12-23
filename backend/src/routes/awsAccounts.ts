@@ -103,6 +103,12 @@ router.get('/accounts', requireAuth, async (req: AuthenticatedRequest, res: Resp
  * Validates subscription account limit + STS AssumeRole with ExternalId, then saves the connection.
  */
 router.post('/connect', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  if (!req.auth!.hasActiveAccess && req.auth!.trialStatus === 'expired') {
+    return res.status(403).json({
+      code: 'TRIAL_EXPIRED',
+      error: 'Your 7-day trial has expired. Subscribe to connect AWS accounts.',
+    });
+  }
   const parsed = connectSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid AWS connection payload.', details: parsed.error.flatten() });

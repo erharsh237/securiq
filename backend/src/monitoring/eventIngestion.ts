@@ -64,13 +64,34 @@ export async function ingestCloudEvent(payload: unknown): Promise<{
 
   const orgMeta = Array.isArray(account.organizations)
     ? account.organizations[0]
-    : (account.organizations as { name?: string; plan_tier?: 'free' | 'seed' | 'scale' } | null);
+    : (account.organizations as {
+        name?: string;
+        plan_tier?: 'seed' | 'scale';
+        trial_ends_at?: string | null;
+        trial_status?: string | null;
+        subscription_status?: string | null;
+      } | null);
+
+  if (orgMeta?.plan_tier !== 'scale') {
+    await admin
+      .from('monitoring_events')
+      .update({
+        processing_status: 'failed',
+        error_message: 'Event-driven automated monitoring requires an active Scale plan.',
+      })
+      .eq('id', inserted.id);
+    return {
+      accepted: false,
+      reason: 'Event-driven automated monitoring requires the Scale plan ($399/mo).',
+      eventId: inserted.id,
+    };
+  }
 
   try {
     await executeAccountScan({
       orgId: account.org_id,
       orgName: orgMeta?.name || 'Organization',
-      planTier: orgMeta?.plan_tier || 'free',
+      planTier: 'scale',
       awsAccountId: account.id,
       triggerType: 'scheduled',
       targetResourceArn: normalized.affectedResourceArn,

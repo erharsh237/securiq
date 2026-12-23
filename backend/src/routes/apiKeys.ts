@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
+import { recordAuditLog } from '../audit/auditLogger';
 import { getPlanEntitlements } from '../billing/entitlements';
 import { getSupabaseAdmin } from '../config/supabase';
 import { requireAuth, requireOrgAdmin, type AuthenticatedRequest } from '../middleware/auth';
@@ -17,6 +18,13 @@ function ensureScaleApiAccess(req: AuthenticatedRequest, res: Response): boolean
     res.status(403).json({
       code: 'PLAN_LIMIT_REACHED',
       error: 'API key management is available exclusively on the Scale plan ($399/mo).',
+    });
+    return false;
+  }
+  if (!req.auth!.hasActiveAccess && req.auth!.trialStatus === 'expired') {
+    res.status(403).json({
+      code: 'TRIAL_EXPIRED',
+      error: 'Your Scale trial has expired. Subscribe to manage API keys.',
     });
     return false;
   }
@@ -59,6 +67,14 @@ router.post('/', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest,
       name: parsed.data.name,
       createdBy: req.auth!.userId,
     });
+    await recordAuditLog({
+      orgId: req.auth!.orgId,
+      actorUserId: req.auth!.userId,
+      action: 'api_key.created',
+      resourceType: 'api_key',
+      resourceId: created.id,
+      metadata: { name: created.name, prefix: created.keyPrefix },
+    });
     return res.status(201).json({
       apiKey: created,
       warning: 'Copy this API key now. For security, it will not be shown again.',
@@ -84,6 +100,13 @@ router.delete('/:id', requireAuth, requireOrgAdmin, async (req: AuthenticatedReq
   if (error) {
     return res.status(500).json({ error: 'Failed to revoke API key.' });
   }
+  await recordAuditLog({
+    orgId: req.auth!.orgId,
+    actorUserId: req.auth!.userId,
+    action: 'api_key.revoked',
+    resourceType: 'api_key',
+    resourceId: String(req.params.id),
+  });
   return res.json({ revoked: true, id: req.params.id });
 });
 

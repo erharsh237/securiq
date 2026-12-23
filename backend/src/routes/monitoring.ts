@@ -69,6 +69,18 @@ router.get('/health', requireAuth, async (req: AuthenticatedRequest, res: Respon
  * Triggers immediate inventory discovery + deterministic evaluation for an account.
  */
 router.post('/reconcile', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  if (req.auth!.planTier !== 'scale') {
+    return res.status(403).json({
+      code: 'PLAN_LIMIT_REACHED',
+      error: 'Automated monitoring and reconciliation require the Scale plan ($399/mo).',
+    });
+  }
+  if (!req.auth!.hasActiveAccess && req.auth!.trialStatus === 'expired') {
+    return res.status(403).json({
+      code: 'TRIAL_EXPIRED',
+      error: 'Your Scale trial has expired. Subscribe to resume automated monitoring.',
+    });
+  }
   const awsAccountId = typeof req.body?.awsAccountId === 'string' ? req.body.awsAccountId : '';
   if (!awsAccountId) {
     return res.status(400).json({ error: 'awsAccountId is required.' });

@@ -8,6 +8,7 @@ import apiKeysRouter from './routes/apiKeys';
 import assetsRouter from './routes/assets';
 import awsAccountsRouter from './routes/awsAccounts';
 import billingRouter from './routes/billing';
+import { earlyAccessRouter } from './routes/earlyAccess';
 import findingsRouter from './routes/findings';
 import fixRouter from './routes/fix';
 import investigationsRouter from './routes/investigations';
@@ -31,7 +32,7 @@ export function createApp() {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  for (const localOrigin of ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:6001']) {
+  for (const localOrigin of ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:6001', 'https://testing-98349829348.securiq.co']) {
     if (!allowedOrigins.includes(localOrigin)) {
       allowedOrigins.push(localOrigin);
     }
@@ -86,6 +87,7 @@ export function createApp() {
   app.use('/api/investigations', investigationsRouter);
   app.use('/api/activity', activityRouter);
   app.use('/api/billing', billingRouter);
+  app.use('/api/early-access', earlyAccessRouter);
   app.use('/api/scan', scanRouter);
   app.use('/api/findings', findingsRouter);
   app.use('/api/fix', fixRouter);
