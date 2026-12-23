@@ -1,7 +1,7 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { recordAuditLog } from '../audit/auditLogger';
-import { getPlanEntitlements } from '../billing/entitlements';
+import { authorizeWebhookAccess } from '../billing/entitlements';
 import { getSupabaseAdmin } from '../config/supabase';
 import { requireAuth, requireOrgAdmin, type AuthenticatedRequest } from '../middleware/auth';
 import {
@@ -21,18 +21,11 @@ const createWebhookSchema = z.object({
 });
 
 function ensureScaleWebhooks(req: AuthenticatedRequest, res: Response): boolean {
-  const entitlements = getPlanEntitlements(req.auth!.planTier);
-  if (!entitlements.webhooksEnabled) {
-    res.status(403).json({
-      code: 'PLAN_LIMIT_REACHED',
-      error: 'Webhook integrations are available exclusively on the Scale plan ($399/mo).',
-    });
-    return false;
-  }
-  if (!req.auth!.hasActiveAccess && req.auth!.trialStatus === 'expired') {
-    res.status(403).json({
-      code: 'TRIAL_EXPIRED',
-      error: 'Your Scale trial has expired. Subscribe to manage webhooks.',
+  const decision = authorizeWebhookAccess(req.auth!);
+  if (!decision.allowed) {
+    res.status(decision.status).json({
+      code: decision.code,
+      error: decision.error,
     });
     return false;
   }

@@ -1,4 +1,4 @@
-import { AssumeRoleCommand, STSClient } from '@aws-sdk/client-sts';
+import { AssumeRoleCommand, GetCallerIdentityCommand, STSClient } from '@aws-sdk/client-sts';
 import { DescribeRegionsCommand, EC2Client } from '@aws-sdk/client-ec2';
 
 export interface TemporaryAwsCredentials {
@@ -41,6 +41,11 @@ export async function assumeReadOnlyRole(
     throw new Error('Invalid ExternalId format.');
   }
 
+  const expectedAccountId = extractAwsAccountId(roleArn);
+  if (!expectedAccountId) {
+    throw new Error('Unable to parse AWS Account ID from RoleArn.');
+  }
+
   const sts =
     input.stsClient ||
     new STSClient({ region: input.region || process.env.AWS_REGION || 'us-east-1' });
@@ -57,6 +62,22 @@ export async function assumeReadOnlyRole(
   const creds = response.Credentials;
   if (!creds?.AccessKeyId || !creds?.SecretAccessKey || !creds?.SessionToken) {
     throw new Error('STS AssumeRole returned incomplete credentials.');
+  }
+
+  // Verify the assumed identity belongs to the expected AWS account
+  if (!input.stsClient) {
+    const assumedSts = new STSClient({
+      region: input.region || process.env.AWS_REGION || 'us-east-1',
+      credentials: {
+        accessKeyId: creds.AccessKeyId,
+        secretAccessKey: creds.SecretAccessKey,
+        sessionToken: creds.SessionToken,
+      },
+    });
+    const identity = await assumedSts.send(new GetCallerIdentityCommand({}));
+    if (!identity.Account || identity.Account !== expectedAccountId) {
+      throw new Error('STS GetCallerIdentity account mismatch.');
+    }
   }
 
   return {

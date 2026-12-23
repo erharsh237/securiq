@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { getPlanEntitlements } from '../billing/entitlements';
+import { authorizeFeature, getPlanEntitlements } from '../billing/entitlements';
 import { getSupabaseAdmin, isSupabaseConfigured, verifySupabaseJwt } from '../config/supabase';
 import { requireAuth, requireOrgAdmin, type AuthenticatedRequest } from '../middleware/auth';
 
@@ -248,11 +248,11 @@ router.patch('/settings', requireAuth, requireOrgAdmin, async (req: Authenticate
  * Sends a test notification to the configured Slack webhook (Seed+ only).
  */
 router.post('/slack-test', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
-  const entitlements = getPlanEntitlements(req.auth!.planTier);
-  if (!entitlements.slackAlerts) {
-    return res.status(403).json({
-      code: 'PLAN_LIMIT_REACHED',
-      error: 'Upgrade to Scale ($399/mo) to test Slack notifications.',
+  const decision = authorizeFeature(req.auth!, 'slackAlerts');
+  if (!decision.allowed) {
+    return res.status(decision.status).json({
+      code: decision.code,
+      error: decision.error,
     });
   }
 
@@ -292,9 +292,28 @@ router.post('/start-trial', requireAuth, requireOrgAdmin, async (req: Authentica
   if (!parsed.success) {
     return res.status(400).json({ error: 'Select either seed or scale plan.' });
   }
+  const admin = getSupabaseAdmin();
+  const { data: currentOrg } = await admin
+    .from('organizations')
+    .select('trial_started_at, trial_status, subscription_status')
+    .eq('id', req.auth!.orgId)
+    .single();
+
+  if (
+    currentOrg?.trial_started_at ||
+    ['active', 'expiring_soon', 'expired', 'converted', 'cancelled'].includes(
+      String(currentOrg?.trial_status || '')
+    ) ||
+    currentOrg?.subscription_status === 'active'
+  ) {
+    return res.status(403).json({
+      code: 'TRIAL_ALREADY_USED',
+      error: 'A trial has already been used for this organization. Subscribe to change or reactivate your plan.',
+    });
+  }
+
   const now = new Date();
   const trialEndsAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-  const admin = getSupabaseAdmin();
   const { error } = await admin
     .from('organizations')
     .update({

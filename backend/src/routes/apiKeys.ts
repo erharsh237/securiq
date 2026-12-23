@@ -1,7 +1,7 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { recordAuditLog } from '../audit/auditLogger';
-import { getPlanEntitlements } from '../billing/entitlements';
+import { authorizeApiAccess } from '../billing/entitlements';
 import { getSupabaseAdmin } from '../config/supabase';
 import { requireAuth, requireOrgAdmin, type AuthenticatedRequest } from '../middleware/auth';
 import { createApiKey } from '../services/apiKeys';
@@ -13,18 +13,11 @@ const createKeySchema = z.object({
 });
 
 function ensureScaleApiAccess(req: AuthenticatedRequest, res: Response): boolean {
-  const entitlements = getPlanEntitlements(req.auth!.planTier);
-  if (!entitlements.apiAccess) {
-    res.status(403).json({
-      code: 'PLAN_LIMIT_REACHED',
-      error: 'API key management is available exclusively on the Scale plan ($399/mo).',
-    });
-    return false;
-  }
-  if (!req.auth!.hasActiveAccess && req.auth!.trialStatus === 'expired') {
-    res.status(403).json({
-      code: 'TRIAL_EXPIRED',
-      error: 'Your Scale trial has expired. Subscribe to manage API keys.',
+  const decision = authorizeApiAccess(req.auth!);
+  if (!decision.allowed) {
+    res.status(decision.status).json({
+      code: decision.code,
+      error: decision.error,
     });
     return false;
   }

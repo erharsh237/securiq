@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
+import { authorizeAwsAccountConnection } from '../billing/entitlements';
 import { assumeReadOnlyRole, extractAwsAccountId } from '../config/awsClient';
 import { getSupabaseAdmin } from '../config/supabase';
 import { requireAuth, requireOrgAdmin, type AuthenticatedRequest, type PlanTier } from '../middleware/auth';
@@ -103,11 +104,9 @@ router.get('/accounts', requireAuth, async (req: AuthenticatedRequest, res: Resp
  * Validates subscription account limit + STS AssumeRole with ExternalId, then saves the connection.
  */
 router.post('/connect', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
-  if (!req.auth!.hasActiveAccess && req.auth!.trialStatus === 'expired') {
-    return res.status(403).json({
-      code: 'TRIAL_EXPIRED',
-      error: 'Your 7-day trial has expired. Subscribe to connect AWS accounts.',
-    });
+  const preCheck = authorizeAwsAccountConnection(req.auth!, 0);
+  if (!preCheck.allowed) {
+    return res.status(preCheck.status).json({ code: preCheck.code, error: preCheck.error });
   }
   const parsed = connectSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -133,10 +132,11 @@ router.post('/connect', requireAuth, requireOrgAdmin, async (req: AuthenticatedR
     return res.status(500).json({ error: 'Failed to verify organization AWS account quota.' });
   }
 
-  if ((count ?? 0) >= maxAccounts) {
-    return res.status(403).json({
-      code: 'PLAN_LIMIT_REACHED',
-      error: `Your ${req.auth!.planTier.toUpperCase()} plan allows up to ${maxAccounts} AWS account(s). Upgrade to connect more.`,
+  const quotaCheck = authorizeAwsAccountConnection(req.auth!, count ?? 0);
+  if (!quotaCheck.allowed) {
+    return res.status(quotaCheck.status).json({
+      code: quotaCheck.code,
+      error: quotaCheck.error,
     });
   }
 

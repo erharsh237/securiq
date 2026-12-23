@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
+import { authorizeManualScan } from '../billing/entitlements';
 import { getSupabaseAdmin } from '../config/supabase';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth';
 import { executeAccountScan } from '../services/scanService';
@@ -15,10 +16,11 @@ const triggerScanSchema = z.object({
  * Triggers an on-demand read-only AWS scan for an account owned by req.auth.orgId.
  */
 router.post('/', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  if (!req.auth!.hasActiveAccess && req.auth!.trialStatus === 'expired') {
-    return res.status(403).json({
-      code: 'TRIAL_EXPIRED',
-      error: 'Your 7-day trial has expired. Subscribe to continue running AWS security scans.',
+  const decision = authorizeManualScan(req.auth!);
+  if (!decision.allowed) {
+    return res.status(decision.status).json({
+      code: decision.code,
+      error: decision.error,
     });
   }
   const parsed = triggerScanSchema.safeParse(req.body);
