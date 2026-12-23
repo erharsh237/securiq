@@ -1,7 +1,8 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
+import { recordAuditLog } from '../audit/auditLogger';
 import { getSupabaseAdmin } from '../config/supabase';
-import { requireAuth, type AuthenticatedRequest, type PlanTier } from '../middleware/auth';
+import { requireAuth, requireOrgAdmin, type AuthenticatedRequest, type PlanTier } from '../middleware/auth';
 import {
   getAuthoritativeBillingQuote,
   verifyRazorpayCheckoutSignature,
@@ -37,7 +38,7 @@ router.get('/plans', requireAuth, (req: AuthenticatedRequest, res: Response) => 
   });
 });
 
-router.post('/create-order', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+router.post('/create-order', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const parsed = createOrderSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid billing order request.' });
@@ -97,7 +98,7 @@ router.post('/create-order', requireAuth, async (req: AuthenticatedRequest, res:
   }
 });
 
-router.post('/verify', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+router.post('/verify', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const parsed = verifySchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid payment verification payload.' });
@@ -170,6 +171,19 @@ router.post('/verify', requireAuth, async (req: AuthenticatedRequest, res: Respo
     return res.status(500).json({ error: 'Payment verified, but failed to update plan tier.' });
   }
 
+  await recordAuditLog({
+    orgId: req.auth!.orgId,
+    actorUserId: req.auth!.userId,
+    action: 'billing.plan_activated',
+    resourceType: 'organization',
+    resourceId: req.auth!.orgId,
+    metadata: {
+      planTier: parsed.data.planId,
+      orderId: parsed.data.razorpay_order_id,
+      paymentId: parsed.data.razorpay_payment_id,
+    },
+  });
+
   return res.json({
     verified: true,
     planTier: parsed.data.planId,
@@ -212,8 +226,28 @@ router.post('/webhook', async (req: Request, res: Response) => {
   const orgId = typeof notes.orgId === 'string' ? notes.orgId : null;
   const planId = notes.planId === 'seed' || notes.planId === 'scale' ? notes.planId : null;
 
+  const admin = getSupabaseAdmin();
+
+  // Durable DB-backed deduplication (survives restarts/multi-instance)
+  if (eventId) {
+    try {
+      const { error: dedupErr } = await admin.from('payment_webhook_events').insert({
+        provider: 'razorpay',
+        event_id: eventId,
+        event_type: eventName || 'unknown',
+        org_id: orgId,
+        status: 'processed',
+        payload_summary: { planId, event: eventName },
+      });
+      if (dedupErr && dedupErr.code === '23505') {
+        return res.json({ received: true, duplicate: true });
+      }
+    } catch {
+      // Fallback to in-memory processedWebhookEvents already checked above
+    }
+  }
+
   if (orgId && (eventName === 'payment.captured' || eventName === 'subscription.charged') && planId) {
-    const admin = getSupabaseAdmin();
     await admin
       .from('organizations')
       .update({
@@ -223,8 +257,31 @@ router.post('/webhook', async (req: Request, res: Response) => {
         updated_at: new Date().toISOString(),
       })
       .eq('id', orgId);
-  } else if (orgId && eventName === 'subscription.cancelled') {
-    const admin = getSupabaseAdmin();
+
+    await recordAuditLog({
+      orgId,
+      action: `billing.${eventName}`,
+      resourceType: 'organization',
+      resourceId: orgId,
+      metadata: { planId, eventId },
+    });
+  } else if (orgId && (eventName === 'payment.failed' || eventName === 'subscription.halted')) {
+    await admin
+      .from('organizations')
+      .update({
+        subscription_status: 'past_due',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', orgId);
+
+    await recordAuditLog({
+      orgId,
+      action: `billing.${eventName}`,
+      resourceType: 'organization',
+      resourceId: orgId,
+      metadata: { eventId },
+    });
+  } else if (orgId && (eventName === 'subscription.cancelled' || eventName === 'refund.created')) {
     await admin
       .from('organizations')
       .update({
@@ -234,6 +291,14 @@ router.post('/webhook', async (req: Request, res: Response) => {
         updated_at: new Date().toISOString(),
       })
       .eq('id', orgId);
+
+    await recordAuditLog({
+      orgId,
+      action: `billing.${eventName}`,
+      resourceType: 'organization',
+      resourceId: orgId,
+      metadata: { eventId },
+    });
   }
 
   return res.json({ received: true, event: eventName });

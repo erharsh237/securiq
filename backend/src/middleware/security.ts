@@ -8,17 +8,57 @@ interface Bucket {
 const buckets = new Map<string, Bucket>();
 
 /**
- * Lightweight in-memory sliding-window rate limiter for Express API routes.
+ * Layered sliding-window rate limiter for Express API routes.
+ * Supports custom key extractors (IP, userId, orgId, API key) and optional shared Upstash Redis.
  */
 export function createRateLimiter(options: {
   windowMs: number;
   maxRequests: number;
   keyPrefix: string;
+  keyGenerator?: (req: Request) => string;
 }) {
-  return (req: Request, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    const key = `${options.keyPrefix}:${ip}`;
+    const customPart = options.keyGenerator ? options.keyGenerator(req) : '';
+    const key = customPart ? `${options.keyPrefix}:${customPart}:${ip}` : `${options.keyPrefix}:${ip}`;
     const now = Date.now();
+
+    const redisUrl = (process.env.UPSTASH_REDIS_REST_URL || '').trim();
+    const redisToken = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+    if (redisUrl && redisToken) {
+      try {
+        const winBucket = Math.floor(now / options.windowMs);
+        const rKey = `sq_rl:${key}:${winBucket}`;
+        const ttlSec = Math.max(1, Math.ceil(options.windowMs / 1000));
+        const resp = await fetch(`${redisUrl.replace(/\/$/, '')}/pipeline`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${redisToken}`,
+            'Content-Type': 'application/json',
+          },
+          signal: AbortSignal.timeout(1500),
+          body: JSON.stringify([
+            ['INCR', rKey],
+            ['EXPIRE', rKey, String(ttlSec), 'NX'],
+          ]),
+        });
+        if (resp.ok) {
+          const data = (await resp.json()) as Array<{ result?: number }>;
+          const count = Number(data?.[0]?.result ?? 1);
+          if (count > options.maxRequests) {
+            res.setHeader('Retry-After', String(ttlSec));
+            return res.status(429).json({
+              code: 'RATE_LIMIT_EXCEEDED',
+              error: 'Too many requests. Please slow down and try again shortly.',
+            });
+          }
+          return next();
+        }
+      } catch {
+        // Fall through to in-memory limiter if Upstash is temporarily unreachable
+      }
+    }
+
     const existing = buckets.get(key);
 
     if (!existing || existing.resetAt <= now) {
@@ -52,6 +92,9 @@ export function securityHeaders(_req: Request, res: Response, next: NextFunction
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
   res.setHeader('Cache-Control', 'no-store');
   res.removeHeader('X-Powered-By');
   next();

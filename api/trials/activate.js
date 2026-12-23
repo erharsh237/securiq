@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { setCorsHeaders } from '../_cors.js';
+import { checkRateLimit } from '../_rateLimit.js';
 
 function getSupabaseEnv() {
   const rawUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
@@ -187,9 +189,12 @@ async function sendWelcomeTrialEmail({ to, planName, username, tempPassword, tri
 }
 
 export default async function handler(req, res) {
+  setCorsHeaders(req, res);
+
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
+  if (checkRateLimit(req, res, { max: 10, windowMs: 60000 })) return;
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed.' });
   }

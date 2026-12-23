@@ -11,6 +11,7 @@ interface ApiKeyRequest extends Request {
     keyId: string;
     orgId: string;
     orgName: string;
+    scopes: string[];
   };
 }
 
@@ -20,7 +21,25 @@ const v1RateLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   maxRequests: 60,
   keyPrefix: 'v1api',
+  keyGenerator: (req) => {
+    const keyHeader = typeof req.headers['x-api-key'] === 'string' ? req.headers['x-api-key'].slice(0, 14) : '';
+    const apiReq = req as ApiKeyRequest;
+    return apiReq.apiAuth?.keyId || keyHeader || 'anon';
+  },
 });
+
+function requireScope(scope: string) {
+  return (req: ApiKeyRequest, res: Response, next: NextFunction) => {
+    const scopes = req.apiAuth?.scopes || [];
+    if (!scopes.includes(scope) && !scopes.includes('*')) {
+      return res.status(403).json({
+        code: 'INSUFFICIENT_SCOPE',
+        error: `API key is missing required scope: ${scope}`,
+      });
+    }
+    return next();
+  };
+}
 
 /**
  * GET /api/v1
@@ -100,13 +119,14 @@ async function requireScaleApiKey(req: ApiKeyRequest, res: Response, next: NextF
     keyId: verified.keyId,
     orgId: verified.orgId,
     orgName: verified.orgName,
+    scopes: verified.scopes,
   };
   return next();
 }
 
 router.use(requireScaleApiKey);
 
-router.get('/accounts', async (req: ApiKeyRequest, res: Response) => {
+router.get('/accounts', requireScope('accounts:read'), async (req: ApiKeyRequest, res: Response) => {
   const admin = getSupabaseAdmin();
   const { data, error } = await admin
     .from('aws_accounts')
@@ -118,7 +138,7 @@ router.get('/accounts', async (req: ApiKeyRequest, res: Response) => {
   return res.json({ data: data || [] });
 });
 
-router.get('/findings', async (req: ApiKeyRequest, res: Response) => {
+router.get('/findings', requireScope('findings:read'), async (req: ApiKeyRequest, res: Response) => {
   const admin = getSupabaseAdmin();
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
   const { data: accounts } = await admin
@@ -145,7 +165,7 @@ router.get('/findings', async (req: ApiKeyRequest, res: Response) => {
   return res.json({ data: data || [] });
 });
 
-router.get('/scans', async (req: ApiKeyRequest, res: Response) => {
+router.get('/scans', requireScope('scans:read'), async (req: ApiKeyRequest, res: Response) => {
   const admin = getSupabaseAdmin();
   const limit = Math.min(Math.max(Number(req.query.limit) || 25, 1), 100);
   const { data: accounts } = await admin
@@ -167,7 +187,7 @@ router.get('/scans', async (req: ApiKeyRequest, res: Response) => {
   return res.json({ data: data || [] });
 });
 
-router.get('/events', async (req: ApiKeyRequest, res: Response) => {
+router.get('/events', requireScope('events:read'), async (req: ApiKeyRequest, res: Response) => {
   const admin = getSupabaseAdmin();
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
   const { data, error } = await admin
@@ -181,7 +201,7 @@ router.get('/events', async (req: ApiKeyRequest, res: Response) => {
   return res.json({ data: data || [] });
 });
 
-router.get('/score', async (req: ApiKeyRequest, res: Response) => {
+router.get('/score', requireScope('findings:read'), async (req: ApiKeyRequest, res: Response) => {
   const admin = getSupabaseAdmin();
   const { data: accounts } = await admin
     .from('aws_accounts')
