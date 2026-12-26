@@ -3,13 +3,12 @@
   height: 152px;
   background: #090d16;
   position: relative;
-  overflow-x: clip;
-  overflow-y: visible;
+  overflow: visible;
   display: flex;
   align-items: center;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  z-index: 20;
+  z-index: 30;
 }
 
 .vp-strip-dots {
@@ -46,12 +45,12 @@
 
 .vp-strip-marquee {
   width: 100%;
-  overflow-x: clip;
-  overflow-y: visible;
+  overflow: visible;
+  clip-path: inset(-140px 0px -20px 0px);
   display: flex;
   align-items: center;
   position: relative;
-  z-index: 4;
+  z-index: 5;
 }
 
 .vp-strip-track {
