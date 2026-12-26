@@ -20,12 +20,16 @@ GRANT EXECUTE ON FUNCTION public.is_org_admin(UUID) TO authenticated, service_ro
 -- 2. Harden RLS policies (explicit WITH CHECK + admin-only mutations)
 -- ---------------------------------------------------------------------------
 DROP POLICY IF EXISTS "org_member_all_aws_accounts" ON public.aws_accounts;
+DROP POLICY IF EXISTS "org_member_select_aws_accounts" ON public.aws_accounts;
 CREATE POLICY "org_member_select_aws_accounts" ON public.aws_accounts
   FOR SELECT USING (public.is_org_member(org_id));
+DROP POLICY IF EXISTS "org_admin_insert_aws_accounts" ON public.aws_accounts;
 CREATE POLICY "org_admin_insert_aws_accounts" ON public.aws_accounts
   FOR INSERT WITH CHECK (public.is_org_admin(org_id));
+DROP POLICY IF EXISTS "org_admin_update_aws_accounts" ON public.aws_accounts;
 CREATE POLICY "org_admin_update_aws_accounts" ON public.aws_accounts
   FOR UPDATE USING (public.is_org_admin(org_id)) WITH CHECK (public.is_org_admin(org_id));
+DROP POLICY IF EXISTS "org_admin_delete_aws_accounts" ON public.aws_accounts;
 CREATE POLICY "org_admin_delete_aws_accounts" ON public.aws_accounts
   FOR DELETE USING (public.is_org_admin(org_id));
 
