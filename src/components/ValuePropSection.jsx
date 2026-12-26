@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Boxes,
@@ -104,38 +104,70 @@ const PLATFORMS = [
 ];
 
 export default function ValuePropSection() {
+  const [activeTip, setActiveTip] = useState(null);
+
+  const showTip = (el, item) => {
+    const rect = el.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const clampedX = Math.max(132, Math.min(window.innerWidth - 132, centerX));
+    setActiveTip({
+      name: item.name,
+      status: item.status,
+      note: item.note,
+      x: clampedX,
+      y: rect.top - 10,
+    });
+  };
+
   return (
-    <section className="vp-strip-section" aria-label="Supported and upcoming Securiq platforms">
+    <section
+      className="vp-strip-section"
+      aria-label="Supported and upcoming Securiq platforms"
+      onMouseLeave={() => setActiveTip(null)}
+    >
       <div className="vp-strip-dots" />
       <div className="vp-strip-rail vp-strip-rail-top" />
       <div className="vp-strip-rail vp-strip-rail-bottom" />
 
       <div className="vp-strip-marquee">
-        <div className="vp-strip-track">
+        <div className={`vp-strip-track ${activeTip ? 'paused' : ''}`}>
           {[...PLATFORMS, ...PLATFORMS].map((item, index) => {
             const { Icon } = item;
             return (
               <div className="vp-strip-item" key={`${item.name}-${index}`}>
-                <div
+                <button
+                  type="button"
                   className="vp-icon-trigger"
-                  tabIndex={0}
                   aria-label={`${item.name} — ${item.status}${item.note ? `: ${item.note}` : ''}`}
+                  onMouseEnter={(e) => showTip(e.currentTarget, item)}
+                  onFocus={(e) => showTip(e.currentTarget, item)}
+                  onBlur={() => setActiveTip(null)}
                 >
                   <Icon size={26} strokeWidth={1.3} />
-                  <div className="vp-tooltip" role="tooltip">
-                    <div className="vp-tooltip-title">
-                      {item.name} <span className="vp-tooltip-sep">·</span>{' '}
-                      <span className="vp-tooltip-status">{item.status}</span>
-                    </div>
-                    {item.note && <div className="vp-tooltip-note">{item.note}</div>}
-                  </div>
-                </div>
+                </button>
                 <span className="vp-strip-cross">+</span>
               </div>
             );
           })}
         </div>
       </div>
+
+      {activeTip && (
+        <div
+          className="vp-floating-tooltip"
+          role="tooltip"
+          style={{
+            left: `${activeTip.x}px`,
+            top: `${activeTip.y}px`,
+          }}
+        >
+          <div className="vp-tooltip-title">
+            {activeTip.name} <span className="vp-tooltip-sep">·</span>{' '}
+            <span className="vp-tooltip-status">{activeTip.status}</span>
+          </div>
+          {activeTip.note && <div className="vp-tooltip-note">{activeTip.note}</div>}
+        </div>
+      )}
 
       <div className="vp-strip-fade vp-strip-fade-left" />
       <div className="vp-strip-fade vp-strip-fade-right" />
