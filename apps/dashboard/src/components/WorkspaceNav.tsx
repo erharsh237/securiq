@@ -146,7 +146,7 @@ export default function WorkspaceNav() {
               src="/logo.png"
               alt="Securiq"
               style={{
-                height: '24px',
+                height: '34px',
                 width: 'auto',
                 display: 'block',
                 background: 'transparent',
