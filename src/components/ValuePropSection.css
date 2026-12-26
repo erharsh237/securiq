@@ -66,12 +66,19 @@
 }
 
 .vp-strip-item {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 24px;
   color: rgba(255, 255, 255, 0.34);
   transition: color 0.25s ease, transform 0.25s ease;
   cursor: default;
+  z-index: 1;
+}
+
+.vp-strip-item:hover,
+.vp-strip-item:focus-within {
+  z-index: 100;
 }
 
 .vp-icon-trigger {
@@ -92,6 +99,7 @@
   color: #ffffff;
   background: rgba(255, 255, 255, 0.06);
   transform: translateY(-2px);
+  z-index: 100;
 }
 
 .vp-tooltip {
