@@ -14,6 +14,9 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: Response) =>
     typeof req.query.resourceType === 'string' ? req.query.resourceType.trim() : '';
   const exposure = typeof req.query.exposure === 'string' ? req.query.exposure.trim() : '';
 
+  const rawLimit = Number(req.query.limit || 500);
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(1000, Math.floor(rawLimit))) : 500;
+
   let query = admin
     .from('cloud_assets')
     .select(
@@ -21,7 +24,8 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: Response) =>
     )
     .eq('org_id', req.auth!.orgId)
     .eq('status', 'active')
-    .order('last_observed_at', { ascending: false });
+    .order('last_observed_at', { ascending: false })
+    .limit(limit);
 
   if (resourceType) {
     query = query.eq('resource_type', resourceType);
@@ -35,7 +39,8 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: Response) =>
     admin
       .from('asset_relationships')
       .select('id, source_asset_id, target_asset_id, relationship_type, confidence, evidence')
-      .eq('org_id', req.auth!.orgId),
+      .eq('org_id', req.auth!.orgId)
+      .limit(1000),
   ]);
 
   if (assetErr) {

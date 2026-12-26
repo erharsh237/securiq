@@ -1,12 +1,24 @@
 import { buildAuthoritativeOrderPayload } from "../_lib/razorpayUtils.js";
+import { setCorsHeaders } from "../_cors.js";
+import { checkRateLimit } from "../_rateLimit.js";
 
 export default async function handler(req, res) {
+  setCorsHeaders(req, res);
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
+  if (checkRateLimit(req, res, { max: 20, windowMs: 60000 })) return;
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+  let body = {};
+  try {
+    body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+  } catch {
+    return res.status(400).json({ error: "Malformed JSON request body." });
+  }
   const { planId, currency, interval = "monthly", customerEmail = "" } = body;
 
   const built = buildAuthoritativeOrderPayload({
