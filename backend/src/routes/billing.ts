@@ -6,6 +6,7 @@ import { getSupabaseAdmin } from '../config/supabase';
 import { requireAuth, requireOrgAdmin, type AuthenticatedRequest, type PlanTier } from '../middleware/auth';
 import {
   calculateInvoiceTotals,
+  evaluateCancellationRefundEligibility,
   formatInvoiceNumber,
   getAuthoritativeBillingQuote,
   verifyRazorpayCheckoutSignature,
@@ -334,15 +335,37 @@ router.get('/invoices/:id/receipt', requireAuth, async (req: AuthenticatedReques
 
 router.post('/cancel', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const admin = getSupabaseAdmin();
-  const nowIso = new Date().toISOString();
+  const now = new Date();
+  const nowIso = now.toISOString();
+
+  const [orgRes, latestPaidInvRes] = await Promise.all([
+    admin.from('organizations').select('billing_interval, subscription_status').eq('id', req.auth!.orgId).single(),
+    admin
+      .from('billing_invoices')
+      .select('id, total_major, razorpay_payment_id, issued_at, billing_interval')
+      .eq('org_id', req.auth!.orgId)
+      .eq('status', 'paid')
+      .order('issued_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  const billingInterval =
+    (latestPaidInvRes.data?.billing_interval || orgRes.data?.billing_interval) === 'annual' ? 'annual' : 'monthly';
+  const decision = evaluateCancellationRefundEligibility({
+    subscriptionStatus: req.auth!.subscriptionStatus,
+    billingInterval,
+    purchasedAt: latestPaidInvRes.data?.issued_at ?? null,
+    now,
+  });
 
   const { error } = await admin
     .from('organizations')
     .update({
       auto_renew: false,
-      cancel_at_period_end: true,
+      cancel_at_period_end: !decision.terminatedImmediately,
       cancelled_at: nowIso,
-      subscription_status: req.auth!.subscriptionStatus === 'trialing' ? 'cancelled' : req.auth!.subscriptionStatus,
+      subscription_status: decision.terminatedImmediately ? 'cancelled' : req.auth!.subscriptionStatus,
       trial_status: req.auth!.subscriptionStatus === 'trialing' ? 'cancelled' : req.auth!.trialStatus,
       updated_at: nowIso,
     })
@@ -352,15 +375,62 @@ router.post('/cancel', requireAuth, requireOrgAdmin, async (req: AuthenticatedRe
     return res.status(500).json({ error: 'Failed to cancel subscription.' });
   }
 
+  let refundStatus: 'not_applicable' | 'refund_initiated' | 'refund_scheduled_manual' = 'not_applicable';
+  if (decision.refundEligible && latestPaidInvRes.data) {
+    refundStatus = 'refund_scheduled_manual';
+    const keyId = process.env.RAZORPAY_KEY_ID || '';
+    const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+    const paymentId = latestPaidInvRes.data.razorpay_payment_id;
+    if (keyId && keySecret && !keyId.includes('xxxx') && paymentId) {
+      try {
+        const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+        const rfResp = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
+          method: 'POST',
+          headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ notes: { orgId: req.auth!.orgId, reason: 'policy_window_cancellation' } }),
+          signal: AbortSignal.timeout(8000),
+        });
+        if (rfResp.ok) {
+          refundStatus = 'refund_initiated';
+        }
+      } catch {
+        // Recorded for 3-day SLA processing
+      }
+    }
+
+    await admin
+      .from('billing_invoices')
+      .update({
+        status: 'refunded',
+        refund_amount_major: latestPaidInvRes.data.total_major,
+      })
+      .eq('id', latestPaidInvRes.data.id)
+      .eq('org_id', req.auth!.orgId);
+  }
+
   await recordAuditLog({
     orgId: req.auth!.orgId,
     actorUserId: req.auth!.userId,
     action: 'billing.subscription_cancelled',
     resourceType: 'organization',
     resourceId: req.auth!.orgId,
+    metadata: {
+      billingInterval,
+      refundEligible: decision.refundEligible,
+      refundStatus,
+      terminatedImmediately: decision.terminatedImmediately,
+    },
   });
 
-  return res.json({ ok: true, cancelledAt: nowIso });
+  return res.json({
+    ok: true,
+    cancelledAt: nowIso,
+    refundEligible: decision.refundEligible,
+    refundStatus,
+    refundSlaDays: decision.refundSlaDays,
+    terminatedImmediately: decision.terminatedImmediately,
+    message: decision.reason,
+  });
 });
 
 router.post('/reactivate', requireAuth, requireOrgAdmin, async (req: AuthenticatedRequest, res: Response) => {

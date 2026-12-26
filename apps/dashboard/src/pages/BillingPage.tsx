@@ -213,14 +213,17 @@ export default function BillingPage() {
             `Razorpay order ${res.orderId || ''} created for ${confirmAction.target.toUpperCase()} (${res.currency || 'INR'}).`
         );
       } else if (confirmAction.type === 'cancel') {
-        await apiRequest('/api/billing/cancel', {
+        const cancelRes = await apiRequest<{ message?: string }>('/api/billing/cancel', {
           method: 'POST',
           token: accessToken,
           orgId: activeOrg.id,
         });
         await refreshOrganizations();
         await loadOverview();
-        setStatusMsg('Subscription cancelled. Existing AWS accounts and findings remain intact.');
+        setStatusMsg(
+          cancelRes.message ||
+            'Subscription cancelled. Existing AWS accounts and findings remain intact.'
+        );
       } else if (confirmAction.type === 'downgrade') {
         await apiRequest('/api/billing/downgrade', {
           method: 'POST',
@@ -603,7 +606,7 @@ export default function BillingPage() {
               <h2 className="sq-modal-title">Confirm Subscription Change</h2>
               <p className="sq-modal-desc">
                 {confirmAction.type === 'cancel' &&
-                  'Cancelling turns off auto-renewal immediately. Your connected AWS accounts and historical findings are preserved.'}
+                  'No charge on free trial. Monthly plans cancelled within 7 days or annual plans cancelled within 45 days terminate immediately with a full refund issued within 3 days. After the refund window, auto-renewal is turned off.'}
                 {confirmAction.type === 'downgrade' &&
                   'Downgrading to Seed (₹12,499/mo) limits AWS accounts to 3 and disables automated monitoring, API keys, and webhooks.'}
                 {confirmAction.type === 'switch_trial' &&

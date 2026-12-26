@@ -199,16 +199,16 @@ export const CATEGORY_A_POLICIES = [
     definitions: [],
     sections: [
       {
-        heading: '1. 7-Day Free Trial, Paid Plans & Currency Settlement',
-        body: 'Both Seed (₹12,499/month) and Scale (₹32,999/month) include a 7-day free trial with no automatic charge at trial expiry. Paid plans (billed monthly or annually) are processed through Razorpay, with authoritative payable amounts and applicable GST calculated strictly server-side.',
+        heading: '1. No Charge on 7-Day Free Trial',
+        body: 'Both Seed (₹12,499/month) and Scale (₹32,999/month) include a 7-day free trial with no charge during the trial period and no automatic charge when the trial expires. Paid plans (billed monthly or annually) are processed through Razorpay, with authoritative payable amounts and applicable GST calculated strictly server-side.',
       },
       {
-        heading: '2. Cancellation, Auto-Renewal & International Billing',
-        body: 'You may cancel your subscription at any time before the next billing cycle to stop future renewals. Access to paid features continues through the end of the current paid period. Where a region or payment method does not support automatic recurring card mandates, Securiq provides explicit one-time or invoice-based renewal rather than assuming automatic renewal.',
+        heading: '2. Monthly Plan Refund Policy (7 Days)',
+        body: 'For monthly Seed and Scale plans, if you cancel within 7 days of purchase, your plan is terminated immediately upon cancellation and a full refund is issued within 3 days from the date of cancellation back to your original payment method via Razorpay. Cancellations after 7 days stop future auto-renewals without a partial-period refund.',
       },
       {
-        heading: '3. Refund Eligibility & Disputes',
-        body: 'Subscription fees are generally non-refundable for partial billing periods, except where required by applicable statutory consumer/business law or in the case of verified duplicate charges or billing errors. Verified refunds are issued back to the original payment method through Razorpay. Contact /company/contact within 14 days of a disputed charge.',
+        heading: '3. Annual Plan Refund Policy (45 Days)',
+        body: 'For annual Seed and Scale plans, if you cancel within 45 days of purchase, your plan is terminated immediately upon cancellation and a full refund is issued within 3 days from the date of cancellation back to your original payment method via Razorpay. Cancellations after 45 days stop future auto-renewals without a partial-period refund.',
       },
     ],
     responsibilities: 'Billing inquiries and refund requests are handled via /company/contact.',

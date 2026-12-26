@@ -137,3 +137,71 @@ export function formatInvoiceNumber(date: Date = new Date(), suffix?: string): s
   const rand = (suffix || crypto.randomBytes(3).toString('hex')).toUpperCase().slice(0, 6);
   return `SQ-${ym}-${rand}`;
 }
+
+export function evaluateCancellationRefundEligibility(params: {
+  subscriptionStatus: string;
+  billingInterval: BillingInterval;
+  purchasedAt: string | Date | null;
+  now?: Date;
+}): {
+  refundEligible: boolean;
+  windowDays: number;
+  refundSlaDays: number;
+  terminatedImmediately: boolean;
+  reason: string;
+} {
+  const now = params.now || new Date();
+  const windowDays = params.billingInterval === 'annual' ? 45 : 7;
+
+  if (params.subscriptionStatus === 'trialing') {
+    return {
+      refundEligible: false,
+      windowDays,
+      refundSlaDays: 3,
+      terminatedImmediately: true,
+      reason: 'Free trial cancelled with no charge.',
+    };
+  }
+
+  if (!params.purchasedAt) {
+    return {
+      refundEligible: false,
+      windowDays,
+      refundSlaDays: 3,
+      terminatedImmediately: false,
+      reason: 'No paid purchase record found; auto-renewal disabled.',
+    };
+  }
+
+  const purchasedMs = new Date(params.purchasedAt).getTime();
+  if (!Number.isFinite(purchasedMs) || purchasedMs > now.getTime()) {
+    return {
+      refundEligible: false,
+      windowDays,
+      refundSlaDays: 3,
+      terminatedImmediately: false,
+      reason: 'Invalid purchase timestamp; auto-renewal disabled.',
+    };
+  }
+
+  const elapsedMs = now.getTime() - purchasedMs;
+  const withinWindow = elapsedMs <= windowDays * 24 * 60 * 60 * 1000;
+
+  if (withinWindow) {
+    return {
+      refundEligible: true,
+      windowDays,
+      refundSlaDays: 3,
+      terminatedImmediately: true,
+      reason: `Cancelled within ${windowDays}-day ${params.billingInterval} refund window. Plan terminated immediately; refund will be issued within 3 days.`,
+    };
+  }
+
+  return {
+    refundEligible: false,
+    windowDays,
+    refundSlaDays: 3,
+    terminatedImmediately: false,
+    reason: `Cancelled after the ${windowDays}-day ${params.billingInterval} refund window. Auto-renewal disabled; no partial-period refund applies.`,
+  };
+}

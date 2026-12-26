@@ -5,7 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluateTrialPlanSwitch } from '../dist/routes/organizations.js';
 import { publishMonitoringEvent, subscribeMonitoringEvents } from '../dist/monitoring/realtimeBus.js';
-import { calculateInvoiceTotals, formatInvoiceNumber } from '../dist/services/billing.js';
+import {
+  calculateInvoiceTotals,
+  evaluateCancellationRefundEligibility,
+  formatInvoiceNumber,
+} from '../dist/services/billing.js';
 import { isOwnerOnlyAuthorized, mapInviteRoleToDbRole } from '../dist/routes/workspaceSettings.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -193,4 +197,50 @@ test('AuthContext enforces 60-minute inactivity auto-logout without browser stor
   );
   assert.match(authCtx, /INACTIVITY_TIMEOUT_MS\s*=\s*60\s*\*\s*60\s*\*\s*1000/);
   assert.match(authCtx, /\/login\?reason=inactivity/);
+});
+
+test('evaluateCancellationRefundEligibility enforces 7d monthly, 45d annual, 3d refund SLA, and immediate termination', () => {
+  const now = new Date('2026-12-26T12:00:00.000Z');
+  const day3Ago = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString();
+  const day10Ago = new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000).toISOString();
+  const day30Ago = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const day50Ago = new Date(now.getTime() - 50 * 24 * 60 * 60 * 1000).toISOString();
+
+  const monthlyWithin7 = evaluateCancellationRefundEligibility({
+    subscriptionStatus: 'active',
+    billingInterval: 'monthly',
+    purchasedAt: day3Ago,
+    now,
+  });
+  assert.equal(monthlyWithin7.refundEligible, true);
+  assert.equal(monthlyWithin7.terminatedImmediately, true);
+  assert.equal(monthlyWithin7.refundSlaDays, 3);
+
+  const monthlyAfter7 = evaluateCancellationRefundEligibility({
+    subscriptionStatus: 'active',
+    billingInterval: 'monthly',
+    purchasedAt: day10Ago,
+    now,
+  });
+  assert.equal(monthlyAfter7.refundEligible, false);
+  assert.equal(monthlyAfter7.terminatedImmediately, false);
+
+  const annualWithin45 = evaluateCancellationRefundEligibility({
+    subscriptionStatus: 'active',
+    billingInterval: 'annual',
+    purchasedAt: day30Ago,
+    now,
+  });
+  assert.equal(annualWithin45.refundEligible, true);
+  assert.equal(annualWithin45.terminatedImmediately, true);
+  assert.equal(annualWithin45.refundSlaDays, 3);
+
+  const annualAfter45 = evaluateCancellationRefundEligibility({
+    subscriptionStatus: 'active',
+    billingInterval: 'annual',
+    purchasedAt: day50Ago,
+    now,
+  });
+  assert.equal(annualAfter45.refundEligible, false);
+  assert.equal(annualAfter45.terminatedImmediately, false);
 });
