@@ -56,7 +56,7 @@
 .vp-strip-track {
   display: flex;
   align-items: center;
-  gap: 56px;
+  gap: 24px;
   width: max-content;
   animation: vpStripScroll 42s linear infinite;
 }
@@ -68,7 +68,7 @@
 .vp-strip-item {
   display: inline-flex;
   align-items: center;
-  gap: 56px;
+  gap: 24px;
   color: rgba(255, 255, 255, 0.34);
   transition: color 0.25s ease, transform 0.25s ease;
   cursor: default;
