@@ -20,93 +20,85 @@ import './ValuePropSection.css';
 
 const PLATFORMS = [
   {
-    name: 'Amazon Web Services (AWS)',
-    badge: 'Live',
-    detail: 'Cross-account STS AssumeRole, CSPM & Scale real-time monitoring',
+    name: 'AWS',
+    status: 'Live',
+    note: 'CSPM, STS AssumeRole & Real-Time Monitoring',
     Icon: Cloud,
   },
   {
     name: 'GitHub',
-    badge: 'Coming Soon',
-    detail: 'GitHub Terraform PR Guard App & SOC 2 / ISO 27001 evidence exports',
+    status: 'Coming Soon',
+    note: 'GitHub Terraform PR Guard App & SOC 2 / ISO 27001 Evidence Exports',
     Icon: GitPullRequest,
   },
   {
     name: 'SOC 2 & ISO 27001',
-    badge: 'Coming Soon',
-    detail: 'Automated SOC 2 / ISO 27001 evidence exports & auditor bundles',
+    status: 'Coming Soon',
+    note: 'Automated Evidence Exports',
     Icon: FileCheck2,
   },
   {
     name: 'Google Cloud (GCP)',
-    badge: 'Coming Soon',
-    detail: 'GCP IAM, GCS buckets & Cloud SQL posture monitoring',
+    status: 'Coming Soon',
     Icon: CloudCog,
   },
   {
     name: 'Microsoft Azure',
-    badge: 'Coming Soon',
-    detail: 'Azure subscriptions, storage & Entra ID security checks',
+    status: 'Coming Soon',
     Icon: Layers,
   },
   {
-    name: 'Kubernetes (EKS / GKE / AKS)',
-    badge: 'Coming Soon',
-    detail: 'Cluster RBAC, pod security & container posture',
+    name: 'Kubernetes',
+    status: 'Coming Soon',
     Icon: Container,
   },
   {
     name: 'Cloudflare',
-    badge: 'Coming Soon',
-    detail: 'Edge WAF, DNS & Zero Trust configuration posture',
+    status: 'Coming Soon',
     Icon: Globe,
   },
   {
     name: 'DigitalOcean',
-    badge: 'Coming Soon',
-    detail: 'Droplets, Spaces & VPC firewall security checks',
+    status: 'Coming Soon',
     Icon: Database,
   },
   {
     name: 'GitLab & Bitbucket',
-    badge: 'Coming Soon',
-    detail: 'Terraform PR Guard App for merge requests & IaC diffs',
+    status: 'Coming Soon',
+    note: 'Terraform PR Guard App',
     Icon: GitBranch,
   },
   {
     name: 'Vanta & Drata',
-    badge: 'Coming Soon',
-    detail: 'Direct SOC 2 & ISO 27001 evidence export sync',
+    status: 'Coming Soon',
+    note: 'SOC 2 & ISO 27001 Evidence Exports',
     Icon: CheckCircle2,
   },
   {
     name: 'Okta & Entra ID',
-    badge: 'Coming Soon',
-    detail: 'Identity & SaaS Security Posture Management (SSPM)',
+    status: 'Coming Soon',
     Icon: KeyRound,
   },
   {
-    name: 'Terraform HCL',
-    badge: 'Live + Expanding',
-    detail: 'GitHub Terraform PR Guard App & pre-deploy HCL analysis',
+    name: 'Terraform',
+    status: 'Live',
+    note: 'Pre-Deploy HCL Guard & GitHub PR App (Coming Soon)',
     Icon: Terminal,
   },
   {
     name: 'Docker & ECR',
-    badge: 'Coming Soon',
-    detail: 'Container registry & image vulnerability posture',
+    status: 'Coming Soon',
     Icon: Box,
   },
   {
-    name: 'Multi-Cloud Governance',
-    badge: 'Coming Soon',
-    detail: 'Unified AWS, GCP, Azure & Kubernetes compliance mapping',
+    name: 'Multi-Cloud',
+    status: 'Coming Soon',
     Icon: ShieldCheck,
   },
   {
     name: 'Sprinto & Secureframe',
-    badge: 'Coming Soon',
-    detail: 'Automated SOC 2 / ISO 27001 evidence exports',
+    status: 'Coming Soon',
+    note: 'SOC 2 & ISO 27001 Evidence Exports',
     Icon: Boxes,
   },
 ];
@@ -127,21 +119,15 @@ export default function ValuePropSection() {
                 <div
                   className="vp-icon-trigger"
                   tabIndex={0}
-                  aria-label={`${item.name} — ${item.badge}: ${item.detail}`}
+                  aria-label={`${item.name} — ${item.status}${item.note ? `: ${item.note}` : ''}`}
                 >
-                  <Icon size={28} strokeWidth={1.3} />
+                  <Icon size={26} strokeWidth={1.3} />
                   <div className="vp-tooltip" role="tooltip">
-                    <div className="vp-tooltip-head">
-                      <span className="vp-tooltip-name">{item.name}</span>
-                      <span
-                        className={`vp-tooltip-badge ${
-                          item.badge.startsWith('Live') ? 'live' : 'soon'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
+                    <div className="vp-tooltip-title">
+                      {item.name} <span className="vp-tooltip-sep">·</span>{' '}
+                      <span className="vp-tooltip-status">{item.status}</span>
                     </div>
-                    <p className="vp-tooltip-detail">{item.detail}</p>
+                    {item.note && <div className="vp-tooltip-note">{item.note}</div>}
                   </div>
                 </div>
                 <span className="vp-strip-cross">+</span>
