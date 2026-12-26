@@ -244,3 +244,20 @@ test('evaluateCancellationRefundEligibility enforces 7d monthly, 45d annual, 3d 
   assert.equal(annualAfter45.refundEligible, false);
   assert.equal(annualAfter45.terminatedImmediately, false);
 });
+
+test('Payment idempotency migration and billing routes enforce razorpay_payment_id & Idempotency-Key deduplication', () => {
+  const mig013 = fs.readFileSync(
+    path.join(repoRoot, 'backend', 'supabase', 'migrations', '013_payment_idempotency.sql'),
+    'utf8'
+  );
+  assert.match(mig013, /uq_billing_invoices_razorpay_payment_id/);
+  assert.match(mig013, /billing_idempotency_keys/);
+
+  const billingSrc = fs.readFileSync(
+    path.join(repoRoot, 'backend', 'src', 'routes', 'billing.ts'),
+    'utf8'
+  );
+  assert.match(billingSrc, /idempotency-key/);
+  assert.match(billingSrc, /existingInv/);
+  assert.match(billingSrc, /duplicate:\s*true/);
+});

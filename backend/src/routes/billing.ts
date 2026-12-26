@@ -15,6 +15,7 @@ import {
 
 const router = Router();
 const processedWebhookEvents = new Set<string>();
+const inMemoryOrderIdempotency = new Map<string, { createdAt: number; payload: unknown }>();
 
 const createOrderSchema = z.object({
   planId: z.enum(['seed', 'scale']),
@@ -339,7 +340,7 @@ router.post('/cancel', requireAuth, requireOrgAdmin, async (req: AuthenticatedRe
   const nowIso = now.toISOString();
 
   const [orgRes, latestPaidInvRes] = await Promise.all([
-    admin.from('organizations').select('billing_interval, subscription_status').eq('id', req.auth!.orgId).single(),
+    admin.from('organizations').select('billing_interval, subscription_status, auto_renew').eq('id', req.auth!.orgId).single(),
     admin
       .from('billing_invoices')
       .select('id, total_major, razorpay_payment_id, issued_at, billing_interval')
@@ -349,6 +350,19 @@ router.post('/cancel', requireAuth, requireOrgAdmin, async (req: AuthenticatedRe
       .limit(1)
       .maybeSingle(),
   ]);
+
+  if (orgRes.data?.subscription_status === 'cancelled' && orgRes.data?.auto_renew === false) {
+    return res.json({
+      ok: true,
+      duplicate: true,
+      cancelledAt: nowIso,
+      refundEligible: false,
+      refundStatus: 'not_applicable',
+      refundSlaDays: 3,
+      terminatedImmediately: true,
+      message: 'Subscription is already cancelled.',
+    });
+  }
 
   const billingInterval =
     (latestPaidInvRes.data?.billing_interval || orgRes.data?.billing_interval) === 'annual' ? 'annual' : 'monthly';
@@ -509,6 +523,30 @@ router.post('/create-order', requireAuth, requireOrgAdmin, async (req: Authentic
     return res.status(400).json({ error: 'Invalid plan selected.' });
   }
 
+  const rawIdemKey = typeof req.headers['idempotency-key'] === 'string' ? req.headers['idempotency-key'].trim() : '';
+  const scopedKey = rawIdemKey ? `${req.auth!.orgId}:create-order:${rawIdemKey}` : '';
+  if (scopedKey) {
+    const cached = inMemoryOrderIdempotency.get(scopedKey);
+    if (cached && Date.now() - cached.createdAt < 10 * 60 * 1000) {
+      return res.json(cached.payload);
+    }
+    const admin = getSupabaseAdmin();
+    try {
+      const { data: dbCached } = await admin
+        .from('billing_idempotency_keys')
+        .select('response_body')
+        .eq('org_id', req.auth!.orgId)
+        .eq('action', 'create-order')
+        .eq('idempotency_key', rawIdemKey)
+        .maybeSingle();
+      if (dbCached?.response_body) {
+        return res.json(dbCached.response_body);
+      }
+    } catch {
+      // Safe fallback if migration 013 not yet applied
+    }
+  }
+
   const keyId = process.env.RAZORPAY_KEY_ID || '';
   const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
   if (!keyId || !keySecret || keyId.includes('xxxx')) {
@@ -546,13 +584,33 @@ router.post('/create-order', requireAuth, requireOrgAdmin, async (req: Authentic
       });
     }
 
-    return res.json({
+    const resultPayload = {
       keyId,
       orderId: data.id,
       amount: data.amount,
       currency: data.currency,
       quote,
-    });
+    };
+
+    if (scopedKey) {
+      inMemoryOrderIdempotency.set(scopedKey, { createdAt: Date.now(), payload: resultPayload });
+      const admin = getSupabaseAdmin();
+      try {
+        await admin.from('billing_idempotency_keys').upsert(
+          {
+            idempotency_key: rawIdemKey,
+            org_id: req.auth!.orgId,
+            action: 'create-order',
+            response_body: resultPayload,
+          },
+          { onConflict: 'org_id,action,idempotency_key' }
+        );
+      } catch {
+        // Safe fallback if migration 013 not yet applied
+      }
+    }
+
+    return res.json(resultPayload);
   } catch {
     return res.status(502).json({ error: 'Unable to reach Razorpay API.' });
   }
@@ -617,6 +675,22 @@ router.post('/verify', requireAuth, requireOrgAdmin, async (req: AuthenticatedRe
 
   const admin = getSupabaseAdmin();
   const now = new Date();
+
+  // Idempotency guard: if this razorpay_payment_id was already verified & invoiced, return immediately
+  const { data: existingInv } = await admin
+    .from('billing_invoices')
+    .select('id, plan_tier')
+    .eq('razorpay_payment_id', parsed.data.razorpay_payment_id)
+    .maybeSingle();
+
+  if (existingInv) {
+    return res.json({
+      verified: true,
+      duplicate: true,
+      planTier: existingInv.plan_tier,
+    });
+  }
+
   const nextBillingAt = new Date(
     now.getTime() + (parsed.data.interval === 'annual' ? 365 : 30) * 24 * 60 * 60 * 1000
   ).toISOString();
@@ -765,21 +839,27 @@ router.post('/webhook', async (req: Request, res: Response) => {
 
     const quote = getAuthoritativeBillingQuote({ planId, currency: 'INR', interval });
     if (quote) {
-      const totals = calculateInvoiceTotals({ amountMajor: quote.amountMajor, currency: 'INR' });
-      await admin.from('billing_invoices').insert({
-        invoice_number: formatInvoiceNumber(now),
-        org_id: orgId,
-        plan_tier: planId,
-        billing_interval: interval,
-        currency: 'INR',
-        amount_major: totals.amountMajor,
-        tax_major: totals.taxMajor,
-        total_major: totals.totalMajor,
-        status: 'paid',
-        razorpay_order_id: paymentEntity?.order_id || null,
-        razorpay_payment_id: paymentEntity?.id || null,
-        issued_at: now.toISOString(),
-      });
+      const paymentId = paymentEntity?.id ? String(paymentEntity.id) : null;
+      const { data: existingInv } = paymentId
+        ? await admin.from('billing_invoices').select('id').eq('razorpay_payment_id', paymentId).maybeSingle()
+        : { data: null };
+      if (!existingInv) {
+        const totals = calculateInvoiceTotals({ amountMajor: quote.amountMajor, currency: 'INR' });
+        await admin.from('billing_invoices').insert({
+          invoice_number: formatInvoiceNumber(now),
+          org_id: orgId,
+          plan_tier: planId,
+          billing_interval: interval,
+          currency: 'INR',
+          amount_major: totals.amountMajor,
+          tax_major: totals.taxMajor,
+          total_major: totals.totalMajor,
+          status: 'paid',
+          razorpay_order_id: paymentEntity?.order_id || null,
+          razorpay_payment_id: paymentId,
+          issued_at: now.toISOString(),
+        });
+      }
     }
 
     await recordAuditLog({
