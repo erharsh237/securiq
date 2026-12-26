@@ -50,10 +50,14 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: Response) =>
     return res.status(403).json({ error: 'Forbidden: AWS account does not belong to your organization.' });
   }
 
+  const rawLimit = Number(req.query.limit || 500);
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(1000, Math.floor(rawLimit))) : 500;
+
   const { data: rows, error: findErr } = await admin
     .from('findings')
     .select('id, aws_account_id, rule_id, resource_arn, region, status, raw_config, first_detected_at, resolved_at')
-    .eq('aws_account_id', targetAccount.id);
+    .eq('aws_account_id', targetAccount.id)
+    .limit(limit);
 
   if (findErr) {
     return res.status(500).json({ error: 'Failed to load findings.' });
