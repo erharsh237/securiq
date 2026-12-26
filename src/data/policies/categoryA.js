@@ -193,14 +193,14 @@ export const CATEGORY_A_POLICIES = [
     aliasPath: '/refund-policy',
     title: 'Refund & Cancellation Policy',
     ...COMMON_META,
-    summary: 'Outlines subscription cancellation, renewal, refund eligibility, and billing dispute terms for Free, Seed, and Scale plans.',
+    summary: 'Outlines 7-day free trial, subscription cancellation, renewal, refund eligibility, and billing dispute terms for Seed and Scale plans.',
     purpose: 'To provide clear billing expectations aligned with Securiq’s pricing tiers.',
-    scope: 'Applies to paid Seed and Scale subscriptions processed via Razorpay across supported regional currencies.',
+    scope: 'Applies to Seed (₹12,499/month) and Scale (₹32,999/month) subscriptions and 7-day free trials processed via Razorpay.',
     definitions: [],
     sections: [
       {
-        heading: '1. Free Tier, Paid Plans & Currency Settlement',
-        body: 'The Free tier requires no payment method. Paid plans (Seed and Scale, billed monthly or annually) are priced per region on /pricing and processed through Razorpay. Authoritative payable amounts are calculated strictly server-side. While checkout supports multi-currency presentation, standard Indian Razorpay merchant settlements convert supported foreign-currency payments into INR.',
+        heading: '1. 7-Day Free Trial, Paid Plans & Currency Settlement',
+        body: 'Both Seed (₹12,499/month) and Scale (₹32,999/month) include a 7-day free trial with no automatic charge at trial expiry. Paid plans (billed monthly or annually) are processed through Razorpay, with authoritative payable amounts and applicable GST calculated strictly server-side.',
       },
       {
         heading: '2. Cancellation, Auto-Renewal & International Billing',

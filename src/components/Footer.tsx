@@ -161,6 +161,11 @@ export function Footer() {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/refund-policy" className="text-ink/60 hover:text-ink">
+                    Refund &amp; Cancellation Policy
+                  </Link>
+                </li>
+                <li>
                   <Link to="/security" className="text-ink/60 hover:text-ink">
                     Security Overview
                   </Link>

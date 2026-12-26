@@ -149,6 +149,8 @@ export default function Footer({
             <span className="dot-divider">•</span>
             <a href="/cookies" onClick={(e) => handleNavClick(e, 'legal-document', null, 'leg-03')}>Cookie Policy</a>
             <span className="dot-divider">•</span>
+            <a href="/refund-policy" onClick={(e) => handleNavClick(e, 'legal-document', null, 'leg-06')}>Refund &amp; Cancellation Policy</a>
+            <span className="dot-divider">•</span>
             <a href="/disclosure" onClick={(e) => handleNavClick(e, 'legal-document', null, 'cus-08')}>Vulnerability Disclosure</a>
             <span className="dot-divider">•</span>
             <a href="/legal" onClick={(e) => handleNavClick(e, 'legal-center', null)}>Legal Centre</a>
