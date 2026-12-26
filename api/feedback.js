@@ -20,6 +20,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed.' })
   }
+  if (req.headers?.['sec-fetch-site'] === 'cross-site') {
+    return res.status(403).json({ error: 'Cross-site request blocked by security policy.' })
+  }
 
   let body = req.body
   if (typeof body === 'string') {
@@ -34,9 +37,9 @@ export default async function handler(req, res) {
   const message = String(body?.message || '').trim().slice(0, 4000)
   const category = String(body?.category || 'feedback').trim().slice(0, 40)
   const priority = ['low', 'normal', 'high', 'urgent'].includes(body?.priority) ? body.priority : 'normal'
-  const userEmail = String(body?.userEmail || '').trim().toLowerCase().slice(0, 180)
+  let userEmail = String(body?.userEmail || '').trim().toLowerCase().slice(0, 180)
   const workspaceName = String(body?.workspaceName || '').trim().slice(0, 120)
-  const userId = typeof body?.userId === 'string' && body.userId.length <= 64 ? body.userId : null
+  let userId = null
 
   if (!message || message.length < 5) {
     return res.status(400).json({ error: 'Please write a short feedback message (at least 5 characters).' })
@@ -45,6 +48,22 @@ export default async function handler(req, res) {
   const supabaseAdmin = getSupabaseAdmin()
   if (!supabaseAdmin) {
     return res.status(503).json({ error: 'Feedback storage is not configured on the server.' })
+  }
+
+  const authHeader = req.headers?.authorization || req.headers?.Authorization || ''
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim()
+    if (token) {
+      try {
+        const { data: authData } = await supabaseAdmin.auth.getUser(token)
+        if (authData?.user) {
+          userId = authData.user.id
+          userEmail = (authData.user.email || userEmail).toLowerCase()
+        }
+      } catch {
+        // Invalid token: do not trust client-supplied userId
+      }
+    }
   }
 
   const finalSubject = subject || `[${category.toUpperCase()}] Workspace Feedback${workspaceName ? ` · ${workspaceName}` : ''}`
